@@ -40,7 +40,9 @@ describe('SA4E-445 CC4 — the LLM digest (the primary source)', () => {
 
   it('bounds the thinking it sends (the prompt stays small)', () => {
     const prompt = buildDigestPrompt({ thinking: 'x'.repeat(MAX_DIGEST_INPUT_CHARS * 2) });
-    expect(prompt.length).toBeLessThan(MAX_DIGEST_INPUT_CHARS + 2000);
+    // The instruction template grew (dot 8.5 digest prompt); bound the THINKING, not the template.
+    const template = buildDigestPrompt({ thinking: '' }).length;
+    expect(prompt.length).toBeLessThan(template + MAX_DIGEST_INPUT_CHARS + 200);
   });
 
   it('parses the model reply into the two sections', () => {

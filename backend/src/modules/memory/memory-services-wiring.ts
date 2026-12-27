@@ -27,9 +27,9 @@ export function wireDispatcher(
   mod: MemoryModule, config: BuilderConfig, memAdapter: DatabaseAdapter | null,
   registry?: ModuleRegistry,
 ): void {
-  const { workspace = '' } = config;
+  const { fileAccessRoot = '' } = config;
   const queryLayer = memAdapter ? new QueryLayer(memAdapter) : undefined;
-  const dispatcher = new MemoryToolDispatcher(mod.engine, workspace, queryLayer);
+  const dispatcher = new MemoryToolDispatcher(mod.engine, fileAccessRoot, queryLayer);
   if (registry) {
     const gateway = new RegistryOrchestrationGateway(registry);
     const resolver = new ConvertToolResolver(gateway);

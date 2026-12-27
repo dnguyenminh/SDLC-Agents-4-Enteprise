@@ -1,0 +1,14 @@
+test_case_id,actor,permissions,target_ref,ref_owner,dry_run,expected_http_code,expected_error_code,expected_result,description
+UT-09,user-owner,,SA4E-445,user-owner,false,200,,Allowed,Branch owner may finalize own branch
+UT-09,user-admin,KB_MANAGE,feature/orphaned,deleted-user,false,200,,Allowed,Admin with KB_MANAGE may finalize orphaned branch
+UT-09,user-admin,RBAC_MANAGE,feature/orphaned,deleted-user,false,200,,Allowed,Admin with RBAC_MANAGE may finalize orphaned branch
+UT-09,user-other,,SA4E-445,user-owner,false,403,KB_FINALIZE_FORBIDDEN,Denied,Non-owner without admin permission gets 403
+IT-17,anonymous,,SA4E-445,user-owner,false,401,KB_FINALIZE_UNAUTHORIZED,Denied,Unauthenticated request returns 401
+IT-17,user-other,,SA4E-445,user-owner,true,403,KB_FINALIZE_FORBIDDEN,Denied,Non-owner blocked even in dryRun=true mode
+IT-17,ci:github-actions,KB_MANAGE,SA4E-445,user-owner,false,200,,Allowed,CI service token authorized and logged as ci:github-actions
+E2E-API-04,anonymous,,SA4E-445,user-owner,false,401,KB_FINALIZE_UNAUTHORIZED,Denied,HTTP 401 when Authorization header missing
+E2E-API-04,user-other,,SA4E-445,user-owner,true,403,KB_FINALIZE_FORBIDDEN,Denied,HTTP 403 on dryRun=true for non-owner
+E2E-API-04,user-owner,,SA4E-445,user-owner,false,200,,Allowed,HTTP 200 for branch owner
+E2E-API-04,user-admin,KB_MANAGE,feature/orphaned,deleted-user,false,200,,Allowed,HTTP 200 for admin on orphaned branch
+E2E-UI-08,user-other,,SA4E-445,user-owner,true,403,KB_FINALIZE_FORBIDDEN,Button disabled + dialog locked,Non-owner UI shows disabled action and 403 alert
+SIT-06,ci:github-actions,KB_MANAGE,SA4E-445,user-owner,true,200,,Allowed,GitHub Actions CI dry-run smoke test

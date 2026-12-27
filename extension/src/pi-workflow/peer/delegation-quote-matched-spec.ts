@@ -17,6 +17,7 @@ import { buildVerifierSpec } from './delegation-specs.js';
 import { isQuoteMatchedScope, unwrapOutput } from './delegation-quote-matched.js';
 import { quoteMatchedFindingsBrief } from './delegation-quote-matched-findings.js';
 import { isVerifiableReply } from './delegation-verifiable-reply.js';
+import { hasFileLineCitation } from './delegation-verifier-spec.js';
 import type { RoundContext, WorkerSpec } from './delegation-types.js';
 import type { ParallelWorkerResult } from './types.js';
 
@@ -34,7 +35,19 @@ export function quoteMatchedVerifierSpec(
 ): WorkerSpec | undefined {
   if (!isQuoteMatchedScope(spec, ctx)) return undefined;
   const body = unwrapOutput(res.output ?? '').trim();
-  if (isVerifiableReply(body)) return buildVerifierSpec(spec, body);
+  // SA4E-454 dot 8.2 Muc 1: a finished VERIFIER never spawns another verifier.
+  // A verifiable reply (even a fully-refuted "FINDINGS: 0" that read the files,
+  // or a concluded prose) means the verifier finished LEGITIMATELY — respawning
+  // a round-3 verifier would burn another 200 s for nothing. Only a DEAD
+  // verifier ([INCOMPLETE SYNTHESIS …]) is rebuilt from the findings.
+  if (spec.verifier === true && isVerifiableReply(body)) return undefined;
+  // SA4E-454 dot 8.2 Muc 1 (Dogfood #3, tab 018011b5): "FINDINGS: 19" (12
+  // chars, 0 citation) passed isVerifiableReply() on size alone and the
+  // round-2 verifier received the BLIND brief "VERIFY these findings:
+  // FINDINGS: 19" ⇒ reported FINDINGS: 0. A doer reply is only usable as the
+  // verifier input when it carries a real `file:line` citation; otherwise the
+  // HOST-VERIFIED findings (verified-findings.json) are the brief.
+  if (isVerifiableReply(body) && hasFileLineCitation(body)) return buildVerifierSpec(spec, body);
   const brief = quoteMatchedFindingsBrief(spec, ctx);
   return brief ? buildVerifierSpec(spec, brief) : undefined;
 }

@@ -31,15 +31,15 @@ async function insertServer(serverId: string, name: string): Promise<void> {
   const now = new Date().toISOString();
   await getDbAdapter().runAsync(
     `INSERT INTO mcp_servers
-       (server_id, project_id, name, transport_type, command, args, disabled, created_at, updated_at)
-     VALUES (?, ?, ?, 'stdio', 'npx', '["-y","server-filesystem"]', 0, ?, ?)`,
-    [serverId, PROJECT, name, now, now],
+       (server_id, name, transport_type, command, args, disabled, created_at, updated_at)
+     VALUES (?, ?, 'stdio', 'npx', '["-y","server-filesystem"]', 0, ?, ?)`,
+    [serverId, name, now, now],
   );
 }
 
 /** Re-seed the two scope fixture rows so every test starts from the same state. */
 async function seedServers(): Promise<void> {
-  await getDbAdapter().runAsync('DELETE FROM mcp_servers WHERE project_id = ?', [PROJECT]);
+  await getDbAdapter().runAsync('DELETE FROM mcp_servers WHERE server_id IN (?, ?)', ['srv-1', 'srv-2']);
   await insertServer('srv-1', 'scope-srv-1');
   await insertServer('srv-2', 'scope-srv-2');
 }

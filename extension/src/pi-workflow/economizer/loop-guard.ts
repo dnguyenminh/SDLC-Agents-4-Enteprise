@@ -13,6 +13,7 @@ import { nudgeText, type LoopThresholds } from './loop-rules.js';
 import { SpiralState } from './spiral-state.js';
 import { EnvelopeTracker } from './envelope.js';
 import type { JudgeRunner } from './models.js';
+import { serializeArgs } from '../session-host/repetitive-tool-call-detector.js';
 
 /** The options the guard is built with. */
 export interface LoopGuardOptions {
@@ -46,6 +47,7 @@ export class LoopGuard {
     this.state.testRuns = 0;
     this.state.failSigs.clear();
     this.state.repeatedFailSigs = 0;
+    this.state.repeatedToolCallSigs.clear();
     this.state.recent.length = 0;
     this.judgeUsed = false;
     this.redirectSent = false;
@@ -53,7 +55,7 @@ export class LoopGuard {
 
   /** Folds one completed tool call into the signals. */
   observe(toolName: string, input: Record<string, unknown>, resultText: string, failed: boolean): void {
-    this.state.update({ toolName, input, resultText, failed });
+    this.state.update({ toolName, input, resultText, failed, canonicalArgs: serializeArgs(input) });
   }
 
   /** Whether the guard may still act in this turn. */

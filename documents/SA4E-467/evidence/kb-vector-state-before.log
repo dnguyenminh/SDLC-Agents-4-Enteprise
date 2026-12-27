@@ -1,0 +1,19 @@
+{
+  "database": "sa4e_db_uat",
+  "knowledge_vectors": {
+    "total_rows": 0
+  },
+  "columns": [
+    "created_at",
+    "dimensions",
+    "entry_id",
+    "id",
+    "model",
+    "vector"
+  ],
+  "indexes": [
+    "idx_kv_entry",
+    "knowledge_vectors_pkey"
+  ],
+  "knowledge_entries_with_vector": 2591
+}

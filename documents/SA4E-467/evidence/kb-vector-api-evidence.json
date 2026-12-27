@@ -1,0 +1,170 @@
+{
+  "capturedAt": "2026-12-24T15:34:05.846Z",
+  "database": "sa4e_db_uat",
+  "note": "Real request/response of the shipped route stack (createKbVectorRoutes + jwtAuth) against the live UAT PostgreSQL sa4e_db_uat.",
+  "requests": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/kb/vector/stats",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "X-Project-Id": "default"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "engine": "postgresql",
+            "pgvector": {
+              "installed": true,
+              "extversion": "0.8.2"
+            },
+            "annIndex": {
+              "type": "hnsw",
+              "name": "idx_kv_embedding_hnsw",
+              "present": true,
+              "opclass": "vector_cosine_ops",
+              "parameters": {
+                "m": 16,
+                "ef_construction": 64
+              }
+            },
+            "vectors": {
+              "totalRows": 2835,
+              "withEmbedding": 2835,
+              "withBytea": 2835,
+              "staleNeedsReindex": 0,
+              "byModel": {
+                "Xenova/paraphrase-multilingual-MiniLM-L12-v2": 2835
+              },
+              "byBackendKind": {
+                "onnx": 2835
+              },
+              "byProvenanceSource": {
+                "onnx_reembed": 581,
+                "legacy_bytea_converted": 2010,
+                "live_onnx": 244
+              }
+            },
+            "legacyPool": {
+              "knowledgeEntriesWithVector": 2592,
+              "migrated": 2010,
+              "skipped": 581,
+              "skippedByReason": {
+                "hash_backend_signature_not_comparable": 581
+              },
+              "reembedded": 581
+            },
+            "distinctModels": 1,
+            "hashRowsInOnnxColumn": 0,
+            "legacyTextDrift": {
+              "measured": true,
+              "population": 2010,
+              "populationRows": 2010,
+              "populationFilter": "provenance_source = legacy_bytea_converted AND embedding IS NOT NULL AND needs_reindex = false",
+              "populationSource": "legacy_bytea_converted",
+              "wholePopulation": true,
+              "recipe": "summary_content_4000",
+              "threshold": 0.95,
+              "drifted": 839,
+              "driftedRate": 0.4174,
+              "nonComparable": 0,
+              "p05": 0.362802,
+              "p50": 0.994678,
+              "min": -0.051994,
+              "max": 1,
+              "mean": 0.867892,
+              "percentileMethod": "PERCENTILE.INC",
+              "reembeddedRows": 2010,
+              "percentilesMeasured": true,
+              "measuredAt": "2026-12-17T18:49:28.268Z"
+            },
+            "measuredAt": "2026-12-24T15:34:07.758Z",
+            "schema": {
+              "ledger_version": 10,
+              "live_version": 10,
+              "reconciled": true,
+              "verdict": "PASS",
+              "reason_code": null
+            },
+            "chunk": {
+              "chunk_rows": 16,
+              "chunk_vectors": 16,
+              "chunk_dimension_mismatches": 0,
+              "chunk_distinct_models": 1,
+              "quarantined_chunks": 0
+            }
+          },
+          "error": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/kb/vector/health",
+        "headers": {
+          "Authorization": "Bearer <JWT>",
+          "X-Project-Id": "default"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "data": {
+            "degraded_total": 0,
+            "breaker": {
+              "state": "closed",
+              "consecutiveFailures": 0,
+              "openedAt": null
+            },
+            "skipped": {
+              "undecodable": 0,
+              "dimension_mismatch": 0,
+              "model_mismatch": 0
+            },
+            "annAvailable": true,
+            "mode": "ann",
+            "probeLatencyMs": 20,
+            "notes": [],
+            "status": "healthy",
+            "schema": {
+              "ledger_version": 10,
+              "live_version": 10,
+              "reconciled": true,
+              "verdict": "PASS",
+              "reason_code": null
+            },
+            "chunk": {
+              "chunk_rows": 16,
+              "chunk_vectors": 16,
+              "chunk_dimension_mismatches": 0,
+              "chunk_distinct_models": 1,
+              "quarantined_chunks": 0
+            }
+          },
+          "error": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "/api/v1/kb/vector/stats",
+        "headers": {}
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "data": null,
+          "error": {
+            "code": "AUTH_REQUIRED",
+            "message": "Authentication required"
+          }
+        }
+      }
+    }
+  ]
+}

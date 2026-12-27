@@ -1,16 +1,14 @@
 /**
  * SA4E-445 PHẦN 18 (lane 0A-b) — the STATUS + ROUND-POLICY regression suite.
- *
- * Every test FAILS on the pre-fix code — they pin the BEHAVIOUR:
+ * Every test pins the BEHAVIOUR:
  *   JJ32 — "the quote matched the disk" is NOT "the claim is verified": a
- *          scope with quote-matched findings is QUOTE-MATCHED (not VERIFIED,
- *          not GAP) and the round policy must send it to a VERIFIER round
- *          even when the final reply text was lost/empty;
+ *          quote-matched scope is QUOTE-MATCHED and the round policy must send
+ *          it to a VERIFIER round even when the reply text was lost/empty
+ *          (SA4E-454 dot 8.2: the brief = the HOST-VERIFIED findings);
  *   JJ33 — the verifier VERDICT lives in the verifier's OWN declared count
  *          (clean + declared 0 = REFUTED, clean + declared >= 1 = VERIFIED,
  *          a dirty verifier never decides);
- *   R1  — the labels come from the REAL disk index: a quote-matched scope is
- *         never a GAP and the rendered row never duplicates `GAP — GAP —`.
+ *   R1  — the labels come from the REAL disk index (never `GAP — GAP —`).
  */
 import { describe, it, expect } from 'vitest';
 import { scopeStatus, scopeFamily } from '../peer/worker-findings-status.js';
@@ -46,10 +44,25 @@ function lostReplyRound(): DelegationRound {
     role: 'qa-agent', title: 'qa-agent → e2e/src', scope: 'e2e/src', task: 'review e2e/src', attempt: 1,
   };
   return {
-    round: 1,
-    specs: [spec],
+    round: 1, specs: [spec],
     results: [{ workerId: 'w1', role: 'qa-agent', title: spec.title, status: 'fulfilled', output: '' }],
   };
+}
+
+/**
+ * SA4E-454 dot 8.2 Muc 1: the verifier brief of a lost reply is built from the
+ * HOST-VERIFIED findings (never from the lost/empty body) — seed one.
+ */
+function seedVerified(ws: string): void {
+  appendWorkerFindingsIndex('sess-jj32', ws, row({ workerTabId: 'w1', verifiedCount: 1 }));
+  appendVerifiedFinding('sess-jj32', ws, {
+    id: 'F-01', file_path: 'e2e/src/a.ts', start_line: 3, end_line: 4,
+    quoted_code: 'const ok = true;', severity: 'HIGH',
+    symptom: 'the wait loop re-answers after the deadline',
+    root_cause: 'missing early return', workerTabId: 'w1',
+    role: 'qa-agent', scope: 'qa-agent → e2e/src', round: 1,
+    verifiedAt: '2026-12-02T00:00:00.000Z',
+  });
 }
 
 // ── JJ32 — the SIX-state label ───────────────────────────────────────────────
@@ -69,12 +82,20 @@ describe('SA4E-445 PHẦN 18 (JJ32) — a quote-matched scope goes to the VERIFI
   it('spawns a VERIFIER spec even when the reply text was lost/empty', () => {
     // The set is keyed by the TITLE family — the format the findings index
     // stores (`meta.scope = res.title`), NOT the raw ownership dir.
-    const ctx: RoundContext = { quoteMatchedScopes: new Set([scopeFamily('qa-agent → e2e/src')]) };
+    // SA4E-454 dot 8.2 Muc 1: the brief comes from the HOST-VERIFIED findings
+    // (the lost body is NEVER the input) — seed the workspace store.
+    const ws = makeWorkspace('sa4e-445-jj32-');
+    seedVerified(ws);
+    const ctx: RoundContext = {
+      quoteMatchedScopes: new Set([scopeFamily('qa-agent → e2e/src')]),
+      sessionId: 'sess-jj32', workspaceRoot: ws,
+    };
     const next = nextRoundSpecs(lostReplyRound(), ctx);
     expect(next).toHaveLength(1);
     expect(next[0]!.verifier).toBe(true);
     expect(next[0]!.title).toContain('(verify)');
     expect(next[0]!.title).not.toContain('(retry)');
+    expect(next[0]!.task).toContain('FINDING: e2e/src/a.ts:3-4');
   });
 
   it('the SAME lost reply without the quote-match fact is a gap RETRY (discriminator)', () => {

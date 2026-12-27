@@ -45,7 +45,6 @@ describe('convertResponseToSSEEvents', () => {
     const startEvents = events.filter(
       (e): e is ContentBlockStartEvent => e.type === 'content_block_start'
     );
-
     expect(startEvents).toHaveLength(3);
     expect(startEvents[0].content_block.id).toBe('tooluse_AAA');
     expect(startEvents[1].content_block.id).toBe('tooluse_BBB');
@@ -65,7 +64,6 @@ describe('convertResponseToSSEEvents', () => {
 
     const events = convertResponseToSSEEvents(response);
     const ids = extractToolUseIds(response);
-
     // Both extraction methods return the exact same input ID
     expect(ids).toEqual([inputId]);
     const startEvent = events.find(

@@ -1,0 +1,92 @@
+{
+  "ticket": "SA4E-478",
+  "jiraId": "14366",
+  "title": "[P2] KB Web Ingest (AC1.8): allowlist domain crawl -> markdown + provenance URL/fetched_at/content_hash",
+  "type": "Story",
+  "parentEpic": "SA4E-459",
+  "jiraStatus": "To Do",
+  "priority": "Medium",
+  "labels": ["ac1.8", "deferred", "kb", "rag", "web-ingest"],
+  "reporter": "Duc Nguyen Minh",
+  "assignee": null,
+  "coordinator": "sm-agent",
+  "phase": "1. Requirements",
+  "status": "BRD_DRAFT",
+  "statusNote": "BRD v1.0 tao boi BA agent (2026-12-22) - cho SM review + duyet scope (domain allowlist catalogue E1, fetch policy, wave placement). Chua duoc phep implement.",
+  "wave": "UNASSIGNED",
+  "waveProposal": "Wave sau Wave 1 (SA4E-460 + SA4E-463) harden xong - SM quyet dinh; KHONG tu them vao Wave 1 (can scope amendment cua SM theo Wave 1 BRD 1.2.2)",
+  "acOwnership": {
+    "ownedAC": "AC1.8 (nguyen van tu SA4E-460: 'Web ingest (neu trien khai): URL ngoai allowlist bi tu choi; moi entry co URL + fetched_at + content_hash.')",
+    "signedOnlyIn": "SA4E-478",
+    "reservedTestId": "T-AC1.8-DEDICATED",
+    "derivedACs": ["AC1.8.1", "AC1.8.2", "AC1.8.3", "AC1.8.4", "AC1.8.5", "AC1.8.6", "AC1.8.7", "AC1.8.8"],
+    "status": "ALL_OPEN (0/9 signed)",
+    "traceability": "AC1.8 tai hien O WAVE 1 - dedicated Story trong Wave 1 BRD (documents/SA4E-460/BRD.md) muc 3.1 + ma tran 10.1 (commit e614e7cb)"
+  },
+  "documentSet": {
+    "BRD": { "path": "documents/SA4E-478/BRD.md", "version": "1.0", "status": "DONE - DRAFT, cho SM review", "structure": "D44 6 muc: 1 Executive Summary / 2 Business Objectives / 3 Scope & Constraints / 4 Acceptance Criteria / 5 Stakeholders / 6 Risks & Mitigations + Appendix A" },
+    "FSD": { "path": null, "status": "PENDING - dispatch TA sau khi SM duyet scope" },
+    "TDD": { "path": null, "status": "PENDING" },
+    "STP": { "path": null, "status": "PENDING" },
+    "STC": { "path": null, "status": "PENDING" },
+    "RTM": { "path": null, "status": "PENDING" },
+    "TEST-REPORT": { "path": null, "status": "PENDING" },
+    "SECURITY-REVIEW": { "path": null, "status": "PENDING (bat buoc - SSRF/redirect threat model)" },
+    "SECURITY-ASSESSMENT": { "path": null, "status": "PENDING" },
+    "DPG": { "path": null, "status": "PENDING (theo wave chua story nay)" },
+    "RLN": { "path": null, "status": "PENDING" },
+    "STATUS": { "path": "documents/SA4E-478/STATUS.json", "status": "this file" },
+    "RUN-LOG": { "path": "documents/SA4E-478/RUN-LOG.md", "status": "created 2026-12-22" },
+    "evidence": { "path": "documents/SA4E-478/evidence/", "status": "CHUA CO - reserved cho T-AC1.8-DEDICATED" },
+    "diagrams": { "path": "documents/SA4E-478/diagrams/", "status": "CHUA CO - se tao cung bo ho so wave (D44)" }
+  },
+  "preImplementationRequirements": [
+    "E1: Danh muc nguon web + domain allowlist duoc SM duyet",
+    "E2: Policy redirect + SSRF (scheme allowlist, chan private/link-local/metadata IP, gioi han redirect chain)",
+    "E3: Fetch lifecycle (timeout, max size, content-type allowlist, encoding, retry/backoff, retention)",
+    "E4: Provenance bat buoc moi entry: URL + fetched_at + content_hash + source + trust tier (web) + actor",
+    "E5: Tai su dung hardening Wave 1: B-19 mask truoc embed, AC4.4 quarantine + trust tier, B-22 audit co actor, AC4.6 isolation fail-closed",
+    "E6: Phat hien mass-insert bat thuong tu mot nguon (AC4.2)",
+    "E7: Evidence that theo UG evidence policy; AC1.8 chi duoc ky tai Story nay (T-AC1.8-DEDICATED)"
+  ],
+  "entryGates": {
+    "upstreamStories": ["SA4E-460 (Wave 1 chunking pipeline)", "SA4E-463 (Wave 1' hardening - hard gate)"],
+    "conditions": ["C2 (migration governance)", "B-19 (pre-embed masking)", "B-22 (actor audit)"],
+    "note": "Khong implement truoc khi Wave 1 harden xong + SM duyet scope"
+  },
+  "constraints": {
+    "uatOnly": "sa4e_db_uat - prod sa4e_db vector/KB zero-write toi khi User duyet",
+    "version": "1.56.0 (khong bump)",
+    "sizeGate": "<= 200 dong/file, <= 20 SLOC/hom (backend/src)",
+    "reuse": "Khong viet lai primitive Wave 0'/Wave 1 (EmbeddingService, PiiDetector/CredentialDetector, IsolationLayer, path-safety, quarantine, audit)",
+    "diagrams": "Draw.io only - khong Mermaid"
+  },
+  "openQuestions": [
+    "Q1: JS-rendered pages (headless) co trong scope khong? Default: static fetch only",
+    "Q2: Danh sách domain allowlist dau tien la gi? (E1 - chan implement)",
+    "Q3: Retention period cho fetched artefacts?",
+    "Q4: Co ho tro nguon web can auth (cookies/tokens) khong? Default: out of scope",
+    "Q5: Wave nao chua story nay? De xuat: sau Wave 1",
+    "Q6: robots.txt / ToS compliance check?"
+  ],
+  "nextSteps": [
+    "SM review BRD v1.0 + tra loi 6 open questions (Q1-Q6)",
+    "SM duyet domain allowlist catalogue (E1) + xac dinh wave placement",
+    "Sau khi SM duyet: dispatch TA (FSD) -> SA (TDD) theo D44",
+    "Cap nhat Wave 1 BRD 10.1: chi duong dan toi SA4E-478 (khong doi trang thái AC1.8)"
+  ],
+  "createdAt": "2026-12-22T00:00:00Z",
+  "updatedAt": "2026-12-22T00:00:00Z",
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "8/8 PASS",
+    "tests": "5 files / 107 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 11,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  }
+}

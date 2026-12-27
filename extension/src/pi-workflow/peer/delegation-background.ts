@@ -26,6 +26,7 @@ function backgroundSpecs(
     task, roles, balance.workerScopes,
     assignments.filter((a) => balance.workerScopes.includes(a.scope)),
     ctx.nCtxDetected,
+    ctx.accessMode,
   );
   return { balance, workerSpecs };
 }

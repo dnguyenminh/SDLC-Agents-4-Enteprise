@@ -32,12 +32,15 @@ describe('E2E MCP — Health', () => {
     expect(typeof data.modules).toBe('object');
   });
 
-  it('GET /health modules all report ready', async () => {
+  it('GET /health registry modules all report ready; generation follows TDD §8.2', async () => {
     const res = await fetch(`${BASE_URL}/health`);
     const data = await res.json();
-    const modules = data.modules as Record<string, string>;
-    const allReady = Object.values(modules).every(s => s === 'ready');
-    expect(allReady).toBe(true);
+    const { generation, ...registryModules } = data.modules as Record<string, string>;
+    expect(Object.entries(registryModules).filter(([, s]) => s !== 'ready')).toEqual([]);
+    // SA4E-462 TDD §8.2: generation is ready only with migration v022 + a reachable
+    // LLM. This E2E server has neither (temp DB, no LLM_* env), so it MUST say degraded.
+    const llmConfigured = Boolean(process.env.LLM_BASE_URL || process.env.LLM_PROVIDER);
+    expect(generation).toBe(llmConfigured ? expect.stringMatching(/^(ready|degraded)$/) : 'degraded');
   });
 });
 

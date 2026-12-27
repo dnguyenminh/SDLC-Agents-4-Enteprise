@@ -12,7 +12,7 @@
  * "FINDINGS: <n>" line). Both are appended to EVERY worker prompt through
  * WORKER_REPORT_FORMAT, so a worker can never be spawned without them.
  */
-import { WORKER_INTERNAL_LANGUAGE, WORKER_REPORT_PROTOCOL } from './worker-report-protocol.js';
+import { WORKER_INTERNAL_LANGUAGE, buildWorkerReportProtocol } from './worker-report-protocol.js';
 
 /** How to locate and read code (code-intel + memory first, file tools last). */
 export const WORKER_TOOL_GUIDANCE =
@@ -50,4 +50,4 @@ export const WORKER_REPORT_FORMAT =
   'you ACTUALLY read with a tool this session; mark anything you could not read as "unverified". ' +
   'If you find nothing, say so explicitly and list what you checked. ' +
   'If a finding was ACCEPTED by submit_finding, keep its findingId on the same line ("FINDING: <file>:<line> [F-04]"). ' +
-  WORKER_REPORT_PROTOCOL;
+  buildWorkerReportProtocol('audit');

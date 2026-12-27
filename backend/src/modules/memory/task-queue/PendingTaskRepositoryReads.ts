@@ -6,10 +6,15 @@
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
 import type { PendingTask } from './models.js';
 import { TaskStatus } from './models.js';
-import { PendingTaskRepositoryWrites } from './PendingTaskRepositoryWrites.js';
+import { PendingTaskRepositoryHousekeeping } from './PendingTaskRepositoryHousekeeping.js';
 
-/** Read queries: stats, active-task listings, lookups. */
-export class PendingTaskRepositoryReads extends PendingTaskRepositoryWrites {
+/**
+ * Read queries: stats, active-task listings, lookups.
+ *
+ * The inheritance chain (SA4E-468, N6 — the 200-line split):
+ *   Base → Writes → Requeue → Housekeeping → Reads → PendingTaskRepository
+ */
+export class PendingTaskRepositoryReads extends PendingTaskRepositoryHousekeeping {
   constructor(db: DatabaseAdapter) { super(db); }
 
   /** Get first task with given status (for progress display). */

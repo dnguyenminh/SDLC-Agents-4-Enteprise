@@ -10,7 +10,6 @@ import {
   getClientManager,
   rejectDisallowedServer,
   requireMcpManage,
-  resolveProjectId,
 } from './mcp-crud-shared.js';
 
 /** Disconnect the server before its row is deleted. */
@@ -36,8 +35,7 @@ export async function handleDeleteMcpServer(ctx: AdminContext, c: any): Promise<
   const disallowed = rejectDisallowedServer(c, gate.roleData, serverId);
   if (disallowed) return disallowed;
   const adapter = getDbAdapter();
-  const projectId = await resolveProjectId(adapter);
-  const existing = await adapter.getAsync<any>('SELECT server_id, name FROM mcp_servers WHERE (name = ? OR server_id = ?) AND project_id = ?', [serverId, serverId, projectId]);
+  const existing = await adapter.getAsync<any>('SELECT server_id, name FROM mcp_servers WHERE name = ? OR server_id = ?', [serverId, serverId]);
   if (!existing) return c.json({ error: `Server "${serverId}" not found` }, 404);
   const serverName = existing.name || existing.server_id;
   await disconnectBeforeDelete(ctx, serverName);

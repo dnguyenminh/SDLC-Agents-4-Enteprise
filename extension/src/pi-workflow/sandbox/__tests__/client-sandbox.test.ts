@@ -85,7 +85,19 @@ describe('SA4E-445 client sandbox — runSandboxLocal', () => {
   });
 
   it('returns non-zero exit for a failing command', async () => {
+    // `node -e` is a FORBIDDEN arg (SA4E-445 fix #2) — run a script file instead.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sbx-exit-'));
+    try {
+      fs.writeFileSync(path.join(dir, 'fail.js'), 'process.exit(3);');
+      const res = await runSandboxLocal('node', ['fail.js'], dir, 10000);
+      expect(res.exitCode).toBe(3);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+  it('reports a forbidden arg as a policy error (exit 0 + isPolicyError, never spawned)', async () => {
     const res = await runSandboxLocal('node', ['-e', 'process.exit(3)'], process.cwd(), 10000);
-    expect(res.exitCode).toBe(3);
+    expect(res.isPolicyError).toBe(true);
+    expect(res.stderr).toContain('DANGEROUS_ARG_FORBIDDEN');
   });
 });

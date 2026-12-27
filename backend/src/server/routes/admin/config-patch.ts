@@ -6,6 +6,7 @@ import type { AdminContext } from './context.js';
 import { bus, Events } from '../../../shared/EventBus.js';
 import { authRuntimeOverrides } from '../../../config/EntraConfig.js';
 import { getEffectiveConfig } from './config-effective.js';
+import { checkKbRagPatch, requireKbRagKeyPermission } from './config-kbrag.js';
 
 interface AuthedUser { userId: string; username: string }
 
@@ -17,22 +18,25 @@ export async function handleConfigPatch(c: Context, ctx: AdminContext, user: Aut
   const config = await getEffectiveConfig(ctx);
   if (!config[section]) return c.json({ error: `Section "${section}" not found` }, 404);
   if (!(key in config[section])) return c.json({ error: `Key "${key}" not found in section "${section}"` }, 404);
-  const invalid = validateAuthKey(section, key, value, c);
-  if (invalid) return invalid;
+  const denied = section === 'kbRag' ? await requireKbRagKeyPermission(c, ctx, user.userId, key) : null;
+  if (denied) return denied;
+  const checked = validatePatchValue(section, key, value, c);
+  if (checked instanceof Response) return checked;
+  const storedValue = checked.value;
   const oldValue = JSON.stringify(config[section][key]);
-  const newValue = typeof value === 'string' ? value : JSON.stringify(value);
+  const newValue = typeof storedValue === 'string' ? storedValue : JSON.stringify(storedValue);
   const requiresRestart = (ctx.RESTART_REQUIRED_KEYS[section] || []).includes(key);
   // SA4E-338 S4 (D-SEC-06): audit entries never carry secrets in plaintext.
   const secret = isSecretConfigKey(section, key);
   if (!ctx.configOverrides[section]) ctx.configOverrides[section] = {};
-  ctx.configOverrides[section][key] = value;
+  ctx.configOverrides[section][key] = storedValue;
   await recordConfigChange(section, key, oldValue, newValue, user.username, requiresRestart);
   await recordAudit(user.userId, user.username, 'CONFIG_CHANGE', 'config', `${section}.${key}`, JSON.stringify({
     oldValue: secret ? maskSecret(oldValue) : oldValue,
     newValue: secret ? maskSecret(newValue) : newValue,
     requiresRestart,
   }));
-  await emitSectionEvents(section, key, value);
+  await emitSectionEvents(section, key, storedValue);
   // Echo never returns a submitted secret in plaintext (D-SEC-06).
   return c.json({ success: true, requiresRestart, section, key, value: secret ? maskSecret(newValue) : value });
 }
@@ -60,26 +64,35 @@ function validateAuthKey(section: string, key: string, value: unknown, c: Contex
   return null;
 }
 
+/**
+ * Validate a PATCH value per section: auth shapes, kbRag zod + env lock.
+ * @returns the value to store, or the 4xx response to return.
+ */
+function validatePatchValue(section: string, key: string, value: unknown, c: Context): Response | { value: unknown } {
+  const invalid = validateAuthKey(section, key, value, c);
+  if (invalid) return invalid;
+  if (section === 'kbRagStatus') return c.json({ error: 'kbRagStatus rows are read-only' }, 400);
+  if (section !== 'kbRag') return { value };
+  const chk = checkKbRagPatch(key, value);
+  return chk.ok ? { value: chk.value } : c.json(chk.body, chk.status);
+}
+/** Hot-reload events per section (no restart): llm re-init, taskWorker, rate/index caps, SA4E-459 kbRag store. */
+const SECTION_EVENTS: Record<string, string> = {
+  llm: Events.LLM_CONFIG_CHANGED,
+  taskWorker: Events.TASK_WORKER_CONFIG_CHANGED,
+  rateLimit: Events.RATE_LIMIT_CONFIG_CHANGED,
+  indexLimit: Events.INDEX_LIMIT_CONFIG_CHANGED,
+  kbRag: Events.KB_RAG_CONFIG_CHANGED,
+};
 /** Notify runtime consumers about the changed section (hot-reload, no restart). */
 async function emitSectionEvents(section: string, key: string, value: unknown): Promise<void> {
-  // If LLM config changed, notify MemoryModule to re-init LLM services immediately (no restart needed)
-  if (section === 'llm') {
-    await bus.emit(Events.LLM_CONFIG_CHANGED, { section, key, value });
-  }
-  // If TaskWorker config changed, notify TaskWorker to apply new settings immediately
-  if (section === 'taskWorker') {
-    await bus.emit(Events.TASK_WORKER_CONFIG_CHANGED, { section, key, value });
-  }
-  // If rate-limit config changed, hot-reload the middleware cap (no restart)
-  if (section === 'rateLimit') {
-    await bus.emit(Events.RATE_LIMIT_CONFIG_CHANGED, { section, key, value });
-  }
-  // If index-limit config changed, hot-reload the index concurrency cap (no restart)
-  if (section === 'indexLimit') {
-    await bus.emit(Events.INDEX_LIMIT_CONFIG_CHANGED, { section, key, value });
-  }
-  // If auth config changed, hot-reload Entra verifier config
-  if (section === 'auth') {
+  const event = SECTION_EVENTS[section];
+  if (event) await bus.emit(event, { section, key, value });
+  if (section === 'auth') await emitAuthEvent(section, key, value);
+}
+/** Auth config changed: hot-reload the Entra verifier config. */
+async function emitAuthEvent(section: string, key: string, value: unknown): Promise<void> {
+  {
     const envKeyMap: Record<string, string> = {
       ssoEnabled: 'SSO_ENABLED',
       entraTenantId: 'ENTRA_TENANT_ID',

@@ -28,8 +28,7 @@ describe("ContextUsageTracker (KSA-249)", () => {
     });
 
     it("estimates 1000 chars as 250 tokens", () => {
-      const longStr = "a".repeat(1000);
-      tracker.updateFromMessages("tab1", [{ content: longStr }]);
+      tracker.updateFromMessages("tab1", [{ content: "a".repeat(1000) }]);
       const payload = tracker.getUsagePayload("tab1");
       expect(payload.conversation.tokens).toBe(250); // ceil(1000/4)
     });
@@ -38,19 +37,14 @@ describe("ContextUsageTracker (KSA-249)", () => {
   // TC-CUG-002: Context Usage Payload Calculation
   describe("TC-CUG-002: Payload Calculation", () => {
     it("calculates correct percentages for conversation=45000, mcp=12000, steering=3000", () => {
-      // Set conversation tokens: need 45000 tokens → 45000*4 = 180000 chars
       tracker.updateFromMessages("tab1", [{ content: "a".repeat(180000) }]);
-      // Set mcp tokens: 12000 → 48000 chars
       tracker.addToolTokens("tab1", "b".repeat(48000));
-      // Set steering: 3000 → 12000 chars
       tracker.updateSteeringTokens("tab1", ["c".repeat(12000)]);
-
       const payload = tracker.getUsagePayload("tab1");
       expect(payload.conversation.tokens).toBe(45000);
       expect(payload.mcpTools.tokens).toBe(12000);
       expect(payload.steering.tokens).toBe(3000);
       expect(payload.total.tokens).toBe(60000);
-      // percentage = round(60000/128000 * 100) = 47
       expect(payload.total.percentage).toBe(47);
       expect(payload.total.threshold).toBe("safe");
     });
@@ -59,15 +53,12 @@ describe("ContextUsageTracker (KSA-249)", () => {
   // TC-CUG-003: Empty Tab Usage
   describe("TC-CUG-003: Empty Tab", () => {
     it("returns zeros for new tab with only steering", () => {
-      // steering 2000 tokens → 8000 chars
       tracker.updateSteeringTokens("tab1", ["x".repeat(8000)]);
       const payload = tracker.getUsagePayload("tab1");
-
       expect(payload.conversation.tokens).toBe(0);
       expect(payload.mcpTools.tokens).toBe(0);
       expect(payload.steering.tokens).toBe(2000);
       expect(payload.total.tokens).toBe(2000);
-      // round(2000/128000*100) = 2
       expect(payload.total.percentage).toBe(2);
       expect(payload.total.threshold).toBe("safe");
     });
@@ -76,14 +67,10 @@ describe("ContextUsageTracker (KSA-249)", () => {
   // TC-CUG-004: Tab Switch Updates Usage (UT-level: per-tab isolation)
   describe("TC-CUG-004: Tab Isolation", () => {
     it("returns different data for different tabs", () => {
-      // Tab A: 50000 tokens → 200000 chars
       tracker.updateFromMessages("tabA", [{ content: "a".repeat(200000) }]);
-      // Tab B: 10000 tokens → 40000 chars
       tracker.updateFromMessages("tabB", [{ content: "b".repeat(40000) }]);
-
       const payloadA = tracker.getUsagePayload("tabA");
       const payloadB = tracker.getUsagePayload("tabB");
-
       expect(payloadA.total.tokens).toBe(50000);
       expect(payloadB.total.tokens).toBe(10000);
     });
@@ -92,11 +79,9 @@ describe("ContextUsageTracker (KSA-249)", () => {
   // TC-CUG-005: Large Token Count Formatting (logic test: percentage rounding)
   describe("TC-CUG-005: Percentage Rounding", () => {
     it("rounds percentage correctly for large token counts", () => {
-      // 45231 tokens → 180924 chars
       tracker.updateFromMessages("tab1", [{ content: "a".repeat(180924) }]);
       const payload = tracker.getUsagePayload("tab1");
       expect(payload.conversation.tokens).toBe(45231);
-      // round(45231/128000*100) = 35
       expect(payload.conversation.percentage).toBe(35);
     });
   });
@@ -104,7 +89,6 @@ describe("ContextUsageTracker (KSA-249)", () => {
   // TC-CUG-006: Safe Threshold (0-59%)
   describe("TC-CUG-006: Safe Threshold", () => {
     it("returns 'safe' for 47% usage", () => {
-      // 47% of 128000 = 60160 tokens → 240640 chars
       tracker.updateFromMessages("tab1", [{ content: "a".repeat(240640) }]);
       const payload = tracker.getUsagePayload("tab1");
       expect(payload.total.threshold).toBe("safe");
@@ -114,7 +98,6 @@ describe("ContextUsageTracker (KSA-249)", () => {
   // TC-CUG-007: Warning Threshold (60-79%)
   describe("TC-CUG-007: Warning Threshold", () => {
     it("returns 'warning' for 60% usage", () => {
-      // 60% of 128000 = 76800 tokens → 307200 chars
       tracker.updateFromMessages("tab1", [{ content: "a".repeat(307200) }]);
       const payload = tracker.getUsagePayload("tab1");
       expect(payload.total.percentage).toBe(60);
@@ -122,7 +105,6 @@ describe("ContextUsageTracker (KSA-249)", () => {
     });
 
     it("returns 'warning' for 79% usage", () => {
-      // 79% of 128000 = 101120 tokens → 404480 chars
       tracker.updateFromMessages("tab1", [{ content: "a".repeat(404480) }]);
       const payload = tracker.getUsagePayload("tab1");
       expect(payload.total.percentage).toBe(79);
@@ -133,7 +115,6 @@ describe("ContextUsageTracker (KSA-249)", () => {
   // TC-CUG-008: Critical Threshold (80-94%)
   describe("TC-CUG-008: Critical Threshold", () => {
     it("returns 'critical' for 80% usage", () => {
-      // 80% of 128000 = 102400 tokens → 409600 chars
       tracker.updateFromMessages("tab1", [{ content: "a".repeat(409600) }]);
       const payload = tracker.getUsagePayload("tab1");
       expect(payload.total.percentage).toBe(80);
@@ -141,7 +122,6 @@ describe("ContextUsageTracker (KSA-249)", () => {
     });
 
     it("returns 'critical' for 94% usage", () => {
-      // 94% of 128000 = 120320 tokens → 481280 chars
       tracker.updateFromMessages("tab1", [{ content: "a".repeat(481280) }]);
       const payload = tracker.getUsagePayload("tab1");
       expect(payload.total.percentage).toBe(94);
@@ -152,7 +132,6 @@ describe("ContextUsageTracker (KSA-249)", () => {
   // TC-CUG-009: Full Threshold (95-100%)
   describe("TC-CUG-009: Full Threshold", () => {
     it("returns 'full' for 95% usage", () => {
-      // 95% of 128000 = 121600 tokens → 486400 chars
       tracker.updateFromMessages("tab1", [{ content: "a".repeat(486400) }]);
       const payload = tracker.getUsagePayload("tab1");
       expect(payload.total.percentage).toBe(95);
@@ -160,7 +139,6 @@ describe("ContextUsageTracker (KSA-249)", () => {
     });
 
     it("returns 'full' for 100% usage", () => {
-      // 100% of 128000 = 128000 tokens → 512000 chars
       tracker.updateFromMessages("tab1", [{ content: "a".repeat(512000) }]);
       const payload = tracker.getUsagePayload("tab1");
       expect(payload.total.percentage).toBe(100);
@@ -177,22 +155,15 @@ describe("ContextUsageTracker (KSA-249)", () => {
     });
 
     it("recalculates percentages after maxTokens change", () => {
-      // 8000 tokens conversation → 32000 chars
       tracker.updateFromMessages("tab1", [{ content: "a".repeat(32000) }]);
-      // With default 128000: 8000/128000 = 6%
       expect(tracker.getUsagePayload("tab1").total.percentage).toBe(6);
-
-      // After sync to 32768: 8000/32768 = 24%
       tracker.setMaxTokens(32768);
       expect(tracker.getUsagePayload("tab1").total.percentage).toBe(24);
     });
 
     it("threshold changes when maxTokens shrinks context window", () => {
-      // 25000 tokens → 100000 chars. Under 128000: 20% = safe
       tracker.updateFromMessages("tab1", [{ content: "a".repeat(100000) }]);
       expect(tracker.getUsagePayload("tab1").total.threshold).toBe("safe");
-
-      // Same tokens under 32768: 25000/32768 = 76% = warning
       tracker.setMaxTokens(32768);
       expect(tracker.getUsagePayload("tab1").total.threshold).toBe("warning");
     });
@@ -204,22 +175,16 @@ describe("ContextUsageTracker (KSA-249)", () => {
       const toolSchema = JSON.stringify({ type: "object", properties: { query: { type: "string" } } });
       const toolText = `mem_search: Search KB ${toolSchema}\ncode_search: Search code ${toolSchema}`;
       tracker.addToolTokens("tab1", toolText);
-
       const payload = tracker.getUsagePayload("tab1");
-      // toolText.length / 4 = estimated tokens
       expect(payload.mcpTools.tokens).toBe(Math.ceil(toolText.length / 4));
       expect(payload.mcpTools.tokens).toBeGreaterThan(0);
     });
 
     it("tool tokens affect total and percentage correctly with 32768 window", () => {
       tracker.setMaxTokens(32768);
-      // Simulate 18 tools × ~390 chars each ≈ 7000 chars → ~1750 tokens
-      const toolText = "x".repeat(7000);
-      tracker.addToolTokens("tab1", toolText);
-
+      tracker.addToolTokens("tab1", "x".repeat(7000));
       const payload = tracker.getUsagePayload("tab1");
       expect(payload.mcpTools.tokens).toBe(1750);
-      // 1750/32768 ≈ 5%
       expect(payload.mcpTools.percentage).toBe(5);
       expect(payload.total.tokens).toBe(1750);
     });

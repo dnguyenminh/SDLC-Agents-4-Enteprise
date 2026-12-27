@@ -60,7 +60,7 @@ export const REPORT_LANGUAGE_HEADER = '[REPORT LANGUAGE]';
 export function coordinatorLanguageLine(tabId: string | undefined): string | undefined {
   if (!isVietnameseCoordinator(tabId)) return undefined;
   return `${REPORT_LANGUAGE_HEADER} VIETNAMESE — the FINAL report MUST be written in VIETNAMESE `
-    + '(the ORIGINAL USER REQUEST is Vietnamese). Do NOT write the report in English.';
+    + '(the ORIGINAL USER REQUEST is Vietnamese). Do NOT write the report in English or any other language.';
 }
 
 /**
@@ -81,15 +81,25 @@ export function coordinatorLanguageLine(tabId: string | undefined): string | und
  * report must follow the language of the ORIGINAL USER REQUEST); any other
  * request keeps the same GAPS rule in the language of the request.
  */
-const VI_CLOSING_DIRECTIVE =
+export const VI_CLOSING_DIRECTIVE =
   '⚠️ BẮT BUỘC: Viết TOÀN BỘ báo cáo cuối bằng TIẾNG VIỆT (theo ngôn ngữ yêu cầu gốc). '
   + 'Mọi scope có STATUS: NO FINDINGS là ĐÃ REVIEW SẠCH — TUYỆT ĐỐI KHÔNG đưa vào mục GAPS '
-  + '(chỉ đưa scope STATUS: GAP / UNVERIFIED / DEAD vào GAPS).';
+  + '(chỉ đưa scope STATUS: GAP / UNVERIFIED / DEAD vào GAPS). '
+  + 'GIỮ NGUYÊN mức severity của bảng [HOST-VERIFIED STRUCTURED FINDINGS] — KHÔNG tự nâng LOW/MEDIUM lên HIGH/CRITICAL. '
+  + 'TUYỆT ĐỐI KHÔNG đưa finding/scope có trạng thái REFUTED vào mục lỗi đã xác thực. '
+  + 'Bảng [HOST-VERIFIED STRUCTURED FINDINGS] chỉ là HOST-SOURCE-CHECKED (quote khớp disk lúc submit) — '
+  + 'verify ĐỘC LẬP là checker vòng sau; scope có checker CHẾT/UNVERIFIED thì KHÔNG ghi "đã xác thực 100%", hãy ghi "host-checked, verify độc lập THẤT BẠI/chưa xong". '
+  + 'Bắt đầu thẳng vào tiêu đề báo cáo — KHÔNG mở đầu bằng câu thinking/meta tiếng Anh.';
 
-const EN_CLOSING_DIRECTIVE =
+export const EN_CLOSING_DIRECTIVE =
   '⚠️ MANDATORY: Write the ENTIRE final report in the language of the ORIGINAL USER REQUEST. '
   + 'Every scope with STATUS: NO FINDINGS is ALREADY REVIEWED CLEAN — NEVER list it under GAPS '
-  + '(only scopes with STATUS: GAP / UNVERIFIED / DEAD belong in GAPS).';
+  + '(only scopes with STATUS: GAP / UNVERIFIED / DEAD belong in GAPS). '
+  + 'KEEP the EXACT severity of the [HOST-VERIFIED STRUCTURED FINDINGS] table — NEVER inflate LOW/MEDIUM to HIGH/CRITICAL. '
+  + 'NEVER put a REFUTED finding/scope into the confirmed-defects section. '
+  + 'The [HOST-VERIFIED STRUCTURED FINDINGS] table is only HOST-SOURCE-CHECKED (quote matched disk at submit) — '
+  + 'INDEPENDENT verification is the later-round checker; a scope whose checker DIED/UNVERIFIED must NEVER be claimed "100% verified" — state "host-checked, independent verification FAILED/pending". '
+  + 'Start directly at the report title — NEVER open with an English thinking/meta sentence.';
 
 /** The closing directive of the coordinator of this tab (never empty). */
 export function coordinatorClosingDirective(tabId: string | undefined): string {

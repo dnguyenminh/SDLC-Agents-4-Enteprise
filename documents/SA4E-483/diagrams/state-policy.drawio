@@ -1,0 +1,85 @@
+<mxGraphModel adaptiveColors="auto" dx="1422" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1220" pageHeight="620" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="SA4E-483 — State Diagram: Tool Policy Lifecycle (visibility, outputMasking, requireApproval)" style="text;html=1;align=center;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1e293b;" vertex="1" parent="1">
+      <mxGeometry x="160" y="20" width="900" height="36" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lane_vis" value="Visibility Lifecycle" style="swimlane;startSize=28;rounded=1;html=1;fillColor=#f8fafc;strokeColor=#64748b;strokeWidth=1.5;fontStyle=1;fontSize=12;fontColor=#0f172a;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="40" y="80" width="1140" height="150" as="geometry"/>
+    </mxCell>
+    <mxCell id="v_start" value="" style="ellipse;fillColor=#0f172a;strokeColor=#0f172a;html=1;" vertex="1" parent="lane_vis">
+      <mxGeometry x="40" y="75" width="26" height="26" as="geometry"/>
+    </mxCell>
+    <mxCell id="v_visible" value="&lt;b&gt;visible&lt;/b&gt;&lt;br&gt;&lt;i&gt;(Default)&lt;/i&gt;&lt;br&gt;Discoverable &amp;amp; callable" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=2;fontColor=#14532d;fontSize=11;" vertex="1" parent="lane_vis">
+      <mxGeometry x="220" y="53" width="210" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="v_hidden" value="&lt;b&gt;hidden&lt;/b&gt;&lt;br&gt;Excluded from discovery&lt;br&gt;POST /call → 403 FORBIDDEN" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=2;fontColor=#7f1d1d;fontSize=11;" vertex="1" parent="lane_vis">
+      <mxGeometry x="720" y="53" width="230" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="ev_init" value="No DB row" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane_vis" source="v_start" target="v_visible">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="ev_hide" value="Admin Hide + recordAudit()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#dc2626;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.25;entryX=0;entryY=0.25;" edge="1" parent="lane_vis" source="v_visible" target="v_hidden">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="ev_show" value="Admin Show + recordAudit()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16a34a;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0;exitY=0.75;entryX=1;entryY=0.75;" edge="1" parent="lane_vis" source="v_hidden" target="v_visible">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lane_mask" value="Output Masking Lifecycle" style="swimlane;startSize=28;rounded=1;html=1;fillColor=#f8fafc;strokeColor=#64748b;strokeWidth=1.5;fontStyle=1;fontSize=12;fontColor=#0f172a;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="40" y="260" width="1140" height="160" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_start" value="" style="ellipse;fillColor=#0f172a;strokeColor=#0f172a;html=1;" vertex="1" parent="lane_mask">
+      <mxGeometry x="40" y="80" width="26" height="26" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_none" value="&lt;b&gt;none&lt;/b&gt;&lt;br&gt;Raw payload returned&lt;br&gt;&lt;i&gt;(non-read-data default)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e2e8f0;strokeColor=#475569;strokeWidth=2;fontColor=#0f172a;fontSize=11;" vertex="1" parent="lane_mask">
+      <mxGeometry x="190" y="58" width="200" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_pii" value="&lt;b&gt;pii-secrets&lt;/b&gt;&lt;br&gt;&lt;i&gt;(Read-data default)&lt;/i&gt;&lt;br&gt;Mask PII + credentials" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;strokeWidth=2;fontColor=#78350f;fontSize=11;" vertex="1" parent="lane_mask">
+      <mxGeometry x="500" y="58" width="220" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_strict" value="&lt;b&gt;strict&lt;/b&gt;&lt;br&gt;Strictest redaction preset&lt;br&gt;Fail-closed on error" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fce7f3;strokeColor=#db2777;strokeWidth=2;fontColor=#831843;fontSize=11;" vertex="1" parent="lane_mask">
+      <mxGeometry x="840" y="58" width="220" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="em_init" value="Default by tool class" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane_mask" source="m_start" target="m_none">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="em_1" value="Admin update" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#d97706;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.25;entryX=0;entryY=0.25;" edge="1" parent="lane_mask" source="m_none" target="m_pii">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="em_2" value="Admin update" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0;exitY=0.75;entryX=1;entryY=0.75;" edge="1" parent="lane_mask" source="m_pii" target="m_none">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="em_3" value="Admin update" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#db2777;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.25;entryX=0;entryY=0.25;" edge="1" parent="lane_mask" source="m_pii" target="m_strict">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="em_4" value="Admin update" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#d97706;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0;exitY=0.75;entryX=1;entryY=0.75;" edge="1" parent="lane_mask" source="m_strict" target="m_pii">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lane_app" value="Approval Requirement Lifecycle" style="swimlane;startSize=28;rounded=1;html=1;fillColor=#f8fafc;strokeColor=#64748b;strokeWidth=1.5;fontStyle=1;fontSize=12;fontColor=#0f172a;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="40" y="450" width="1140" height="145" as="geometry"/>
+    </mxCell>
+    <mxCell id="a_start" value="" style="ellipse;fillColor=#0f172a;strokeColor=#0f172a;html=1;" vertex="1" parent="lane_app">
+      <mxGeometry x="40" y="72" width="26" height="26" as="geometry"/>
+    </mxCell>
+    <mxCell id="a_default" value="&lt;b&gt;default&lt;/b&gt;&lt;br&gt;&lt;i&gt;(Default)&lt;/i&gt;&lt;br&gt;Uses client/Memento approval" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=2;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="lane_app">
+      <mxGeometry x="220" y="50" width="230" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="a_always" value="&lt;b&gt;always&lt;/b&gt;&lt;br&gt;Surfaced as 'Approval: always'&lt;br&gt;in extension policy badge" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#ea580c;strokeWidth=2;fontColor=#7c2d12;fontSize=11;" vertex="1" parent="lane_app">
+      <mxGeometry x="720" y="50" width="230" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="ea_init" value="No DB row" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#334155;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="lane_app" source="a_start" target="a_default">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="ea_1" value="Admin set always + recordAudit()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#ea580c;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.25;entryX=0;entryY=0.25;" edge="1" parent="lane_app" source="a_default" target="a_always">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="ea_2" value="Admin set default + recordAudit()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2563eb;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0;exitY=0.75;entryX=1;entryY=0.75;" edge="1" parent="lane_app" source="a_always" target="a_default">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

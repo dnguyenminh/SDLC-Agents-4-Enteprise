@@ -27,9 +27,10 @@ import {
 } from './stream-loop-turn-callbacks.js';
 import { resolveTurnError } from './stream-loop-turn-errors.js';
 import {
-  applyBatchContinuation, applyLoopContinuation, MAX_COORDINATOR_THINKING_CAPS,
+  applyBatchContinuation, applyLoopContinuationAsync, MAX_COORDINATOR_THINKING_CAPS,
 } from './stream-loop-continuation.js';
 import { finishLoop } from './stream-loop-recovery.js';
+import { injectPendingSteers } from './stream-loop-steer.js';
 
 export type { LoopPromptTurnFn, StreamLoopTurnInput, StreamLoopOutcome };
 export { checkBatchBudgetOrHeadroomTrip } from './headroom-trip-detector.js';
@@ -58,7 +59,7 @@ interface CapLatch { abortOnCap: boolean }
 function newTurnSignal(cap?: CapLatch): TurnSignal {
   return {
     loopKind: undefined, loopReason: undefined, capped: false,
-    abortOnCap: cap?.abortOnCap, turnThinkingChars: 0, sawToken: false, live: true,
+    abortOnCap: cap?.abortOnCap, turnThinkingChars: 0, turnThinkingText: '', sawToken: false, live: true,
   };
 }
 
@@ -111,14 +112,14 @@ function guardTripBreak<T extends { text?: string }>(
 }
 
 /** What the loop does with the result of ONE turn. */
-function afterTurnResult<T extends { text?: string }>(
+async function afterTurnResult<T extends { text?: string }>(
   input: StreamLoopTurnInput<T>,
   state: ReturnType<typeof createStreamLoopState<T>>,
   signal: TurnSignal,
   monitors: TurnMonitors,
   res: T | undefined,
   makeGuard: () => TurnGuard,
-): TurnOutcome<T> {
+): Promise<TurnOutcome<T>> {
   // SA4E-445 V7: if the turn guard is already tripped (circuit-breaker) and
   // there is NO repetition continuation pending, NEVER continue into a new
   // loop iteration — break to recovery. A pending `loopKind` continues with a
@@ -126,7 +127,7 @@ function afterTurnResult<T extends { text?: string }>(
   const guardBreak = guardTripBreak(state, signal, res);
   if (guardBreak) return guardBreak;
   if (signal.loopKind) {
-    const cont = applyLoopContinuation(state, input, res, signal, monitors, makeGuard);
+    const cont = await applyLoopContinuationAsync(state, input, res, signal, monitors, makeGuard);
     return { kind: cont === 'continue' ? 'continue' : 'break' };
   }
   if (applyBatchContinuation(state, input, res, makeGuard)) return { kind: 'continue' };
@@ -161,7 +162,7 @@ async function runOneTurn<T extends { text?: string }>(
     recordLast(state, resolved.res, signal.sawToken, signal.turnThinkingChars);
     return { kind: 'break' };
   }
-  const outcome = afterTurnResult(input, state, signal, monitors, resolved.res, makeGuard);
+  const outcome = await afterTurnResult(input, state, signal, monitors, resolved.res, makeGuard);
   latchCapDecision(signal, cap);
   return outcome;
 }
@@ -173,7 +174,8 @@ export async function runStreamLoopTurn<T extends { text?: string }>(
   const makeGuard = makeGuardFactory(input);
   const state = createStreamLoopState(input, makeGuard);
   const cap: CapLatch = { abortOnCap: true };
-  for (;;) {
+  for (let iter = 0; ; iter++) {
+    if (iter > 0) injectPendingSteers(input, state);
     const outcome = await runOneTurn(input, state, makeGuard, cap);
     if (outcome.kind === 'timeout') return { kind: 'timeout', interruptedStreamId: state.streamId };
     if (outcome.kind === 'done') return outcome.result;

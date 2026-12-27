@@ -80,10 +80,22 @@ function logForcedCap(cap: { capped: boolean; chars: number }): void {
 /** The forced prompt: the report-only directive + the scope + the accepted ids. */
 function forcedPromptOf(state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext): string {
   const findings = acceptedFindings(sessionCtx?.parentTabId, sessionCtx?.workspaceRoot, sessionCtx?.sessionId);
+  
+  // SA4E-445 fix #6: infer taskType from worker role for appropriate report protocol
+  const role = sessionCtx?.role ?? '';
+  let taskType: 'audit' | 'measurement' | 'synthesis' = 'audit';
+  if (role === 'ba-agent' || role === 'ta-agent' || role === 'ui-agent') taskType = 'synthesis';
+  // dev/security/qa/sa-agent workers are the REVIEW workers of the delegation (file:line
+  // findings + `FINDINGS: <n>`): they keep the 'audit' protocol. A role can not tell a
+  // measurement task, so 'measurement' is never inferred from the role alone.
+  
   return forcedSynthesisPrompt({
     scope: sessionCtx?.scope,
     verifiedFiles: verifiedReadFiles(state.result, sessionCtx?.workspaceRoot, sessionCtx),
-    acceptedFindings: findings, result: state.result, sessionCtx,
+    acceptedFindings: acceptedFindings(sessionCtx?.parentTabId, sessionCtx?.workspaceRoot, sessionCtx?.sessionId),
+    result: state.result,
+    sessionCtx,
+    taskType,
   });
 }
 

@@ -1,0 +1,15 @@
+error_class,description,terminal,action,uat_count,classify_location,source,test_case_id,case_id
+context_overflow,Prompt exceeded the model context window; overflow knob OFF by default,false,requeue_after_fix,14886,on-read classifier and persisted error_class,documents/KB-RAG-PIPELINE/RUN-LOG.md:2863,TC-011,BEC-01
+duplicate_live,A live duplicate was resolved and retained for inspection,true,dead_letter,49,persisted error_class,documents/SA4E-467/TEST-REPORT.md#5,TC-012,BEC-02
+symbol_not_found,The symbols row no longer exists,true,dead_letter,20,persisted error_class,documents/SA4E-467/TEST-REPORT.md#5,TC-013,BEC-03
+invalid_utf8,Payload contains a NUL byte or invalid UTF-8,true,dead_letter,1,persisted error_class,documents/SA4E-467/TEST-REPORT.md#5,TC-014,BEC-04
+network,HTTP client could not reach the provider,false,retry_with_backoff,91,on-read histogram,documents/KB-RAG-PIPELINE/RUN-LOG.md:2863,TC-105,BEC-05
+provider_5xx,Provider or gateway returned 5xx,false,retry_with_backoff,53,on-read histogram,documents/KB-RAG-PIPELINE/RUN-LOG.md:2863,TC-106,BEC-06
+unknown,Unclassified error is retried once then retained,false,retry_with_backoff,0,pure classifier fallback,backend/src/modules/memory/task-queue/dead-letter.ts,TC-107,BEC-07
+rate_limit,Provider returned HTTP 429,false,retry_with_backoff,0,pure classifier; 30000 ms floor,backend/src/modules/memory/task-queue/backoff.ts,TC-108,BEC-08
+rate_limit,Rate-limit backoff lower boundary is 30000 ms,false,retry_with_backoff,0,pure backoff boundary; min 1000 max 900000,backend/src/modules/memory/task-queue/__tests__/backoff.test.ts,TC-401,BEC-14
+context_overflow,AC-B.2 outcome is not claimed; rows remain queued,false,requeue_after_fix,14886,read-only PLAN proof; 154 actionable,documents/KB-RAG-PIPELINE/RUN-LOG.md:2863,TC-109,BEC-09
+unknown,Unknown text is deterministic and never terminal by default,false,retry_with_backoff,0,pure decideDeadLetter,backend/src/modules/memory/task-queue/__tests__/dead-letter.test.ts,TC-209,BEC-10
+network,Transient network class has an actionable retry verdict,false,retry_with_backoff,91,six-class business rule,documents/SA4E-467/BRD.md#2.3-US-3,TC-303,BEC-11
+rate_limit,Rate-limit floor is 30 seconds,false,retry_with_backoff,0,backoff curve rule,backend/src/modules/memory/task-queue/__tests__/backoff.test.ts,TC-304,BEC-12
+duplicate_live,Dedupe key is entry_id + task_type + content_hash,true,dead_letter,49,R7 resolution and classifier,backend/src/modules/memory/task-queue/__tests__/backlog-hash-runner.test.ts,TC-305,BEC-13

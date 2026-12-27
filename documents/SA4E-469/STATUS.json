@@ -1,0 +1,49 @@
+{
+  "ticket": "SA4E-469",
+  "title": "[P1] KB Reranker: Cross-Encoder MiniLM (RRF top-50 -> top-10) + Offline Eval Harness",
+  "epic": "SA4E-459",
+  "wave": 3,
+  "jiraStatus": "To Do (last verified 2026-12-23 by SM)",
+  "jiraIssueId": "14357",
+  "priority": "High",
+  "coordinator": "sm-agent",
+  "status": "DOCS_COMPLETE_PACKAGED — BRD/FSD/TDD/STP/STC/RTM/UG/TEST-REPORT exists on disk; DOCX exported + attached to Jira 2026-12-23; awaiting SM close-out transition",
+  "reconciledAt": "2026-12-23",
+  "reconciledBy": "sm-agent (L3 unattended close-out run)",
+  "reconcileNote": "Previous STATUS (ba-agent, 2026-12-22) marked FSD/TDD/STP/STC/TEST-REPORT as PENDING and UG as NOT APPLICABLE — stale: all files now exist on disk (disk scan 2026-12-23). UG.md was created v1.0 (backend-only ticket got UG because error codes + API usage are user-facing).",
+  "d44Note": "D44 (User 2026-12-18): 1 bo ho so = 1 WAVE. Wave 3 = SA4E-469 + SA4E-470 + SA4E-471. Per-story dossiers were created by SM dispatch 2026-12-22 (Q5 resolved: per-story).",
+  "releaseConstraints": {
+    "version": "1.56.0 (GIU NGUYÊN — không bump/tag/merge/push/VSIX)",
+    "prodDb": "sa4e_db ZERO-WRITE về dữ liệu vector/KB tới khi User duyệt Deploy Prod cuối",
+    "testEnv": "sa4e_db_uat + test stack — mọi migrate/test/verify chỉ chạy ở đây",
+    "offline": "Tests chạy OFFLINE — cross-encoder model phải cache sẵn (repo/CI artifact), không network (AC-C.8)",
+    "gitRules": "commit pathspec tường minh (-- <paths>); cấm add -A / commit -a"
+  },
+  "deliverables": {
+    "BRD.md": { "status": "DONE v1.0 — 8 AC (AC-C.1..C.8) + 10 BR (BR-W3-01..10)", "docx": "BRD-v1.0-SA4E-469.docx (attached to Jira 2026-12-23)" },
+    "FSD.md": { "status": "DONE v1.0", "docx": "FSD-v1.0-SA4E-469.docx (attached to Jira 2026-12-23)" },
+    "TDD.md": { "status": "DONE v1", "docx": "TDD-v1-SA4E-469.docx (attached to Jira 2026-12-23)" },
+    "STP.md": { "status": "DONE v1.0", "docx": "STP-v1.0-SA4E-469.docx (attached to Jira 2026-12-23)" },
+    "STC.md": { "status": "DONE v1.0", "docx": "STC-v1.0-SA4E-469.xlsx (attached to Jira 2026-12-23)" },
+    "RTM.md": { "status": "DONE v1.0", "docx": "RTM-v1.0-SA4E-469.docx (attached to Jira 2026-12-23)" },
+    "UG.md": { "status": "DONE v1.0 (was NOT APPLICABLE — reconciled: backend ticket but API error codes/usage are user-facing)", "docx": "UG-v1.0-SA4E-469.docx (attached to Jira 2026-12-23)" },
+    "TEST-REPORT": { "status": "DONE — TEST-REPORT-SA4E-469.csv (no md narrative; not exported)" },
+    "diagrams": { "status": "9 drawio + 9 png on disk; 9 drawio attached to Jira 2026-12-23" }
+  },
+  "nextSteps": [
+    "SM: Jira transition To Do → Done + close-out comment (2026-12-23)"
+  ],
+  "lastUpdated": "2026-12-23T00:00:00Z",
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "8/8 PASS",
+    "tests": "4 files / 30 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 11,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  }
+}

@@ -48,6 +48,19 @@ export interface WorkerLoopSessionContext {
   /** SA4E-445 X5: the worker's real context window (small-tier file budget). */
   nCtx?: number;
   /**
+   * SA4E-454 m3 Bug #4: true for VERIFIER workers (round-2 finding
+   * verification) — they get a tighter exploration budget (20 tool calls
+   * OR 240_000 ms) and then run the verdict synthesis turn straight away.
+   */
+  isVerifier?: boolean;
+  /**
+   * SA4E-454 dot 8.4: the model output ceiling (`model.maxOutputTokens ||
+   * budget.reserveOutput`) — the thinking cap crosses it with 55%/60% so the
+   * report text always keeps 40–45% of the output budget. Undefined when the
+   * peer context does not know it (the usable-based bound then dominates).
+   */
+  maxOutputTokens?: number;
+  /**
    * SA4E-445 FIX: report the context counter after every turn (the UI gauge
    * of the WORKER tab — it used to stay at 0 because the panel only reported
    * its OWN tab).
@@ -79,8 +92,8 @@ export type WorkerPromptTurn = PeerSessionTurnExecutor['promptTurn'];
 
 /** Why a host budget stopped the continuation loop. */
 export interface WorkerBudgetStop {
-  /** Which budget was exhausted. */
-  kind: 'time' | 'files';
+  /** Which budget was exhausted (SA4E-454 m3: 'tools' = the verifier tool-call cap). */
+  kind: 'time' | 'files' | 'tools';
   /** The budget that was exhausted (ms for time, files for files). */
   limit: number;
   /** How much of the budget was consumed. */
@@ -156,4 +169,18 @@ export interface WorkerLoopState {
   digestFallbackCount?: number;
   /** SA4E-445 FIX: the context counter the whole worker loop ended at. */
   usedTokens?: number;
+  /**
+   * SA4E-454 dot 8.5 Muc 3: the REAL `session.compact()` cycles of this run
+   * (max `MAX_COMPACTION_CYCLES`). A successful cycle SHRINKS the context
+   * (`24K → 5K`) and the loop CONTINUES from the `Next Move` section.
+   */
+  compactionCycles?: number;
+  /**
+   * SA4E-454 dot 8.5 Muc 3 — Nhánh B: an `aborted` (thinking-cap) turn below
+   * the 80% high-water continues ONCE with the tools OPEN (no compact, no
+   * synthesis) — the per-step cap (Muc 3.1) owns the counter now.
+   */
+  thinkingCapContinues?: number;
+  /** dot 8.5 Muc 3: the OVERRIDE prompt of the next continuation turn (A or B). */
+  continuePrompt?: string;
 }

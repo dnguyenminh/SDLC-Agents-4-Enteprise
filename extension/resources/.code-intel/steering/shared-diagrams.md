@@ -251,20 +251,25 @@ Dùng **participant boxes ở top** + **dashed vertical lifelines** + **horizont
 
 ---
 
-## Auto-Layout Tool
+## Auto-Layout Tool (MANDATORY Workflow)
 
 ```json
-{ "tool": "drawio_auto_layout", "arguments": { "file_path": "path/to/diagram.drawio" } }
+{ "tool": "drawio_auto_layout", "arguments": { "file_path": "path/to/diagram.drawio", "algorithm": "layered", "spacing": 80 } }
 ```
 
-**Known limitation:** ELK flattens swimlane hierarchy — do NOT use on container diagrams. Use manual layout with rules above instead.
+### Mandatory 4-Step Diagram Pipeline (ALL diagram-authoring agents)
 
----
+1. **Author XML**: Bare `<mxGraphModel>` (NO `<mxfile>`, NO self-closing edge cells), 10px grid, 80–100px routing corridors, distributed ports (`exitX/Y`, `entryX/Y`), `labelBackgroundColor=#ffffff` on edge labels.
+2. **Run `drawio_auto_layout` by diagram type**:
+   - **Flow / state / graph diagrams** (no nested swimlanes): **MUST** run `drawio_auto_layout` (`algorithm: "layered"`, `spacing: 80`). Inspect returned `remaining_issues`.
+   - **Container / swimlane / wireframe / matrix / UML sequence diagrams**: **Do NOT** blindly run full ELK relayout (current schema lacks `relayout: false` and ELK flattens containers/wireframes, shifts UML lifelines, and flags adjacent matrix cells). Run `drawio_auto_layout` only to detect issues if helpful, keep original hierarchy/lifelines/grid, and fix orthogonal waypoints (`<Array as="points">`) + port spacing manually inside gutters.
+3. **Export PNG**: `& "C:\Program Files\draw.io\draw.io.exe" -x -f png -b 10 --width 2000 -o "{name}.png" "{name}.drawio"`
+4. **Visual Inspection (MANDATORY)**: Open **every** exported `.png` via `read_file`. Verify zero connector-on-shape overlaps, zero overlapping labels, readable orthogonal corridors. If any overlap remains, fix XML and re-export before marking done.
 
 ## Agent Prompt Template
 
 ```
-"PHẢI tạo draw.io diagrams và export PNG. Tuân thủ shared-diagrams.md: orthogonal edges, waypoints for backward connections, port distribution, 10px grid, routing corridors between rows, 7-color palette."
+"PHẢI tạo draw.io diagrams, chạy drawio_auto_layout (với flow/state/graph; giữ layout gốc + chỉnh orthogonal corridor cho container/wireframe/matrix/UML sequence), export PNG (--width 2000), và mở từng PNG bằng read_file kiểm tra trực quan không đè hình/chữ. Tuân thủ shared-diagrams.md."
 contextFiles: [{ "path": ".kiro/steering/shared-diagrams.md" }]
 ```
 

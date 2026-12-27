@@ -122,3 +122,38 @@ describe("OpenAIProvider — SEC-324-01 baseUrl validation", () => {
     expect(() => new OpenAIProvider(() => Promise.resolve("k"), "file:///etc/hosts")).toThrow();
   });
 });
+
+describe("OpenAIProvider — SA4E-454 dogfood: cloud OpenAI-compatible base (NVIDIA NIM)", () => {
+  it("inits 128000 and never probes /models for a cloud FQDN base URL", async () => {
+    const fetchMock = stubFetch(async () => jsonResponse({ data: [] }));
+    const p = new OpenAIProvider(
+      () => Promise.resolve("k"),
+      "https://integrate.api.nvidia.com/v1",
+      "nvidia/nemotron-3-ultra-550b-a55b",
+    );
+    expect(p.getContextWindow()).toBe(128000); // was 0 before the isLocalLlmBase fix
+    await p.detectContextWindow();
+    expect(fetchMock).not.toHaveBeenCalled(); // no unauthenticated GET /v1/models to a cloud
+  });
+
+  it("keeps loopback bases local: 0 at init, then probed from /models", async () => {
+    const fetchMock = stubFetch(async () => jsonResponse({ data: [{ id: "m", context_length: 32000 }] }));
+    const p = new OpenAIProvider(() => Promise.resolve("k"), "http://localhost:1234/v1");
+    expect(p.getContextWindow()).toBe(0);
+    await p.detectContextWindow();
+    expect(p.getContextWindow()).toBe(32000);
+    expect(fetchMock.mock.calls[0][0]).toBe("http://localhost:1234/v1/models");
+  });
+
+  it("isAvailable() still pings GET /models with the Bearer token (health path unchanged)", async () => {
+    const fetchMock = stubFetch(async (url: string, init: any) => {
+      expect(url).toBe("https://integrate.api.nvidia.com/v1/models");
+      expect(init.method).toBe("GET");
+      expect(init.headers.Authorization).toBe("Bearer k");
+      return { status: 200 };
+    });
+    const p = new OpenAIProvider(() => Promise.resolve("k"), "https://integrate.api.nvidia.com/v1");
+    await expect(p.isAvailable()).resolves.toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

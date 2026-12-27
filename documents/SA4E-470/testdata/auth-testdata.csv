@@ -1,0 +1,17 @@
+test_case_id,projectId,role,expected_http_code,expected_error_code,description
+AUTH-001,proj-uat,ADMINISTRATOR,200,,Valid admin access to UAT project
+AUTH-002,proj-uat,READER,200,,Valid reader access to UAT project
+AUTH-003,proj-uat,QA_ENGINEER,200,,Valid QA access to UAT project
+AUTH-004,proj-a,ADMINISTRATOR,200,,Valid admin access to Project A
+AUTH-005,proj-b,READER,200,,Valid reader access to Project B
+AUTH-006,,ADMINISTRATOR,400,PROJECT_CONTEXT_REQUIRED,Missing projectId
+AUTH-007,invalid-uuid,ADMINISTRATOR,400,PROJECT_CONTEXT_REQUIRED,Invalid projectId format
+AUTH-008,non-existent-proj,ADMINISTRATOR,400,PROJECT_CONTEXT_REQUIRED,Non-existent project
+AUTH-009,proj-uat,UNKNOWN_ROLE,403,FORBIDDEN,Invalid role
+AUTH-010,proj-a,READER,200,,Cross-project isolation: proj-A reader querying proj-A data
+AUTH-011,proj-b,READER,200,,Cross-project isolation: proj-B reader querying proj-B data
+AUTH-012,proj-a,READER,200,,Cross-project isolation: proj-A reader should NOT see proj-B data
+AUTH-013,proj-b,READER,200,,Cross-project isolation: proj-B reader should NOT see proj-A data
+AUTH-014,expired-token,ADMINISTRATOR,401,UNAUTHORIZED,Expired JWT token
+AUTH-015,malformed-token,ADMINISTRATOR,401,UNAUTHORIZED,Malformed JWT token
+AUTH-016,no-token,ADMINISTRATOR,401,UNAUTHORIZED,Missing Authorization header

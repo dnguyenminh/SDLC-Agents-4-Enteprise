@@ -21,6 +21,8 @@ export const CORE_TOOLS: readonly string[] = [
   // Without this entry the tool is registered but invisible in tools/list
   // (BR-06) — the model can never call it.
   'get_module_context',
+  // SA4E-462: KB RAG generation (grounded answer + citations + refusal path).
+  'mem_generate',
   'find_tools', 'execute_dynamic_tool', 'orchestration_status',
   'drawio_export_png', 'drawio_auto_layout',
   'pega_get_rule', 'pega_get_session_context',

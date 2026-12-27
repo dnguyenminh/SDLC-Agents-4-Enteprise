@@ -15,21 +15,33 @@ function makeHandler() {
 }
 
 describe('MessageHandler — cancel is tab-scoped', () => {
-  it('forwards the tabId from chat:cancelStream to engine.cancel', async () => {
+  it('forwards the tabId from chat:cancelStream to engine.cancel with current_only scope', async () => {
     const { h, cancel } = makeHandler();
     await h.handle({ type: 'chat:cancelStream', tabId: 'tab-7' } as any);
-    expect(cancel).toHaveBeenCalledWith('tab-7');
+    expect(cancel).toHaveBeenCalledWith('tab-7', 'current_only');
   });
 
-  it('defaults to undefined (active tab) when no tabId is supplied', async () => {
+  it('does not call cancelAll(undefined) when no tabId or activeTabId exists (SEC-04)', async () => {
     const { h, cancel } = makeHandler();
     await h.handle({ type: 'chat:cancelStream' } as any);
-    expect(cancel).toHaveBeenCalledWith(undefined);
+    expect(cancel).not.toHaveBeenCalled();
   });
 
   it('emits workingStatus(false) with the same tabId so the right bar clears', async () => {
     const { h, sent } = makeHandler();
     await h.handle({ type: 'chat:cancelStream', tabId: 'tab-9' } as any);
     expect(sent.find((m) => m.type === 'chat:workingStatus')).toMatchObject({ working: false, tabId: 'tab-9' });
+  });
+
+  it('pins the streamComplete banner to originTabId so it lands on the cancelled tab', async () => {
+    const { h, sent } = makeHandler();
+    await h.handle({ type: 'chat:cancelStream', tabId: 'w-old' } as any);
+    expect(sent.find((m) => m.type === 'chat:streamComplete')).toMatchObject({ streamId: 'cancelled', originTabId: 'w-old' });
+  });
+
+  it('omits originTabId when cancel targets the active tab (no tabId supplied)', async () => {
+    const { h, sent } = makeHandler();
+    await h.handle({ type: 'chat:cancelStream' } as any);
+    expect(sent.find((m) => m.type === 'chat:streamComplete')).not.toHaveProperty('originTabId');
   });
 });

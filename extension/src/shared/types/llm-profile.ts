@@ -6,15 +6,12 @@
  */
 
 import type { SecretStorage } from "vscode";
+// SA4E-454 dot 8.3 Muc 1: the provider list lives in PROVIDER_REGISTRY
+// (~150 providers) — the type is OPEN, validity comes from getProviderDef.
+import { getProviderDef } from "../../mcp/providers/provider-registry.js";
 
-/** Valid LLM provider identifiers. */
-export type LlmProviderId =
-  | "anthropic"
-  | "openai"
-  | "lmstudio"
-  | "openrouter"
-  | "ollama"
-  | "onnx";
+/** Valid LLM provider identifiers — any id in PROVIDER_REGISTRY. */
+export type LlmProviderId = string;
 
 /** Result of the last connection test for a profile. */
 export type LlmTestStatus = "connected" | "failed" | "untested";
@@ -35,15 +32,10 @@ export function isValidProfileId(id: string): boolean {
  * @returns True if the provider is in the known list.
  */
 export function isValidProvider(provider: string): provider is LlmProviderId {
-  const known: LlmProviderId[] = [
-    "anthropic",
-    "openai",
-    "lmstudio",
-    "openrouter",
-    "ollama",
-    "onnx",
-  ];
-  return known.includes(provider as LlmProviderId);
+  // SA4E-454 dot 8.3 Muc 1: the OLD 6-provider hardcode rejected `nvidia` and
+  // the other ~145 registry providers ("Unknown provider") — the registry is
+  // the single source of truth now.
+  return getProviderDef(provider) !== undefined;
 }
 
 /**
@@ -90,6 +82,12 @@ export interface ProfileTableRow {
   useDefaultUrl: boolean;
   lastTestStatus?: LlmTestStatus;
   lastTestedAt?: number;
+  /**
+   * SA4E-454 dot 8.3: whether a key exists for this row (the profile's own key
+   * OR the flat provider key) — the table must never show "—" / "No key set"
+   * while a key IS stored.
+   */
+  hasApiKey?: boolean;
 }
 
 /**

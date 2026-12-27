@@ -24,24 +24,15 @@ describe('D4 — the blocking spawn is bounded', () => {
   it('returns status running + the task id when the wait expires (the child keeps working)', async () => {
     process.env.SDLC_BLOCKING_SPAWN_TIMEOUT_MS = '60';
     let release: (v: { text: string }) => void = () => { /* replaced below */ };
-    const h = makeHarness({
-      promptTurn: vi.fn(() => new Promise<{ text: string }>((resolve) => { release = resolve; })),
-    });
+    const h = makeHarness({ promptTurn: vi.fn(() => new Promise<{ text: string }>((resolve) => { release = resolve; })) });
     h.registry.register(TAB_A, metaFor(TAB_A));
-
-    const res = await buildPeerSpawnTabTool(TAB_A, h.bus).execute('call-d4', {
-      role: 'dev-agent',
-      task: 'a very long job',
-      async: false,
-    });
+    const res = await buildPeerSpawnTabTool(TAB_A, h.bus).execute('call-d4', { role: 'dev-agent', task: 'a very long job', async: false });
     const body = parse(res);
-
     expect(body.status).toBe('running');
     expect(body.taskId).toMatch(/^t-/);
     expect(body.note).toContain('peer_wait');
     // The child was NOT closed — it is still registered and still running.
     expect(h.registry.getEntry(body.tabId)).toBeDefined();
-
     // Clean-up: let the child finish so no pending turn survives the test.
     release({ text: 'done' });
     await flushTurn(6);

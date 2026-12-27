@@ -5,6 +5,7 @@
  * `GET {origin}/api/v0/models` reports it. This helper fills the missing
  * `contextWindow` of each model from that endpoint (non-fatal, 2.5 s timeout).
  */
+import { debugLog } from '../debug-logger';
 
 /** A gateway model that may be missing its context window. */
 export interface ContextWindowModel {
@@ -30,19 +31,22 @@ export async function mergeLmStudioContextWindows(
   models: ContextWindowModel[], cleanBase: string, headers: Record<string, string>,
 ): Promise<void> {
   if (models.length === 0 || !models.some((m) => m.contextWindow === undefined)) return;
+  const origin = cleanBase.replace(/\/v1\/?$/i, '');
+  const controller = new AbortController();
+  // The timeout bounds the WHOLE exchange (headers + body) and is always cleared.
+  const timer = setTimeout(() => controller.abort(), 2500);
   try {
-    const origin = cleanBase.replace(/\/v1\/?$/i, '');
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
     const res = await fetch(`${origin}/api/v0/models`, { method: 'GET', headers, signal: controller.signal });
-    clearTimeout(timer);
     if (!res.ok) return;
     const json = (await res.json()) as { data?: Array<{ id?: string; loaded_context_length?: number; max_context_length?: number; context_length?: number }> };
     const byId = contextWindowMap(json.data);
     for (const entry of models) {
       if (entry.contextWindow === undefined) entry.contextWindow = byId.get(entry.id);
     }
-  } catch {
-    /* non-fatal */
+  } catch (err) {
+    // Non-fatal: the models keep the context window they already had.
+    debugLog(`[LmStudioContext] /api/v0/models merge failed: ${(err as Error).message}`);
+  } finally {
+    clearTimeout(timer);
   }
 }

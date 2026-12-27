@@ -1,0 +1,142 @@
+<mxGraphModel adaptiveColors="auto" dx="1280" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="760" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <!-- Title -->
+    <mxCell id="title" value="&lt;b&gt;SA4E-482 Test Execution Pipeline (6-Level Swimlanes &amp; Defect Feedback Loop)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="40" y="20" width="1200" height="50" as="geometry"/>
+    </mxCell>
+
+    <!-- Swimlane Container Row -->
+    <mxCell id="lane-1" value="&lt;b&gt;1. PBT (fast-check)&lt;/b&gt;" style="swimlane;startSize=30;horizontal=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="40" y="90" width="180" height="340" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt-step" value="Run 4 PBT suites&lt;br&gt;(TC-601..TC-604)&lt;br&gt;&lt;font style=&quot;font-size:10px;&quot;&gt;≥200 random runs&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="lane-1">
+      <mxGeometry x="20" y="70" width="140" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt-gate" value="Exit: 4/4 PASS&lt;br&gt;0 invariant breaks" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="lane-1">
+      <mxGeometry x="20" y="210" width="140" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lane-2" value="&lt;b&gt;2. UT (Vitest)&lt;/b&gt;" style="swimlane;startSize=30;horizontal=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="240" y="90" width="180" height="340" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut-step" value="Run 10 UT suites&lt;br&gt;(TC-301..306,&lt;br&gt;TC-401..404)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="lane-2">
+      <mxGeometry x="20" y="70" width="140" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut-gate" value="Exit: 10/10 PASS&lt;br&gt;npm run compile=0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="lane-2">
+      <mxGeometry x="20" y="210" width="140" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lane-3" value="&lt;b&gt;3. IT (Real Stores)&lt;/b&gt;" style="swimlane;startSize=30;horizontal=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="440" y="90" width="180" height="340" as="geometry"/>
+    </mxCell>
+    <mxCell id="it-step" value="Run 9 IT suites&lt;br&gt;(TC-201..204,&lt;br&gt;TC-701..705)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="lane-3">
+      <mxGeometry x="20" y="70" width="140" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="it-gate" value="Exit: 9/9 PASS&lt;br&gt;No mock-only stores" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="lane-3">
+      <mxGeometry x="20" y="210" width="140" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lane-4" value="&lt;b&gt;4. E2E-API (IPC)&lt;/b&gt;" style="swimlane;startSize=30;horizontal=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="640" y="90" width="180" height="340" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2ea-step" value="Run 5 E2E-API&lt;br&gt;(TC-001..003,&lt;br&gt;TC-101..102)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="lane-4">
+      <mxGeometry x="20" y="70" width="140" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2ea-gate" value="Exit: 5/5 PASS&lt;br&gt;0 drops, Stop pauses" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="lane-4">
+      <mxGeometry x="20" y="210" width="140" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lane-5" value="&lt;b&gt;5. E2E-UI (jsdom)&lt;/b&gt;" style="swimlane;startSize=30;horizontal=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="840" y="90" width="180" height="340" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2eu-step" value="Run 6 E2E-UI&lt;br&gt;(TC-004..005,&lt;br&gt;TC-501..503, 801)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="lane-5">
+      <mxGeometry x="20" y="70" width="140" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2eu-gate" value="Exit: 6/6 PASS&lt;br&gt;KSA-240 untouched" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=10;" vertex="1" parent="lane-5">
+      <mxGeometry x="20" y="210" width="140" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lane-6" value="&lt;b&gt;6. SIT (Manual / Gate)&lt;/b&gt;" style="swimlane;startSize=30;horizontal=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#64748b;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="1040" y="90" width="200" height="340" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit-step" value="VS Code F5 Host&lt;br&gt;(TC-504..506)&lt;br&gt;+ design_gate_run&lt;br&gt;(TC-605)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="lane-6">
+      <mxGeometry x="20" y="70" width="160" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit-gate" value="Exit: 4/4 PASS&lt;br&gt;Gate ≥0.80, 0 Crit/Maj" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" vertex="1" parent="lane-6">
+      <mxGeometry x="20" y="210" width="160" height="60" as="geometry"/>
+    </mxCell>
+
+    <!-- Defect Feedback Box -->
+    <mxCell id="defect-loop" value="&lt;b&gt;Defect Feedback Loop (On Any FAIL)&lt;/b&gt;&lt;br&gt;Log Defect (P1–P4) → DEV Root-Cause Fix → Re-run Failed Level &amp; Regression Suite" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=center;" vertex="1" parent="1">
+      <mxGeometry x="240" y="510" width="800" height="60" as="geometry"/>
+    </mxCell>
+
+    <!-- Release Sign-Off Box -->
+    <mxCell id="signoff" value="&lt;b&gt;Phase 6 Complete → TEST-REPORT.md &amp; SM Gate Approval&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;align=center;" vertex="1" parent="1">
+      <mxGeometry x="840" y="620" width="400" height="50" as="geometry"/>
+    </mxCell>
+
+    <!-- Forward Vertical Edges (inside swimlanes) -->
+    <mxCell id="e-pbt-g" edge="1" parent="1" source="pbt-step" target="pbt-gate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-ut-g" edge="1" parent="1" source="ut-step" target="ut-gate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-it-g" edge="1" parent="1" source="it-step" target="it-gate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-e2ea-g" edge="1" parent="1" source="e2ea-step" target="e2ea-gate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-e2eu-g" edge="1" parent="1" source="e2eu-step" target="e2eu-gate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-sit-g" edge="1" parent="1" source="sit-step" target="sit-gate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <!-- Horizontal Promotion Edges Between Swimlanes -->
+    <mxCell id="e-1-2" value="Pass" edge="1" parent="1" source="pbt-gate" target="ut-step" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;strokeWidth=2;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-2-3" value="Pass" edge="1" parent="1" source="ut-gate" target="it-step" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;strokeWidth=2;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-3-4" value="Pass" edge="1" parent="1" source="it-gate" target="e2ea-step" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;strokeWidth=2;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-4-5" value="Pass" edge="1" parent="1" source="e2ea-gate" target="e2eu-step" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;strokeWidth=2;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-5-6" value="Pass" edge="1" parent="1" source="e2eu-gate" target="sit-step" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;strokeWidth=2;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <!-- Fail Feedback Edges (Orthogonal Gutter) -->
+    <mxCell id="e-fail-it" value="Fail" edge="1" parent="1" source="it-gate" target="defect-loop" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;strokeColor=#b85450;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.35;entryY=0;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-fail-e2ea" value="Fail" edge="1" parent="1" source="e2ea-gate" target="defect-loop" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;strokeColor=#b85450;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.6;entryY=0;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-fail-e2eu" value="Fail" edge="1" parent="1" source="e2eu-gate" target="defect-loop" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;strokeColor=#b85450;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.85;entryY=0;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-retest" value="Retest" edge="1" parent="1" source="defect-loop" target="lane-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#b85450;strokeWidth=2;labelBackgroundColor=#ffffff;fontSize=10;exitX=0;exitY=0.5;entryX=0.5;entryY=1;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="130" y="540"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <!-- Final Sign-off Edge -->
+    <mxCell id="e-done" value="Approved" edge="1" parent="1" source="sit-gate" target="signoff" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;strokeWidth=2;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.75;entryY=0;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

@@ -42,28 +42,12 @@ describe('resolveContextBudget', () => {
 
   it('STC-001: returns exact budget for detected qwen 32k', () => {
     const budget = resolveContextBudget({ modelId: 'qwen', nCtxDetected: 32768 });
-
-    // safety = ceil(32768 × 0.08) = ceil(2621.44) = 2622; usable = 28098;
-    // static = floor(28098 × 0.70) = 19668; history = exact remainder 8430.
-    expect(budget).toEqual({
-      nCtx: 32768,
-      reserveOutput: 2048,
-      safetyMargin: 2622,
-      staticBudget: 19668,
-      historyBudget: 8430,
-    });
-    expect(logger.info).toHaveBeenCalledWith(
-      'Context budget resolved',
-      expect.objectContaining({
-        modelId: 'qwen',
-        source: 'provider',
-        nCtx: 32768,
-        reserveOutput: 2048,
-        safetyMargin: 2622,
-        staticBudget: 19668,
-        historyBudget: 8430,
-      })
-    );
+    // safety = ceil(32768 × 0.08) = 2622; usable = 28098; static = floor(28098 × 0.70) = 19668; history = 8430.
+    expect(budget).toEqual({ nCtx: 32768, reserveOutput: 2048, safetyMargin: 2622, staticBudget: 19668, historyBudget: 8430 });
+    expect(logger.info).toHaveBeenCalledWith('Context budget resolved', expect.objectContaining({
+      modelId: 'qwen', source: 'provider', nCtx: 32768, reserveOutput: 2048,
+      safetyMargin: 2622, staticBudget: 19668, historyBudget: 8430,
+    }));
   });
 
   it('STC-002: reserveOutput order — override → registry maxOutput → floor 2000', () => {
@@ -89,13 +73,8 @@ describe('resolveContextBudget', () => {
   it('STC-004: 128k split — static 70% / history 30% sums exactly to usable', () => {
     const budget = resolveContextBudget({ modelId: 'gpt-4o-mini', nCtxDetected: 128000 });
 
-    expect(budget).toEqual({
-      nCtx: 128000,
-      reserveOutput: 16384, // registry maxOutput
-      safetyMargin: 10240,
-      staticBudget: 70963, // floor(101376 × 0.70) = floor(70963.2)
-      historyBudget: 30413,
-    });
+    // reserveOutput = registry maxOutput 16384; static = floor(101376 × 0.70) = 70963.
+    expect(budget).toEqual({ nCtx: 128000, reserveOutput: 16384, safetyMargin: 10240, staticBudget: 70963, historyBudget: 30413 });
     const usable = budget.nCtx - budget.reserveOutput - budget.safetyMargin;
     expect(usable).toBe(101376);
     expect(budget.staticBudget + budget.historyBudget).toBe(usable);
@@ -103,14 +82,8 @@ describe('resolveContextBudget', () => {
 
   it('STC-005: qwen registry entry present, valid; qwen2.5-coder unchanged (BR-14)', () => {
     const entry = DEFAULT_MODEL_REGISTRY.get('qwen');
-    expect(entry).toEqual({
-      modelId: 'qwen',
-      contextWindow: 32768,
-      maxOutput: 2048,
-      costPer1k: 0,
-      speed: 'medium',
-      thinkingMap: { low: 256, medium: 512, high: 1024 },
-    });
+    expect(entry).toEqual({ modelId: 'qwen', contextWindow: 32768, maxOutput: 2048, costPer1k: 0, speed: 'medium',
+      thinkingMap: { low: 256, medium: 512, high: 1024 } });
     expect(ModelRegistry.validate(entry!)).toBe(true);
 
     // Additive change only — existing qwen2.5-coder (32768/1024) untouched
@@ -124,34 +97,17 @@ describe('resolveContextBudget', () => {
     const budget = resolveContextBudget({ modelId: 'qwen', nCtxDetected: undefined });
 
     // Registry path yields the identical budget as the detected path for qwen
-    expect(budget).toEqual({
-      nCtx: 32768,
-      reserveOutput: 2048,
-      safetyMargin: 2622,
-      staticBudget: 19668,
-      historyBudget: 8430,
-    });
-    expect(logger.warn).toHaveBeenCalledWith(
-      'PI_CONTEXT_DETECT_FALLBACK',
-      expect.objectContaining({ modelId: 'qwen' })
-    );
+    expect(budget).toEqual({ nCtx: 32768, reserveOutput: 2048, safetyMargin: 2622, staticBudget: 19668, historyBudget: 8430 });
+    expect(logger.warn).toHaveBeenCalledWith('PI_CONTEXT_DETECT_FALLBACK', expect.objectContaining({ modelId: 'qwen' }));
   });
 
   it('STC-101: registry miss → terminal default 8192 (never 0)', () => {
     const budget = resolveContextBudget({ modelId: 'llama-unknown' });
 
     expect(DEFAULT_CONTEXT_WINDOW).toBe(8192);
-    expect(budget).toEqual({
-      nCtx: 8192,
-      reserveOutput: 2000, // registry miss → MIN_RESERVE_TOKENS floor
-      safetyMargin: 656,
-      staticBudget: 3875, // floor(5536 × 0.70) = floor(3875.2)
-      historyBudget: 1661,
-    });
-    expect(logger.warn).toHaveBeenCalledWith(
-      'PI_CONTEXT_DETECT_DEFAULT',
-      expect.objectContaining({ modelId: 'llama-unknown' })
-    );
+    // registry miss → MIN_RESERVE_TOKENS floor 2000; static = floor(5536 × 0.70) = 3875.
+    expect(budget).toEqual({ nCtx: 8192, reserveOutput: 2000, safetyMargin: 656, staticBudget: 3875, historyBudget: 1661 });
+    expect(logger.warn).toHaveBeenCalledWith('PI_CONTEXT_DETECT_DEFAULT', expect.objectContaining({ modelId: 'llama-unknown' }));
   });
 
   it('STC-200: invalid detected n_ctx (0/-1/NaN/Infinity) — chain skips, never 0 (BR-01)', () => {

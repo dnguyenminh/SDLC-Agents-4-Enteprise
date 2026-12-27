@@ -110,9 +110,16 @@ describe('Session Isolation & Lifecycle Purge', () => {
     await purgeSessionEvidence(sessionId, tmpDir, mockBridge);
 
     expect(fs.existsSync(sessionDir)).toBe(false);
-    expect(mockBridge.callTool).toHaveBeenCalledTimes(1);
+    // Worker findings: exact id-based deletion (SA4E-445 v2.6).
     expect(mockBridge.callTool).toHaveBeenCalledWith('mem_delete', { id: 42 });
-    expect(mockBridge.callTool).not.toHaveBeenCalledWith('mem_search', expect.anything());
+    // B1 Phase 2 (SA4E-449): verified findings are purged via ONE mem_search
+    // narrowed by type + the session source prefix — free-text-only searches
+    // remain banned (that is what could hit unrelated entries).
+    expect(mockBridge.callTool).toHaveBeenCalledWith('mem_search', expect.objectContaining({
+      type: 'VERIFIED_FINDING',
+      source_prefix: 'verified-findings/active-purge-sess/',
+    }));
+    expect(mockBridge.callTool).toHaveBeenCalledTimes(2); // 1 exact delete + 1 scoped list (fake returns no ids)
 
     const freshStore = getOrCreateEvidenceStore(sessionId, tmpDir);
     expect(freshStore.getEvidence()).toHaveLength(0);

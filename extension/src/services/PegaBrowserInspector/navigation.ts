@@ -140,7 +140,7 @@ export class PegaRuleNavigator {
         }
       };
       setTimeout(check, 1000);
-    }), { timeout: 30_000 }).catch(() => {});
+    }), { timeout: 30_000 }).catch((e: unknown) => { console.debug(`[PegaNav] navigation wait failed (non-fatal): ${e}`); });
   }
 
   /** Dismiss Pega error popup ("Unable to open instance" etc.) by clicking OK button. */
@@ -179,7 +179,7 @@ export class PegaRuleNavigator {
       );
       if (btn) { btn.click(); return; }
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    }).catch(() => {});
+    }).catch((e: unknown) => { console.debug(`[PegaNav] modal close failed (non-fatal): ${e}`); });
 
     await new Promise((r) => setTimeout(r, 1500));
   }

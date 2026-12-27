@@ -74,7 +74,15 @@ function applyNote(lines: readonly string[], out: string[], index: number, reaso
  * `headingClaimFailure` (the heading's own citation), never by the body.
  */
 function blockText(lines: readonly string[], scope: ConfirmedScope, block: ScopeBlock): string {
-  const from = block.start === scope.heading ? block.start + 1 : block.start;
+  if (block.start !== scope.heading) return lines.slice(block.start, block.end).join('\n');
+  // SA4E-454 dot 8.7.3 Muc 2: the heading IS the block's first line. Skip it ONLY
+  // when it is a PURE GROUP heading (no `file:line` — SA4E-450 S3: pure prose under
+  // a confirmed heading is never failed). A FINDING heading that CARRIES a citation
+  // (`### F-01 [CONFIRMED] — e2e/src/cast.ts:19-24`) must STAY visible so
+  // `verifyFinding` sees the cited file + symbol + line bounds — skipping it made
+  // `cited = []`, scanned the whole SCAN_BUDGET and false-downgraded 10/12 real
+  // findings on the 128K run (live `22907abf`).
+  const from = CITE_LINE_RE.test(lines[scope.heading]!) ? block.start : block.start + 1;
   return lines.slice(from, block.end).join('\n');
 }
 

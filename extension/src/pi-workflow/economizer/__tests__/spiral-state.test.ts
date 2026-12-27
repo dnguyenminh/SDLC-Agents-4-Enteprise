@@ -1,6 +1,7 @@
 /** SA4E-445 B1: the spiral-state fold — the signals the guard reads. */
 import { describe, it, expect } from 'vitest';
-import { SpiralState, basename, canonTool, failureSig } from '../spiral-state.js';
+import { SpiralState } from '../spiral-state.js';
+import { basename, canonTool, failureSig } from '../spiral-helpers.js';
 
 describe('canonTool', () => {
   it('maps every agent-style tool name onto one canonical name', () => {

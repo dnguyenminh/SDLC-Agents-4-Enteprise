@@ -65,8 +65,8 @@ export class ScopePromotionService {
     return approveEntry(this.adapter, this.dialect, this.logger, entryId, reviewerId, comment);
   }
 
-  async reject(entryId: number, reviewerId: string, comment: string): Promise<boolean> {
-    return rejectEntry(this.adapter, this.dialect, this.logger, entryId, reviewerId, comment);
+  async reject(entryId: number, reviewerId: string, comment: string, cooldownDays?: number): Promise<boolean> {
+    return rejectEntry(this.adapter, this.dialect, this.logger, entryId, reviewerId, comment, cooldownDays);
   }
 
   async requestSharedPromotion(entryId: number, reason: string): Promise<boolean> {

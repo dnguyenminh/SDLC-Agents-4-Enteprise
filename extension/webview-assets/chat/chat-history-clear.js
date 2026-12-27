@@ -23,6 +23,7 @@
     // survive it (stale entries of dead tab ids).
     if (S.tabRunning) S.tabRunning = {};
     if (S.tabLabel) S.tabLabel = {};
+    if (S.dismissFinishedJobs) S.dismissFinishedJobs();
     var fresh = {
       id: crypto.randomUUID(),
       name: "Chat 1",

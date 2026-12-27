@@ -1,0 +1,15 @@
+test_id,test_case_id,verification_target,method,expected_result,description
+MV-01,"TC-008, TC-706, E2E-API-05","{job_id} placeholder — async job",HTTP poll,200 status pending→processing→completed; unknown job → 404 rõ ràng,CONDITIONAL OI-07 — chỉ chạy khi TDD chọn async
+MV-02,TC-310,"import graph 5 primitive: budget-allocator, token-budget-manager, tool-context (evidence-ids), KnowledgeService, LLMService/chunked-reduce",grep + code review,0 wrapper mới trùng trách nhiệm; direct imports hiện diện (M7=0),Code review gate AC3.8
+MV-03,TC-311,"ARCHITECTURE.md / TECH-REF.md",grep doc,Section quyết định generator boundary hiện diện + khớp TDD,Entry E3 — BR-W4-10 doc gate
+MV-04,TC-315,"backend/src/routes/__tests__/rag.*.test.ts",test review + run,Suite assert hành vi thật (answer/citations/status) — không chỉ 401/403; xanh,WR4-8 — false-green guard
+MV-05,TC-316,"grep: routes/rag.ts, backend/src/rag/*, rag.auth.test.ts (Option B)",grep + build + suite,0 reference; compile xanh; ARCHITECTURE.md ghi rationale,CONDITIONAL OI-02 — chỉ khi TDD chọn Option B
+MV-06,TC-603,"npm run lint:lines",script,PASS — file mới ≤200 dòng; ≤20 SLOC/hàm,Size gate AC3.8
+MV-07,TC-801,full backend test suite,vitest run,100% pass — không suite bị xoá/skip không rationale,Regression baseline
+MV-08,TC-802,"Wave 2 suites (SA4E-461): isolation 3 legs + search + filters fail-closed",vitest run,Xanh — không control bị weaken (BR-W4-12),Regression non-weakening
+MV-09,TC-803,"mem_citations dispatcher: most_cited + record (sau khi citations có rows)",dispatcher call,Trả data thật từ DB — không '[]' stub; khớp schema,Stub replacement regression
+MV-10,SIT-01,"evidence/ac3.2-sufficiency-loop.log + refusal/citation logs",human review,Log đọc hiểu được: round/action/reason/tokens; đủ element (entry_id,project,actor) cho SA4E-463 AC4.8,Manual SIT — audit frame readiness
+MV-11,PBT-03,"PromptBuilder.buildGenerationPrompt + buildSystemPrompt",fast-check property,3 phần + delimiter + 3 ràng buộc hiện diện mọi sample; tokens ≤ budget,Property prompt invariants (data generated — arbitraries 1-2000 chars)
+MV-12,TC-207,"SufficiencyEvaluator với provider trả JSON hỏng",fake-provider,Retry 1 lần → hợp lệ dùng; hỏng cả 2 → default sufficient:false + log,Retry policy FSD §2.2
+MV-13,"TC-004, TC-010","citation resolve: citations[].entry_id → knowledge_entries ∩ context segments",DB cross-check,100% resolve (M3=100%),Resolve verification cho evidence T-AC3.4
+MV-14,"TC-307","search-tags.ts handleCitations + mem_citations dispatcher",grep + runtime call,Không chuỗi tĩnh 'record'/'most_cited' stub; trả DB data,Stub removal verification

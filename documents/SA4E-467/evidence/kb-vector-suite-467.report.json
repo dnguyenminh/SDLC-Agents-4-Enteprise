@@ -1,0 +1,209 @@
+{
+  "gate": "SA4E-467 no-silent-skip (U-20 / TDD §16)",
+  "measuredAt": "2026-12-17T18:52:09.008Z",
+  "suites": 28,
+  "skippedTests": 0,
+  "executedTests": 254,
+  "passedTests": 254,
+  "failedTests": 0,
+  "totalTests": 254,
+  "files": [
+    {
+      "file": "backend/tests/integration/sa4e-467-kb-vector-auth.it.test.ts",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/tests/integration/sa4e-467-kb-vector-uat.it.test.ts",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/tests/integration/sa4e-467-kb-vector.it.test.ts",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/server/routes/__tests__/kb-vector-stats.test.ts",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/ann-plan-evidence.test.ts",
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/benchmark-plan.test.ts",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/benchmark-protocol.test.ts",
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/benchmark-recall.test.ts",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/bytea-to-vector.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/cli-mode.test.ts",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/drain-scope.test.ts",
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/drain-stale-text-lifecycle.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/drain-stale-text.test.ts",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/kb-ann-search.it.test.ts",
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/kb-vector-model-space-paths.it.test.ts",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/kb-vector-write-guards.it.test.ts",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/migration-008.test.ts",
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/model-space-guard.test.ts",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/provenance.test.ts",
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/vector-drain.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/vector-migrate.it.test.ts",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/vector-search.test.ts",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/vector-store.test.ts",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/vector-writer.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/verify-checks.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/verify-sampling.test.ts",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/verify-v6prime.test.ts",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    },
+    {
+      "file": "backend/src/modules/memory/vector/__tests__/verify-v7-reader.test.ts",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "skippedTests": []
+    }
+  ],
+  "passed": true
+}

@@ -13,6 +13,7 @@ import {
   migrateUsersSso, seedDefaultSsoProviders,
   migrateLoginUiHtmlToUrlless, seedSsoProvidersFromEnv,
 } from './schema-sso.js';
+import { ensureConsoleSchema } from '../../modules/memory/migrations/console/schema/ConsoleSchemaBootstrap.js';
 import { seedAccessGroups, ensureAdminPermissions, seedAdminUser } from './schema-seed.js';
 
 /**
@@ -103,6 +104,8 @@ export async function initSchema(db: DatabaseAdapter): Promise<void> {
 
   // Seed default provider templates for Google/GitHub/X/Facebook
   await seedDefaultSsoProviders(db);
+  // SA4E-479: admin Migrations console tables (plain DDL, outside any transaction).
+  await ensureConsoleSchema(db);
 }
 
 /** Seed default access groups and admin user. */

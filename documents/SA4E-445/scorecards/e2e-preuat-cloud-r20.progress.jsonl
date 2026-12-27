@@ -1,0 +1,47 @@
+{"at":"2026-12-11T17:07:48.323Z","kind":"start","detail":"full — model=cloud-strong mcp=http://127.0.0.1:9183/mcp"}
+{"at":"2026-12-11T17:08:28.531Z","kind":"phase","detail":"delegate: 0s"}
+{"at":"2026-12-11T17:08:28.532Z","kind":"phase","detail":"work: 0s"}
+{"at":"2026-12-11T17:08:28.532Z","kind":"phase","detail":"ingest: 0s"}
+{"at":"2026-12-11T17:08:28.533Z","kind":"phase","detail":"synthesize: 0s"}
+{"at":"2026-12-11T17:08:28.535Z","kind":"done","detail":"manifest=C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-preuat-cloud-r20.entry.json workers=0 finalChars=0"}
+{"at":"2026-12-11T17:13:15.302Z","kind":"start","detail":"full — model=cloud-strong mcp=http://127.0.0.1:9183/mcp"}
+{"at":"2026-12-11T17:13:29.188Z","kind":"worker:spawn","detail":"task brief 61503e46-r1.md"}
+{"at":"2026-12-11T17:13:29.189Z","kind":"worker:spawn","detail":"task brief ad8ee50a-r1.md"}
+{"at":"2026-12-11T17:13:32.199Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-11T17-13-27-947Z_01a26618-728b-7057-86f6-36165c16024e.jsonl"}}
+{"at":"2026-12-11T17:13:39.736Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-11T17-13-27-957Z_01a26618-7295-7057-86f6-3619da061ee1.jsonl"}}
+{"at":"2026-12-11T17:14:38.466Z","kind":"tool:use","detail":"submit_finding","meta":{"file":"2026-12-11T17-13-27-947Z_01a26618-728b-7057-86f6-36165c16024e.jsonl"}}
+{"at":"2026-12-11T17:14:47.510Z","kind":"tool:use","detail":"submit_finding","meta":{"file":"2026-12-11T17-13-27-957Z_01a26618-7295-7057-86f6-3619da061ee1.jsonl"}}
+{"at":"2026-12-11T17:14:59.548Z","kind":"tool:use","detail":"submit_finding","meta":{"file":"2026-12-11T17-13-27-957Z_01a26618-7295-7057-86f6-3619da061ee1.jsonl"}}
+{"at":"2026-12-11T17:15:05.599Z","kind":"tool:use","detail":"submit_finding","meta":{"file":"2026-12-11T17-13-27-947Z_01a26618-728b-7057-86f6-36165c16024e.jsonl"}}
+{"at":"2026-12-11T17:15:11.625Z","kind":"tool:use","detail":"submit_finding","meta":{"file":"2026-12-11T17-13-27-957Z_01a26618-7295-7057-86f6-3619da061ee1.jsonl"}}
+{"at":"2026-12-11T17:15:20.963Z","kind":"tool:use","detail":"submit_finding","meta":{"file":"2026-12-11T17-13-27-947Z_01a26618-728b-7057-86f6-36165c16024e.jsonl"}}
+{"at":"2026-12-11T17:15:28.504Z","kind":"worker:finish","detail":"report qa-agent-e2e-src-screenplay-interactions-r1-ad8ee50a.md (1681 bytes)"}
+{"at":"2026-12-11T17:15:30.010Z","kind":"worker:spawn","detail":"task brief 5e0ecc31-r1.md"}
+{"at":"2026-12-11T17:15:30.011Z","kind":"kb:ingest","detail":"kbId=657121 scope=\"qa-agent → e2e/src/screenplay/interactions\" r1 verifiedCount=1","meta":{"kbId":657121,"scope":"qa-agent → e2e/src/screenplay/interactions","round":1,"verifiedCount":1,"localPathExists":true}}
+{"at":"2026-12-11T17:15:33.374Z","kind":"worker:finish","detail":"report dev-agent-backend-src-modules-pega-expression-files-backend--r1-61503e46.md (1618 bytes)"}
+{"at":"2026-12-11T17:15:34.875Z","kind":"worker:spawn","detail":"task brief e8651152-r1.md"}
+{"at":"2026-12-11T17:15:34.876Z","kind":"kb:ingest","detail":"kbId=657123 scope=\"dev-agent → backend/src/modules/pega/expression#files=backend/src/modules/pega/expression/ExpressionAstBuilder.ts,backend/src/modules/pega/expression/PegaExpressionAst.ts\" r1 verifiedCount=0","meta":{"kbId":657123,"scope":"dev-agent → backend/src/modules/pega/expression#files=backend/src/modules/pega/expression/ExpressionAstBuilder.ts,backend/src/modules/pega/expression/PegaExpressionAst.ts","round":1,"verifiedCount":0,"localPathExists":true}}
+{"at":"2026-12-11T17:15:40.913Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-11T17-15-28-629Z_01a2661a-49f5-7057-86f6-361aa73476cd.jsonl"}}
+{"at":"2026-12-11T17:15:46.958Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-11T17-15-33-546Z_01a2661a-5d2a-7057-86f6-361c33571193.jsonl"}}
+{"at":"2026-12-11T17:15:48.466Z","kind":"mem:compacted","detail":"mem_search result compacted","meta":{"file":"2026-12-11T17-15-33-546Z_01a2661a-5d2a-7057-86f6-361c33571193.jsonl"}}
+{"at":"2026-12-11T17:16:44.233Z","kind":"worker:finish","detail":"report qa-agent-e2e-src-screenplay-tasks-r1-e8651152.md (3268 bytes)"}
+{"at":"2026-12-11T17:16:45.737Z","kind":"worker:spawn","detail":"task brief 3b94eb11-r1.md"}
+{"at":"2026-12-11T17:16:45.739Z","kind":"kb:ingest","detail":"kbId=657129 scope=\"qa-agent → e2e/src/screenplay/tasks\" r1 verifiedCount=0","meta":{"kbId":657129,"scope":"qa-agent → e2e/src/screenplay/tasks","round":1,"verifiedCount":0,"localPathExists":true}}
+{"at":"2026-12-11T17:16:57.798Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-11T17-16-44-400Z_01a2661b-71f0-7057-86f6-361f5fa167b6.jsonl"}}
+{"at":"2026-12-11T17:17:05.313Z","kind":"tool:use","detail":"submit_finding","meta":{"file":"2026-12-11T17-15-28-629Z_01a2661a-49f5-7057-86f6-361aa73476cd.jsonl"}}
+{"at":"2026-12-11T17:17:20.380Z","kind":"worker:spawn","detail":"task brief 63e5c63f-r1.md"}
+{"at":"2026-12-11T17:17:20.381Z","kind":"worker:finish","detail":"report dev-agent-backend-src-modules-pega-semantic-files-backend-sr-r1-5e0ecc31.md (1402 bytes)"}
+{"at":"2026-12-11T17:17:20.383Z","kind":"kb:ingest","detail":"kbId=657134 scope=\"dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/simulator-flow.ts,backend/src/modules/pega/semantic/analyzer-activity.ts\" r1 verifiedCount=2","meta":{"kbId":657134,"scope":"dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/simulator-flow.ts,backend/src/modules/pega/semantic/analyzer-activity.ts","round":1,"verifiedCount":2,"localPathExists":true}}
+{"at":"2026-12-11T17:17:32.420Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-11T17-17-19-508Z_01a2661b-fb14-7057-86f6-36219e18eebb.jsonl"}}
+{"at":"2026-12-11T17:17:56.520Z","kind":"tool:use","detail":"submit_finding","meta":{"file":"2026-12-11T17-16-44-400Z_01a2661b-71f0-7057-86f6-361f5fa167b6.jsonl"}}
+{"at":"2026-12-11T17:18:10.109Z","kind":"tool:use","detail":"submit_finding","meta":{"file":"2026-12-11T17-16-44-400Z_01a2661b-71f0-7057-86f6-361f5fa167b6.jsonl"}}
+{"at":"2026-12-11T17:18:22.146Z","kind":"worker:spawn","detail":"task brief 3a19539c-r1.md"}
+{"at":"2026-12-11T17:18:22.147Z","kind":"worker:finish","detail":"report dev-agent-backend-src-modules-pega-expression-files-backend--r1-3b94eb11.md (1096 bytes)"}
+{"at":"2026-12-11T17:18:22.149Z","kind":"kb:ingest","detail":"kbId=657144 scope=\"dev-agent → backend/src/modules/pega/expression#files=backend/src/modules/pega/expression/ExprNodeEvaluator.ts,backend/src/modules/pega/expression/PegaClipboardContext.ts,backend/src/modules/pega/expression/ExprOperators.ts\" r1 verifiedCount=2","meta":{"kbId":657144,"scope":"dev-agent → backend/src/modules/pega/expression#files=backend/src/modules/pega/expression/ExprNodeEvaluator.ts,backend/src/modules/pega/expression/PegaClipboardContext.ts,backend/src/modules/pega/expression/ExprOperators.ts","round":1,"verifiedCount":2,"localPathExists":true}}
+{"at":"2026-12-11T17:18:35.695Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-11T17-18-22-216Z_01a2661c-f008-7057-86f6-3622e1e184d2.jsonl"}}
+{"at":"2026-12-11T17:18:56.773Z","kind":"worker:spawn","detail":"task brief 4c90163a-r1.md"}
+{"at":"2026-12-11T17:18:56.774Z","kind":"worker:finish","detail":"report dev-agent-backend-src-modules-pega-semantic-files-backend-sr-r1-63e5c63f.md (2095 bytes)"}
+{"at":"2026-12-11T17:18:56.775Z","kind":"kb:ingest","detail":"kbId=657150 scope=\"dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/simulator-activity.ts,backend/src/modules/pega/semantic/analyzer-flow.ts\" r1 verifiedCount=0","meta":{"kbId":657150,"scope":"dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/simulator-activity.ts,backend/src/modules/pega/semantic/analyzer-flow.ts","round":1,"verifiedCount":0,"localPathExists":true}}
+{"at":"2026-12-11T17:19:10.336Z","kind":"tool:use","detail":"mem_search","meta":{"file":"2026-12-11T17-18-56-479Z_01a2661d-75df-7057-86f6-3625684c41a4.jsonl"}}
+{"at":"2026-12-11T17:19:55.512Z","kind":"worker:finish","detail":"report dev-agent-backend-src-modules-pega-semantic-files-backend-sr-r1-4c90163a.md (1998 bytes)"}
+{"at":"2026-12-11T17:19:57.020Z","kind":"kb:ingest","detail":"kbId=657155 scope=\"dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/analyzer-ui.ts,backend/src/modules/pega/semantic/PegaRuleSimulator.ts,backend/src/modules/pega/semantic/analyzer-declare.ts\" r1 verifiedCount=0","meta":{"kbId":657155,"scope":"dev-agent → backend/src/modules/pega/semantic#files=backend/src/modules/pega/semantic/analyzer-ui.ts,backend/src/modules/pega/semantic/PegaRuleSimulator.ts,backend/src/modules/pega/semantic/analyzer-declare.ts","round":1,"verifiedCount":0,"localPathExists":true}}

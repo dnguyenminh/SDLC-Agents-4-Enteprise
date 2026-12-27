@@ -46,16 +46,36 @@ export function blockingSpawnTimeoutMs(): number {
 }
 
 /** SA4E-445 fix #7: max delegation rounds per auto-delegation call (divide-and-conquer bound). */
-export const MAX_DELEGATION_ROUNDS = 3;
+export const MAX_DELEGATION_ROUNDS = 6;
 
-/** SA4E-445 fix #7: default wall-clock ceiling for one auto-delegation call (30 min). */
-export const DELEGATION_TOTAL_BUDGET_MS = 30 * 60 * 1000;
+/**
+ * SA4E-454: the delegation wall-clock ceiling is UNLIMITED BY DEFAULT (0 = NO_TIMEOUT).
+ * A valid multi-agent session must let its Doers AND Verifiers finish — the old
+ * 30-min cut aborted 7 healthy verifiers at 30:29 (session `6f78afd9`) even
+ * though every one of them was making real progress. Runaway loops are already
+ * bounded by progress guards (MAX_DELEGATION_ROUNDS, death budgets,
+ * circuit-breaker, worker watchdog, user Cancel). The env override
+ * SDLC_DELEGATION_BUDGET_MS still caps it explicitly for benchmark/test.
+ */
+export const DELEGATION_TOTAL_BUDGET_MS = NO_TIMEOUT;
 
 /**
  * SA4E-445 fix #7: the max consecutive deaths tolerated per scope. 2 = the
  * first death is recreated once, the second death abandons the scope.
+ * SA4E-454 dot 8.7.17: this is the budget for DETERMINISTIC deaths only
+ * (circuit-breaker / overflow / unknown). A TRANSIENT death (rate limit /
+ * timeout / network) gets `MAX_TRANSIENT_DEATHS_PER_SCOPE` — the coordinator
+ * follows the worker until it DELIVERS, it does not abandon a recoverable scope.
  */
 export const MAX_CONSECUTIVE_DEATHS_PER_SCOPE = 2;
+
+/**
+ * SA4E-454 dot 8.7.17 (user: "coordinator phải follow worker đến khi có kết
+ * quả"): a scope whose worker died from a TRANSIENT error (429 / timeout /
+ * network) is followed up to 5 recreates (bounded by the 30-min delegation
+ * budget), so a rate-limit storm no longer abandons scopes as GAPs.
+ */
+export const MAX_TRANSIENT_DEATHS_PER_SCOPE = 5;
 
 /** Hard cap on the per-tab inbound FIFO queue (overflow → PEER_005). */
 export const INBOUND_QUEUE_CAP = 20;
@@ -68,8 +88,12 @@ export const INBOUND_QUEUE_CAP = 20;
  * coordinator reached it, `awaitTerminal` answered PEER_008 and its whole
  * report was thrown away. The retention now matches the delegation budget so
  * a settled task is always readable inside the round that spawned it.
+ *
+ * SA4E-454: 4 hours — sessions may now run unbounded (budget = 0); an early
+ * finisher must stay readable in TaskManager until the coordinator collects
+ * it, no matter how long the round took (PEER_008 on a valid report again).
  */
-export const POST_TERMINAL_RETENTION_MS = 30 * 60_000;
+export const POST_TERMINAL_RETENTION_MS = 4 * 60 * 60_000;
 
 /**
  * SA4E-445 — default max recursion depth for parent↔subagent delegation. 0 = user tab,
@@ -149,6 +173,12 @@ export const COORDINATOR_ALLOW_TOOLS: ReadonlySet<string> = new Set([
   // SA4E-445 fix #7: the coordinator MUST be able to query the agent states
   // (who owns which scope) while it waits for its children.
   'peer_agents',
+  // Coordinator lifecycle tools MUST stay open while the gate is closed so the
+  // coordinator can wait/poll/list/cancel its own workers instead of re-spawning.
+  'peer_wait',
+  'peer_status',
+  'peer_list',
+  'peer_cancel',
 ]);
 
 /**

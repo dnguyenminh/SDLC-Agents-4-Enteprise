@@ -20,7 +20,9 @@ export class ContentMasker {
     const { text, blocks } = this.extractCodeBlocks(content);
     let masked = text;
 
-    const sorted = [...detections].sort((a, b) => b.start - a.start);
+    // Right-to-left over NON-overlapping regions: replacing an inner match first used to shift the text under
+    // the outer match's offsets and leak the secret's tail (BUG-SA4E-463, "[REDACTED]00").
+    const sorted = this.mergeOverlaps(detections).sort((a, b) => b.start - a.start);
 
     for (const det of sorted) {
       if (this.isInCodeBlock(det.start, blocks)) continue;
@@ -31,6 +33,25 @@ export class ContentMasker {
     return this.restoreCodeBlocks(masked, blocks);
   }
 
+  /**
+   * Collapse overlapping detections into one region each. The earliest-starting detection keeps its type
+   * (the outer match, e.g. `api_key=…`); its end grows to cover every overlapping match.
+   * @param detections Raw matches of all detectors (may overlap)
+   * @returns Disjoint detections, ordered by start
+   */
+  private mergeOverlaps(detections: DetectionResult[]): DetectionResult[] {
+    const asc = [...detections].sort((a, b) => a.start - b.start || b.end - a.end);
+    const out: DetectionResult[] = [];
+    for (const det of asc) {
+      const last = out[out.length - 1];
+      if (last && det.start < last.end) {
+        if (det.end > last.end) out[out.length - 1] = { ...last, end: det.end, match: last.match + det.match.slice(last.end - det.start) };
+        continue;
+      }
+      out.push({ ...det });
+    }
+    return out;
+  }
   extractCodeBlocks(content: string): { text: string; blocks: CodeBlock[] } {
     const blocks: CodeBlock[] = [];
     let idx = 0;

@@ -155,12 +155,12 @@ describe('SA4E-445 HM6 — AC-12/AC-13 — the budget has an effect', () => {
     } finally { ws.cleanup(); }
   });
 
-  it('(AC-13) the digest budget is 600 tokens / 60 s (the HM6 budget fix)', () => {
-    // The 900-token budget of HM6 was REVERTED: the isolated measurement
-    // showed 600 answer tokens ALREADY returns ALL TEN headers of the SEVEN
-    // sections, while 900 made the digest exceed the timeout under the REAL
-    // contention (11 of the 13 trips of r13 fell back to the heuristic).
-    expect(MAX_DIGEST_OUTPUT_TOKENS).toBe(600);
+  it('(AC-13) the digest budget is 2000 tokens / 60 s (dot 8.7.15: full-depth like OpenCode)', () => {
+    // HM6 reverted 900 → 600 (the local 16K leaf measurement). dot 8.7.15
+    // raises 600 → 2000: on a 128K window the COMPLETE sections (Work State
+    // ×3 + every fact) need ~6–7K chars ≈ 2.000 tokens — what the OpenCode
+    // main compaction produced live (6.9K out). The 60 s timeout still bounds.
+    expect(MAX_DIGEST_OUTPUT_TOKENS).toBe(2000);
     // The timeout bills only the GENERATION (the signal is inside digestCall).
     expect(DIGEST_TIMEOUT_MS).toBe(60_000);
   });
@@ -176,9 +176,10 @@ describe('SA4E-445 HM6 — AC-14/AC-15 — the fail-open + the model', () => {
     expect(digest.decisions.length).toBeGreaterThan(0);
   });
 
-  it('(AC-15) sectionsOf ALWAYS returns the nine buckets', () => {
+  it('(AC-15) sectionsOf ALWAYS returns the twelve buckets', () => {
     const empty = summarySectionsOf(undefined);
-    expect(Object.keys(empty)).toHaveLength(9);
+    // 9 at HM6 + deadEnds / alreadyRun (fix #3) + roleBoundaries (fix #8) = 12 (emptySections()).
+    expect(Object.keys(empty)).toHaveLength(12);
     expect(Object.values(empty).every((v) => Array.isArray(v))).toBe(true);
     const legacy = summarySectionsOf({ decisions: ['d'], context: ['c'], source: 'heuristic' });
     expect(legacy.decisions).toEqual(['d']);

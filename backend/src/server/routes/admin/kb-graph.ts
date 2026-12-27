@@ -7,6 +7,7 @@ import { Hono } from 'hono';
 import { getKbEntries, getKbEntryCount } from '../../../admin/admin-db.js';
 import { getDbAdapter } from '../../../admin/db/core.js';
 import { extractIngestEdges } from '../../../modules/memory/engine/edge-on-ingest.js';
+import { insertEdgesIfAbsent } from '../../../modules/memory/doc-graph/EdgeWriter.js';
 import type { NodeInfo, IngestEdgeContext } from '../../../modules/memory/engine/edge-on-ingest.js';
 import type { AdminContext } from './context.js';
 
@@ -112,14 +113,6 @@ export function createKbGraphRoutes(ctx: AdminContext): Hono {
     const nodes: NodeInfo[] = entries.map((e: any) => ({
       id: e.id, content: e.content || '', source: e.source ?? null, tags: e.tags ?? '',
     }));
-    const mapLabelToRelation = (label: string): string => {
-      const l = label.toUpperCase();
-      if (l === 'DISCUSSES' || l === 'BELONGS_TO' || l === 'REFERENCES') return 'reference';
-      return 'reference';
-    };
-    const insertSql = engine === 'sqlite'
-      ? `INSERT OR IGNORE INTO knowledge_graph_edges (source_id, target_id, relation, weight) VALUES (?, ?, ?, ?)`
-      : `INSERT INTO knowledge_graph_edges (source_id, target_id, relation, weight) VALUES ($1, $2, $3, $4) ON CONFLICT (source_id, target_id, relation) DO NOTHING`;
     let totalEdges = 0;
     let skippedEntries = 0;
     for (const entry of entries) {
@@ -127,14 +120,8 @@ export function createKbGraphRoutes(ctx: AdminContext): Hono {
       if (existing) { skippedEntries++; continue; }
       const edgeCtx: IngestEdgeContext = { entryId: entry.id, content: entry.content || '', source: entry.source ?? null, projectId: entry.project_id };
       const edges = extractIngestEdges(edgeCtx, nodes);
-      for (const edge of edges) {
-        if (edge.sourceId === edge.targetId) continue;
-        await adapter.runAsync(
-          insertSql,
-          [edge.sourceId, edge.targetId, mapLabelToRelation(edge.label), edge.weight ?? 1]
-        );
-        totalEdges++;
-      }
+      // SA4E-471: shared idempotent writer (no ON CONFLICT dependency on a missing unique constraint).
+      totalEdges += await insertEdgesIfAbsent(adapter, edges);
     }
     return c.json({ status: 'ok', nodesProcessed: entries.length, skippedEntries, edgesCreated: totalEdges });
   });

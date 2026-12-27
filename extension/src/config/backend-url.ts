@@ -7,8 +7,10 @@
  */
 import * as vscode from "vscode";
 
+import { LOCAL_ENDPOINTS } from "./harness-constants.js";
+
 /** Compile-time fallback — matches package.json configuration default. */
-export const DEFAULT_BACKEND_URL = "http://127.0.0.1:48721";
+export const DEFAULT_BACKEND_URL = LOCAL_ENDPOINTS.backend;
 
 /** Options for validateBackendUrl (backward-compatible optional param). */
 export interface ValidateBackendUrlOptions {

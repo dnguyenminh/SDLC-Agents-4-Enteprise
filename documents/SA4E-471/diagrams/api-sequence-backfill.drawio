@@ -1,0 +1,165 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22" agent="SA Agent" version="1.0">
+  <diagram name="API Sequence - Backfill PLAN→APPLY" id="seq-backfill">
+    <mxGraphModel dx="900" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        
+        <!-- Participants -->
+        <mxCell id="devops" value="DevOps" style="shape=umlLifeline;perimeter=lifelinePerimeter;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="100" y="50" width="150" height="900" as="geometry"/>
+        </mxCell>
+        <mxCell id="sm" value="SM Agent" style="shape=umlLifeline;perimeter=lifelinePerimeter;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="50" width="150" height="900" as="geometry"/>
+        </mxCell>
+        <mxCell id="cli" value="Backfill CLI" style="shape=umlLifeline;perimeter=lifelinePerimeter;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="500" y="50" width="150" height="900" as="geometry"/>
+        </mxCell>
+        <mxCell id="db" value="Database" style="shape=umlLifeline;perimeter=lifelinePerimeter;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="700" y="50" width="150" height="900" as="geometry"/>
+        </mxCell>
+        <mxCell id="strategies" value="Edge Strategies" style="shape=umlLifeline;perimeter=lifelinePerimeter;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="900" y="50" width="150" height="900" as="geometry"/>
+        </mxCell>
+        <mxCell id="logger" value="Logger" style="shape=umlLifeline;perimeter=lifelinePerimeter;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="50" width="150" height="900" as="geometry"/>
+        </mxCell>
+        
+        <!-- Messages -->
+        <!-- PLAN Mode -->
+        <mxCell id="m1" value="kb-graph:backfill --mode=PLAN --project-filter=SA4E" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;" edge="1" parent="1" source="devops" target="cli">
+          <mxGeometry y="100" as="geometry">
+            <mxPoint x="100" y="100" as="sourcePoint"/>
+            <mxPoint x="500" y="100" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m2" value="Validate unique index exists" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;dashed=1;" edge="1" parent="1" source="cli" target="db">
+          <mxGeometry y="150" as="geometry">
+            <mxPoint x="500" y="150" as="sourcePoint"/>
+            <mxPoint x="700" y="150" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m3" value="SELECT COUNT(*) FROM knowledge_entries WHERE project_id='SA4E'" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=open;" edge="1" parent="1" source="cli" target="db">
+          <mxGeometry y="200" as="geometry">
+            <mxPoint x="500" y="200" as="sourcePoint"/>
+            <mxPoint x="700" y="200" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m4" value="Estimate edges per strategy (sample)" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=open;" edge="1" parent="1" source="cli" target="db">
+          <mxGeometry y="250" as="geometry">
+            <mxPoint x="500" y="250" as="sourcePoint"/>
+            <mxPoint x="700" y="250" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m5" value="PLAN Report: estimated entries, edges/strategy, batches, duration" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;" edge="1" parent="1" source="cli" target="devops">
+          <mxGeometry y="300" as="geometry">
+            <mxPoint x="500" y="300" as="sourcePoint"/>
+            <mxPoint x="100" y="300" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- SM Gate -->
+        <mxCell id="m6" value="Request APPROVE for APPLY" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;" edge="1" parent="1" source="devops" target="sm">
+          <mxGeometry y="350" as="geometry">
+            <mxPoint x="100" y="350" as="sourcePoint"/>
+            <mxPoint x="300" y="350" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m7" value="APPROVE" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;" edge="1" parent="1" source="sm" target="devops">
+          <mxGeometry y="400" as="geometry">
+            <mxPoint x="300" y="400" as="sourcePoint"/>
+            <mxPoint x="100" y="400" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- APPLY Mode -->
+        <mxCell id="m8" value="kb-graph:backfill --mode=APPLY --project-filter=SA4E" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;" edge="1" parent="1" source="devops" target="cli">
+          <mxGeometry y="450" as="geometry">
+            <mxPoint x="100" y="450" as="sourcePoint"/>
+            <mxPoint x="500" y="450" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Batch Loop -->
+        <mxCell id="batch_start" value="FOR EACH BATCH (pageSize=1000)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="400" y="500" width="300" height="40" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="m9" value="BEGIN TRANSACTION" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;" edge="1" parent="1" source="cli" target="db">
+          <mxGeometry y="560" as="geometry">
+            <mxPoint x="500" y="560" as="sourcePoint"/>
+            <mxPoint x="700" y="560" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m10" value="SELECT id, content, source, tags FROM knowledge_entries WHERE project_id='SA4E' AND id!=? ORDER BY id LIMIT 1000 OFFSET ?" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=open;" edge="1" parent="1" source="cli" target="db">
+          <mxGeometry y="610" as="geometry">
+            <mxPoint x="500" y="610" as="sourcePoint"/>
+            <mxPoint x="700" y="610" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m11" value="FOR EACH entry: extractIngestEdges(entry, existingNodes)" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;" edge="1" parent="1" source="cli" target="strategies">
+          <mxGeometry y="660" as="geometry">
+            <mxPoint x="500" y="660" as="sourcePoint"/>
+            <mxPoint x="900" y="660" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m12" value="TicketRefStrategy: DISCUSSES (0.5)&#xa;FilePathRefStrategy: REFERENCES (0.6)&#xa;ClassNameRefStrategy: REFERENCES (0.6)&#xa;BelongsToStrategy: BELONGS_TO (0.6)" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=open;dashed=1;" edge="1" parent="1" source="strategies" target="strategies">
+          <mxGeometry y="700" as="geometry">
+            <mxPoint x="900" y="700" as="sourcePoint"/>
+            <mxPoint x="900" y="700" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m13" value="applyEdgeCap(edges, 50)" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;" edge="1" parent="1" source="cli" target="cli">
+          <mxGeometry y="740" as="geometry">
+            <mxPoint x="500" y="740" as="sourcePoint"/>
+            <mxPoint x="500" y="740" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m14" value="INSERT OR IGNORE / ON CONFLICT DO NOTHING INTO knowledge_graph_edges (source_id, target_id, relation, weight)" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;" edge="1" parent="1" source="cli" target="db">
+          <mxGeometry y="780" as="geometry">
+            <mxPoint x="500" y="780" as="sourcePoint"/>
+            <mxPoint x="700" y="780" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m15" value="COMMIT" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;" edge="1" parent="1" source="cli" target="db">
+          <mxGeometry y="820" as="geometry">
+            <mxPoint x="500" y="820" as="sourcePoint"/>
+            <mxPoint x="700" y="820" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m16" value="Log: batch N, edgesByStrategy={TicketRef: X, FilePathRef: Y, ...}, duration" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;" edge="1" parent="1" source="cli" target="logger">
+          <mxGeometry y="850" as="geometry">
+            <mxPoint x="500" y="850" as="sourcePoint"/>
+            <mxPoint x="1100" y="850" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m17" value="MORE ENTRIES? → Loop to next batch" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;dashed=1;" edge="1" parent="1" source="cli" target="batch_start">
+          <mxGeometry y="880" as="geometry">
+            <mxPoint x="500" y="880" as="sourcePoint"/>
+            <mxPoint x="400" y="500" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <mxCell id="m18" value="Final JSON Report: total_entries, total_edges, edgesByStrategy, durationMs, batches, errors" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=10;endArrow=block;" edge="1" parent="1" source="cli" target="devops">
+          <mxGeometry y="920" as="geometry">
+            <mxPoint x="500" y="920" as="sourcePoint"/>
+            <mxPoint x="100" y="920" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

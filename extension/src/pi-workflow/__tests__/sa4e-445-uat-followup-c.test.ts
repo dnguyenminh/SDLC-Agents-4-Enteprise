@@ -3,6 +3,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import * as path from 'node:path';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
 import { TAB_A } from '../../__tests__/peer/helpers.js';
 import { resolveAgentPersona } from '../peer/agent-persona.js';
 import { claimWorkerScope, claimSingleScope } from '../peer/spawn-claim.js';
@@ -15,6 +17,20 @@ import { useFollowupFixtures } from './helpers/sa4e-445-followup-fixtures.js';
 useFollowupFixtures();
 
 const REPO = path.resolve(__dirname, '../../../..');
+
+/**
+ * A hermetic workspace holding ONE real cited file.
+ *
+ * The "file really exists" cases used to cite the live `backend/src/routes/rag.ts`,
+ * which c8a64403 (SA4E-462) deleted — the tests then failed for a reason
+ * unrelated to the sanitizer. They now own the file they cite.
+ */
+function workspaceWith(rel: string): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e445-u6-'));
+  fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+  fs.writeFileSync(path.join(root, rel), 'export const rag = 1;\n');
+  return root;
+}
 
 // ── U5 ───────────────────────────────────────────────────────────────────────
 describe('U5 — an invented role resolves to the real persona; the scope is derived', () => {
@@ -65,7 +81,7 @@ describe('U6 — the FINAL report is verified against the real workspace', () =>
       '- Bằng chứng: backend/src/routes/rag.ts — route RAG tồn tại',
     ].join('\n');
 
-    const r = sanitizeReport(report, REPO);
+    const r = sanitizeReport(report, workspaceWith('backend/src/routes/rag.ts'));
     expect(r.downgraded).toBe(0);
     expect(r.text).toContain('CÓ THẬT');
   });
@@ -109,7 +125,7 @@ describe('W3 — REFUTED reports verified, fabricated reports not', () => {
   it('REFUTED report citing a missing file + a real file is verified', async () => {
     const report = '**zzz-nonexistent-handler-xyz.ts:276** — **REFUTED** (file does not exist). '
       + 'I read backend/src/routes/rag.ts and found no issue. FINDINGS: 0';
-    const v = verifyFinding(report, REPO);
+    const v = verifyFinding(report, workspaceWith('backend/src/routes/rag.ts'));
     expect(v.verified).toBe(true);
   });
 

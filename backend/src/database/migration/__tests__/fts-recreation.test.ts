@@ -61,6 +61,8 @@ describe('fts-recreation', () => {
     expect(calls.some((sql) => sql.includes('ADD COLUMN IF NOT EXISTS tsvector_content'))).toBe(true);
     expect(calls.some((sql) => sql.includes('CREATE INDEX IF NOT EXISTS idx_ke_tsvector'))).toBe(true);
     expect(calls.some((sql) => sql.includes('CREATE OR REPLACE FUNCTION ke_tsvector_update'))).toBe(true);
+    expect(calls.some((sql) => sql.includes("left(COALESCE(NEW.content, ''), 200000)"))).toBe(true);
+    expect(calls.some((sql) => sql.includes("left(COALESCE(content, ''), 200000)"))).toBe(true);
     expect(calls.some((sql) => sql.includes('CREATE TRIGGER trg_ke_tsvector'))).toBe(true);
   });
 

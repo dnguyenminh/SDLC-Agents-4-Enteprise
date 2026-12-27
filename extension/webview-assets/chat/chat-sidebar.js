@@ -189,6 +189,15 @@
       var pct = Math.min(100, Math.round((tokenCount / maxTokens) * 100));
       ctxPctEl.textContent = pct + "% used";
     }
+    // SA4E-454 dot 8.1 Muc 2: when the Context Details popup is OPEN in
+    // context-mode, re-render it live so the numbers never freeze while the
+    // user watches the popup during a turn.
+    if (popupEl && !popupEl.classList.contains("hidden") && popupEl.classList.contains("context-mode")) {
+      var usage = resolveContextUsage();
+      if (popupContentEl) {
+        popupContentEl.innerHTML = buildContextPopupHtml(usage.tokenCount, usage.maxTokens, usage.breakdown);
+      }
+    }
   };
 
   S.updateSidebarTitle = function (name, tabId) {
@@ -196,15 +205,14 @@
     if (!name) { sessionEl.textContent = ""; return; }
     var id = tabId && tabId !== "default" ? String(tabId) : "";
     var esc = S.escapeHtml ? S.escapeHtml(name) : name;
-    if (id) {
-      sessionEl.innerHTML = esc + ' <span class="sb-tab-id" title="Click to copy tab id">#' + S.escapeHtml(id) + "</span>";
-      var idEl = sessionEl.querySelector(".sb-tab-id");
-      if (idEl) idEl.addEventListener("click", function () {
-        try { navigator.clipboard.writeText(id); } catch (e) { /* clipboard unavailable */ }
-      });
-    } else {
-      sessionEl.textContent = name;
-    }
+    // SA4E-454 dot 8.7.23: the tab LABEL and the tab ID go on TWO wrapping lines
+    // (no ellipsis) — the right sidebar has room, so the full text is readable.
+    sessionEl.innerHTML = '<span class="sb-tab-name">' + esc + "</span>" +
+      (id ? '<span class="sb-tab-id" title="Click to copy tab id">#' + S.escapeHtml(id) + "</span>" : "");
+    var idEl = sessionEl.querySelector(".sb-tab-id");
+    if (idEl) idEl.addEventListener("click", function () {
+      try { navigator.clipboard.writeText(id); } catch (e) { /* clipboard unavailable */ }
+    });
   };
 
   S.updateSidebarServerStatus = function (status) {

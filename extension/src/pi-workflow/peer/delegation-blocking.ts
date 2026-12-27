@@ -29,13 +29,16 @@ import { budgetExpired, delegationBudgetMs } from './delegation-budget.js';
 import { delegationDeadlineAt } from './spawn-deadline.js';
 import { getAgentRuns } from './agent-runs.js';
 import { buildRoundsSummary } from './delegation-summary.js';
-import { buildVerifiedFindingsTable } from './verified-findings-table.js';
+import { buildVerifiedFindingsTable, maxVerifiedFindingsForWindow } from './verified-findings-table.js';
+import { getSessionHostGatewayContext } from './session-gateway.js';
 import { readWorkerFindingsIndex } from '../session-host/worker-findings-index.js';
 import type { WorkerFindingIndexEntry } from '../session-host/worker-findings-types.js';
 import { quoteMatchedScopeSet } from './delegation-quote-matched.js';
 import { formatUnscannedDirsLine } from './delegation-unscanned-dirs.js';
 import { listScopeFiles } from './worker-scope-prefetch.js';
 import { runBudgetedRounds } from './delegation-budgeted-rounds.js';
+import { finalizeRounds } from './delegation-abort-zombies.js';
+import type { AutoDelegateHooks } from './delegation-plan-emit.js';
 import type { AutoDelegateResult, DelegateContext } from './delegation-context.js';
 import type { RoleScopeAssignment } from './models/role-keywords.js';
 
@@ -46,11 +49,14 @@ export async function runOneRound(
   round: number,
   startedAt: number,
   deadlineAt?: number,
+  onProgress?: (label: string) => void,
 ): Promise<DelegationRound> {
+  // SA4E-454 m3 Bug #3: the round-start label — the chat is never blind.
+  onProgress?.(`⚡ Vòng ${round} bắt đầu: ${specs.length} worker(s)…`);
   const raw = await spawnRound(ctx.callerTabId, ctx.bus, specs, 'blocking', ctx.tabManager, round, deadlineAt, {
     workspaceRoot: ctx.workspaceRoot,
     ...(ctx.mcpBridge ? { bridge: ctx.mcpBridge } : {}),
-  });
+  }, onProgress);
   const results = await settleRunningWorkers(raw, {
     bus: ctx.bus, callerTabId: ctx.callerTabId, workspaceRoot: ctx.workspaceRoot,
     round, startedAt, tabManager: ctx.tabManager,
@@ -83,14 +89,15 @@ async function runRoundLoop(
   task: string,
   roles: readonly string[],
   assignments: readonly RoleScopeAssignment[],
+  onProgress?: (label: string) => void,
 ): Promise<DelegationRound[]> {
-  const specs = buildInitialSpecs(task, roles, ctx.effectiveScopes, assignments, ctx.nCtxDetected);
+  const specs = buildInitialSpecs(task, roles, ctx.effectiveScopes, assignments, ctx.nCtxDetected, ctx.accessMode);
   const startedAt = Date.now();
   // SA4E-445 fix #9: ONE absolute deadline for the whole delegation — the
   // blocking round may never wait past it (the budget was only checked
   // BETWEEN rounds, so one round could overrun it by 10+ minutes).
   const deadlineAt = delegationDeadlineAt(startedAt, delegationBudgetMs());
-  return await runBudgetedRounds(ctx, specs, startedAt, deadlineAt);
+  return await runBudgetedRounds(ctx, specs, startedAt, deadlineAt, onProgress);
 }
 
 /**
@@ -129,12 +136,19 @@ export async function runRounds(
   roles: readonly string[],
   assignments: readonly RoleScopeAssignment[],
   planSummary: string,
+  hooks?: AutoDelegateHooks,
 ): Promise<AutoDelegateResult> {
-  const rounds = await runRoundLoop(ctx, task, roles, assignments);
-  const ok = rounds.reduce((n, r) => n + r.results.filter((x) => x.status === 'fulfilled').length, 0);
+  const rounds = await runRoundLoop(ctx, task, roles, assignments, hooks?.onProgress);
+  // SA4E-454 m3 Bug #1 + #3: finalize = abort zombies + tally + synthesis status.
+  const ok = await finalizeRounds(ctx, rounds, hooks?.onProgress);
   // SA4E-445 Z3: the coordinator also receives the HOST-VERIFIED table — the
   // findings that really exist in the source (verified at submit time).
-  const verifiedTable = buildVerifiedFindingsTable(ctx.callerTabId, ctx.workspaceRoot);
+  // SA4E-454 dot 8.7.3 Muc 3: the table ceiling scales with the CALLER's window
+  // (registry first, captured gateway context fallback — the same pattern as
+  // `worker-findings-tool-execute.ts:55`), so 128K shows all real findings.
+  const callerNCtx = ctx.bus.deps?.registry?.getEntry(ctx.callerTabId)?.nCtxDetected
+    ?? getSessionHostGatewayContext()?.nCtxDetected;
+  const verifiedTable = buildVerifiedFindingsTable(ctx.callerTabId, ctx.workspaceRoot, maxVerifiedFindingsForWindow(callerNCtx));
   return {
     // SA4E-445 v2.6: the summary carries the findings INDEX only — text stays in the KB.
     summary: buildBlockingSummary(

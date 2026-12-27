@@ -1,25 +1,27 @@
 /**
- * kb_graph_merge tool tests (split from KBGraphModule.test.ts — BR-18).
+ * GraphService.mergeGraph tests — RETARGETED from the kb_graph_merge TOOL
+ * (removed from the tool surface by SA4E-461 FIX-461-07 / Q7 REMOVE, TDD
+ * §5.7.4 pt 4: no orphan/failing tests — coverage moves to the service layer
+ * because the facade method is intentionally kept for a future RBAC
+ * admin-route ticket). Tool-surface removal is asserted in kb-graph-lot15-surface.test.ts.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { SqliteAdapter } from '../../../database/adapters/SqliteAdapter.js';
-import type { KBGraphModule } from '../KBGraphModule.js';
+import type { GraphService } from '../service/index.js';
 import { createGraphModule, insertNode, insertEdge } from './KBGraphModule.fixtures.js';
 
-describe('kb_graph_merge', () => {
+describe('GraphService.mergeGraph (service layer — tool REMOVED, FIX-461-07)', () => {
   let adapter: SqliteAdapter;
-  let module: KBGraphModule;
+  let svc: GraphService;
 
   beforeEach(async () => {
-    ({ adapter, module } = await createGraphModule());
+    ({ adapter, svc } = await createGraphModule());
   });
 
   afterEach(async () => adapter.disconnect());
 
   it('returns empty for no projectIds', async () => {
-    const handler = module.getToolHandlers().get('kb_graph_merge')!;
-    const result = await handler({ project_ids: [] });
-    const data = JSON.parse(result.content[0].text as string);
+    const data = await svc.mergeGraph([]);
     expect(data.stats.totalNodes).toBe(0);
     expect(data.stats.projectCount).toBe(0);
   });
@@ -28,9 +30,7 @@ describe('kb_graph_merge', () => {
     insertNode(adapter, 'n1', 'A', 'CLASS', 'CODE', 'proj1');
     insertNode(adapter, 'n2', 'B', 'CLASS', 'CODE', 'proj2');
 
-    const handler = module.getToolHandlers().get('kb_graph_merge')!;
-    const result = await handler({ project_ids: ['proj1', 'proj2'] });
-    const data = JSON.parse(result.content[0].text as string);
+    const data = await svc.mergeGraph(['proj1', 'proj2']);
     expect(data.stats.totalNodes).toBe(2);
     expect(data.stats.projectCount).toBe(2);
     expect(data.stats.conflicts).toBe(0);
@@ -40,9 +40,7 @@ describe('kb_graph_merge', () => {
     insertNode(adapter, 'n1', 'SameLabel', 'CLASS', 'CODE', 'proj1');
     insertNode(adapter, 'n2', 'SameLabel', 'CLASS', 'CODE', 'proj2');
 
-    const handler = module.getToolHandlers().get('kb_graph_merge')!;
-    const result = await handler({ project_ids: ['proj1', 'proj2'] });
-    const data = JSON.parse(result.content[0].text as string);
+    const data = await svc.mergeGraph(['proj1', 'proj2']);
     expect(data.stats.conflicts).toBeGreaterThanOrEqual(1);
   });
 
@@ -51,10 +49,8 @@ describe('kb_graph_merge', () => {
     insertNode(adapter, 'n2', 'B', 'CLASS', 'CODE', 'proj1');
     insertEdge(adapter, 'n1', 'n2', 0.5);
 
-    const handler = module.getToolHandlers().get('kb_graph_merge')!;
-    const result = await handler({ project_ids: ['proj1'] });
-    const data = JSON.parse(result.content[0].text as string);
+    const data = await svc.mergeGraph(['proj1']);
     expect(data.edges).toHaveLength(1);
-    expect(data.edges[0].type).toBe('RELATED_TO');
+    expect((data.edges[0] as any).type).toBe('RELATED_TO');
   });
 });

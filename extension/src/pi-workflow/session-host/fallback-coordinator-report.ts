@@ -53,7 +53,9 @@ export async function buildFallbackCoordinatorReport(
   const lines = [
     ...reportHeader(vi),
     ...verifiedSection(verified, vi),
-    ...scopeSection(index, vi, verified.length > 0),
+    // SA4E-454 dot 8.4: the registry runs are passed too — a dead verifier
+    // with no index entry (stop=length, textLen=0) still gets its row.
+    ...scopeSection(index, vi, verified.length > 0, runs),
     ...findingsDetailSection(index, recallText, vi),
     ...aliveSection(runs, vi),
     ...reportFooter(vi),

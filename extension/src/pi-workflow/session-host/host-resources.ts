@@ -1,27 +1,22 @@
-/**
- * Session-host resource & tool assembly helpers (SA4E-411 DEFECT-LIVE-01/02):
- *  - Skips legacy skeleton extraction when engine RepoMap is pinned & active.
- *  - Suppresses heavy third-party Pi extensions on small tier (<=16K) or pinned engine.
- *  - Omits redundant legacy `read_method` custom tool when enginePin is active.
- */
-import type { ContextBudget } from '../../pi-agent/models/ContextBudget';
+/** Session-host resource & tool assembly helpers (DEFECT-LIVE-01/02 + dot 8.6/8.7.1). */
+import { usableTokensOf, type ContextBudget } from '../../pi-agent/models/ContextBudget';
 import { scopedSteering } from '../../pi-agent/scoped-steering.js';
 import { getPiExtensionEntries } from '../pi-extension-runtime.js';
 import { buildSkeletonSections, emptySkeletonSections, type SkeletonRuntime } from '../skeleton/skeleton-wiring.js';
 import type { SkeletonSections } from '../skeleton/skeleton-types.js';
 import { applyCompressedAgentsFiles, applyScopedSkills, failOpenOverride } from './overrides.js';
 import { capBaseAgentsFiles, computeMaxBaseAgentsTokens } from './agents-files-cap.js';
-import {
-  capCoordinatorProjectContext,
-  coordinatorContextPathChars,
-  coordinatorProjectContextTokenBudget,
-} from './small-tier-coordinator-context.js';
+import { applyStaticFilesCeiling } from './static-files-ceiling.js';
+import { isCompactCoordinatorHost } from './coordinator-compact-policy.js';
+import { capCoordinatorProjectContext, coordinatorContextPathChars, coordinatorProjectContextTokenBudget } from './small-tier-coordinator-context.js';
 import { applyEngineContextFilesOverride, type EngineSessionContext, type EngineVirtualContextFile } from './engine-context.js';
 import { preflightProjectContext, sliceToSecurityLines } from './worker-context-preflight.js';
 import { LEAF_WORKER_PREAMBLE } from '../peer/leaf-worker-prompt.js';
 import { COORDINATOR_16K_PREAMBLE, isSmallTierCoordinator } from '../peer/small-tier-coordinator-prompt.js';
 import type { JudgeModels } from '../economizer/judge-runner.js';
 import type { EngineSessionPin, SessionHostOptions } from './types.js';
+import type { ToolLockState } from './session-tool-lock.js';
+import type { CoordinatorGateState } from './coordinator-tool-gate.js';
 import { hostExtensionFactories } from './host-loader-extensions.js';
 
 type PiCoding = typeof import('@earendil-works/pi-coding-agent');
@@ -38,21 +33,18 @@ export function shouldSuppressHeavyExtensions(tierSmall: boolean, pin: EngineSes
 
 /** DEFECT-LIVE-01: skip legacy skeleton when engine RepoMap is already pinned and non-empty. */
 export async function resolveHostSkeletonSections(
-  skeletonRuntime: SkeletonRuntime,
-  workspaceRoot: string,
-  staticBudget: number,
-  engineCtx: EngineSessionContext,
+  skeletonRuntime: SkeletonRuntime, workspaceRoot: string, staticBudget: number,
+  engineCtx: EngineSessionContext, nCtx?: number,
 ): Promise<SkeletonSections> {
-  // SA4E-445: a non-positive budget means "no skeleton" — return empty WITHOUT
-  // consulting the provider (which has a functional-map floor and would still
-  // emit ~2.7K tokens, overflowing the real 8960 window). Workers on <=16K use this.
+  // non-positive budget: "no skeleton" WITHOUT consulting the provider (<=16K workers).
   if (staticBudget <= 0) {
     return emptySkeletonSections();
   }
   if (engineCtx.pin && engineCtx.contextFiles.length > 0) {
     return emptySkeletonSections();
   }
-  return buildSkeletonSections(skeletonRuntime, workspaceRoot, staticBudget, []);
+  // SA4E-454 1D-4a: pass the REAL window so the provider can apply the hard cap.
+  return buildSkeletonSections(skeletonRuntime, workspaceRoot, staticBudget, [], nCtx);
 }
 
 export interface HostResourceLoaderParams {
@@ -79,6 +71,11 @@ export interface HostResourceLoaderParams {
   judgeModels?: JudgeModels;
   /** The model the judge uses for its one-shot verdict. */
   judgeModel?: { id: string; cost?: { input: number; output: number; cacheRead: number; cacheWrite: number } };
+  /** SA4E-454 1B-D: shared synthesis-lock + coordinator-gate state (nCtx>16K hooks). */
+  toolLockState?: ToolLockState;
+  coordinatorGateState?: CoordinatorGateState;
+  /** SA4E-454 dot 8.5 Muc 2: the digest LLM of the DEEP compaction (session_before_compact). */
+  deepCompactionLlm?: unknown;
 }
 
 function buildLoaderOverrides(p: HostResourceLoaderParams) {
@@ -96,25 +93,24 @@ function buildLoaderOverrides(p: HostResourceLoaderParams) {
   };
 }
 
-/**
- * The custom PREAMBLE of this host (the Pi SDK drops the `tools` / `rules` /
- * `docs` sections when a custom preamble is set).
- *
- * SA4E-445 Z1: a small-tier peer worker gets `LEAF_WORKER_PREAMBLE`.
- * SA4E-445 Vòng 6 (Trụ cột 3): the small-tier COORDINATOR gets
- * `COORDINATOR_16K_PREAMBLE` (the 16K coordinator paid 4.083 chars for the
- * SDK default sections it never reads).
- */
+/** The custom PREAMBLE of this host (the SDK drops `tools`/`rules`/`docs` when set). */
+/** dot 8.7.2 Muc 3 — the compact-coordinator decision with the EFFECTIVE window (probe OR budget `nCtx`). */
+function isCompactCoordinator(p: HostResourceLoaderParams): boolean {
+  return isCompactCoordinatorHost({ ...p.opts, nCtxDetected: p.opts.nCtxDetected ?? p.budget.nCtx });
+}
+
 function hostPreamble(p: HostResourceLoaderParams): string | undefined {
   if (p.opts.isPeerWorker === true && p.tierSmall) return LEAF_WORKER_PREAMBLE;
   if (isSmallTierCoordinator(p.opts, p.tierSmall)) return COORDINATOR_16K_PREAMBLE;
+  if (isCompactCoordinator(p)) return COORDINATOR_16K_PREAMBLE; // dot 8.7.1: the 17,664 coordinator drops the SDK default preamble
   return undefined;
 }
 
 /** Builds DefaultResourceLoader with clean extension isolation on small/pinned sessions. */
 export function buildHostResourceLoader(piCoding: PiCoding, p: HostResourceLoaderParams): unknown {
   if (p.opts.resourceLoader) return p.opts.resourceLoader;
-  const suppressHeavy = shouldSuppressHeavyExtensions(p.tierSmall, p.engineCtx.pin);
+  const compactCoordinator = isCompactCoordinator(p); // dot 8.7.1: suppress heavy extensions + templates/themes
+  const suppressHeavy = shouldSuppressHeavyExtensions(p.tierSmall, p.engineCtx.pin) || compactCoordinator;
   const preamble = hostPreamble(p);
   return new piCoding.DefaultResourceLoader({
     cwd: p.opts.workspaceRoot,
@@ -122,7 +118,7 @@ export function buildHostResourceLoader(piCoding: PiCoding, p: HostResourceLoade
     settingsManager: p.settingsManager as never,
     additionalExtensionPaths: suppressHeavy ? [] : getPiExtensionEntries(p.opts.workspaceRoot),
     ...(suppressHeavy ? { noExtensions: true } : {}),
-    ...(p.tierSmall ? { noPromptTemplates: true, noThemes: true } : {}),
+    ...(p.tierSmall || compactCoordinator ? { noPromptTemplates: true, noThemes: true } : {}),
     ...(preamble ? { systemPrompt: preamble } : {}),
     appendSystemPrompt: [p.workspacePrompt],
     extensionFactories: hostExtensionFactories(p, preamble) as never[],
@@ -130,34 +126,39 @@ export function buildHostResourceLoader(piCoding: PiCoding, p: HostResourceLoade
   });
 }
 
-/** Composes project agentsFiles (with small-tier/drop-steering cap) + skeleton + untruncated engine files. */
+/** The skeleton injection under the dot 8.6 Muc 2 static-files ceiling (identity passthrough keeps the DEFECT-LIVE-08 `out === base` chain). */
+function injectSkeletonUnderCeiling<T extends { path: string; content: string }>(
+  capped: { agentsFiles: T[] }, p: HostResourceLoaderParams,
+): { agentsFiles: T[] } {
+  const [files, sections] = applyStaticFilesCeiling(capped.agentsFiles, {
+    isPeerWorker: p.opts.isPeerWorker, nCtx: p.budget.nCtx, usable: usableTokensOf(p.budget),
+    workspacePrompt: p.workspacePrompt, toolSchemaTokens: p.toolSchemaTokens, sections: p.sections,
+  });
+  const unchanged = files === capped.agentsFiles && sections === p.sections;
+  return p.skeletonRuntime.injector.agentsFileOverride(sections, p.finalCompress)(
+    unchanged ? capped : { agentsFiles: files },
+  );
+}
+
+/** Composes project agentsFiles (small-tier/drop-steering cap) + skeleton + engine files. */
 export function composeAgentsFiles<T extends { path: string; content: string }>(
   base: { agentsFiles: T[] },
   p: HostResourceLoaderParams,
 ): { agentsFiles: T[] } {
-  // SA4E-445: workers get the security-lines slice on the REAL prompt path (not only the gate measurement).
+  // SA4E-445: workers get the security-lines slice on the REAL prompt path.
   const sliced = p.opts.isPeerWorker ? { agentsFiles: sliceToSecurityLines(base.agentsFiles) } : base;
-  const compressed = applyCompressedAgentsFiles(sliced, p.finalCompress);
-  const capped = applyBaseAgentsCap(compressed, p);
+  const capped = applyBaseAgentsCap(applyCompressedAgentsFiles(sliced, p.finalCompress), p);
   // SA4E-445 Vòng 6 (Trụ cột 3): the 16K coordinator ALSO caps its project_context.
   const coordinatorCapped = applyCoordinatorProjectContextCap(capped, p);
-  const withSkeleton = p.skeletonRuntime.injector.agentsFileOverride(p.sections, p.finalCompress)(coordinatorCapped);
+  const withSkeleton = injectSkeletonUnderCeiling(coordinatorCapped, p);
   const final = applyEngineContextFilesOverride(p.engineFiles, p.finalCompress)(withSkeleton);
   const paths = new Set(base.agentsFiles.map((f) => f.path));
-  const ctx = { nCtx: p.budget.nCtx, workspacePrompt: p.workspacePrompt, toolSchemaTokens: p.toolSchemaTokens ?? 0 };
+  const ctx = { nCtx: p.budget.nCtx, workspacePrompt: p.workspacePrompt, toolSchemaTokens: p.toolSchemaTokens ?? 0, staticBudget: p.budget.staticBudget };
   const guarded = preflightProjectContext(final.agentsFiles, paths, ctx); // 85% n_ctx guard
   return guarded === final.agentsFiles ? final : { agentsFiles: guarded };
 }
 
-/**
- * SA4E-445 Vòng 6 (Trụ cột 3): the 16K coordinator's TOTAL static sections must
- * stay <= 3.000 chars — the `project_context` (the workspace `AGENTS.md`) is the
- * remaining bulk after the slim preamble + the slim prompt (7.585 chars live).
- *
- * The cap runs AFTER the base cap and BEFORE the skeleton injection, so the
- * `engine://…` virtual files are never touched. A peer worker / a phase-scoped
- * host / a bigger window keeps the base path BYTE-FOR-BYTE.
- */
+/** SA4E-445 Vòng 6: the 16K coordinator's static sections stay <= 3.000 chars; a peer worker / a bigger window keeps the base path BYTE-FOR-BYTE. */
 function applyCoordinatorProjectContextCap<T extends { path: string; content: string }>(
   input: { agentsFiles: T[] },
   p: HostResourceLoaderParams,
@@ -177,13 +178,13 @@ function applyBaseAgentsCap<T extends { path: string; content: string }>(
   input: { agentsFiles: T[] },
   p: HostResourceLoaderParams,
 ): { agentsFiles: T[] } {
-  if (!p.tierSmall && !p.dropSteeringEscalated) return input;
+  // SA4E-454 dot 8.4: cap at EVERY tier (proportional 12% of usable, [1K, 8K]) — no small-tier cliff.
   const maxTokens = computeMaxBaseAgentsTokens({
     staticBudget: p.budget.staticBudget,
     engineFiles: p.engineFiles,
     toolSchemaTokens: p.toolSchemaTokens ?? 0,
     workspacePrompt: p.workspacePrompt,
-    tierSmall: p.tierSmall,
+    tierSmall: p.tierSmall, usable: usableTokensOf(p.budget),
   });
   const next = capBaseAgentsFiles(input.agentsFiles, maxTokens);
   return next === input.agentsFiles ? input : { agentsFiles: next };

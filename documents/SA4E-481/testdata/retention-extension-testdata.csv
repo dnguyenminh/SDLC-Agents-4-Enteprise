@@ -1,0 +1,14 @@
+test_case_id,component,input_state,expected_result,expected_version_or_count,description
+UT-13,git-ref-resolver.ts,refs/heads/SA4E-445 (shell:false 2s timeout),Returns SA4E-445,1,Active branch resolved safely
+UT-13,git-ref-resolver.ts,detached HEAD / non-git / >2s timeout,Returns undefined,0,Clean omission without throwing
+UT-14,ToolProxy.ts,mem_ingest|mem_ingest_file|kb_batch_index|mem_search|mem_generate,Injects optional ref_name,5 tools,Pass-through preserves explicit caller ref_name
+UT-15,extension/package.json,version check + npm run test:boundaries,Exit code 0,"1.56.0",Extension version locked and boundaries pass
+UT-16,snapshot-retention.ts,git diff 8ddf70d2,Empty diff (byte-identical),0 lines changed,Read-only retention contract enforced
+IT-01,ensureRefIsolationSchema,Fresh + pre-existing temp SQLite makeTempDb(),All tables/columns/indexes created,2 runs idempotent,Boot ensure safe to re-run
+IT-11,upsertRepository,2 branches + 2 worktrees same originUrl,Single canonical repository_id,0 duplicates,Worktree-stable repo_key dedupe + migration
+IT-12,runSnapshotRetention,5 READY snapshots (2 active pointers 3 unreferenced),2 active protected + obsolete deleted,keepReady=2,Verified via v6-snapshot-fixture.ts on SQLite
+IT-13,publishRefIndexState/finalize,runSnapshotRetention throws error,Returns 200 status=warning,1 warning logged,Retention error never rolls back commit
+E2E-API-02,GET /api/kb/refs/active,projectId=sa4e (includes NULL personal note),Returns non-NULL active refs only,200 OK,Includes workspace/project/archived/owner/mergeStatus
+SIT-03,PostgreSQL sa4e_db_test,Boot DDL + NULL-safe upsert + UPDATE audit,Trigger raises append-only exception,0 errors,Never targets production sa4e_db
+SIT-04,PostgreSQL sa4e_db_test,runSnapshotRetention on 5 READY snapshots,V6 FK cascade keeps keepReady=2,2 active preserved,Live PG retention verification
+SIT-05,VS Code 2 git worktrees,SA4E-445 + second branch + detached HEAD,Distinct ref_name sent; omitted on detached,1 repo_id,Real IDE worktree pass-through check

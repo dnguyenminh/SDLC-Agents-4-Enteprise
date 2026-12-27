@@ -16,6 +16,8 @@ export const PeerSendParamsSchema = z.object({
   message: z.string().trim().min(1),
   async: z.boolean().optional(),
   kind: PeerRequestKindSchema.optional(),
+  /** SA4E-445 fix #6: 'replace' cancels the target's current task first (mirrors the wire schema). */
+  mode: z.enum(['queue', 'replace']).optional(),
 });
 export type PeerSendParams = z.infer<typeof PeerSendParamsSchema>;
 

@@ -1,0 +1,192 @@
+{
+  "fixture": "vi-paraphrase-30",
+  "queries": 32,
+  "modelId": "Xenova/ms-marco-MiniLM-L-6-v2",
+  "ndcg10": {
+    "before": 0.8430369853247596,
+    "after": 0.8157876135915756,
+    "relativeChange": -0.03232286626509846
+  },
+  "recall10": {
+    "before": 1,
+    "after": 0.90625,
+    "relativeChange": -0.09375
+  },
+  "rerankLatencyMs": {
+    "p50": 420,
+    "p95": 611,
+    "thresholdMs": 2500
+  },
+  "targets": {
+    "ndcgRelativeGain": 0.1,
+    "recallMaxRelativeDrop": 0.02
+  },
+  "met": {
+    "ndcg": false,
+    "recall": false,
+    "latency": true
+  },
+  "perQuery": [
+    {
+      "id": "q1",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q2",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q3",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q4",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q5",
+      "ndcgBefore": 0.3333333333333333,
+      "ndcgAfter": 0.6309297535714575
+    },
+    {
+      "id": "q6",
+      "ndcgBefore": 1,
+      "ndcgAfter": 0
+    },
+    {
+      "id": "q7",
+      "ndcgBefore": 1,
+      "ndcgAfter": 0.3562071871080222
+    },
+    {
+      "id": "q8",
+      "ndcgBefore": 0.38685280723454163,
+      "ndcgAfter": 0
+    },
+    {
+      "id": "q9",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q10",
+      "ndcgBefore": 0.6309297535714575,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q11",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q12",
+      "ndcgBefore": 0.6309297535714575,
+      "ndcgAfter": 0.3562071871080222
+    },
+    {
+      "id": "q13",
+      "ndcgBefore": 0.6309297535714575,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q14",
+      "ndcgBefore": 1,
+      "ndcgAfter": 0.5
+    },
+    {
+      "id": "q15",
+      "ndcgBefore": 0.6309297535714575,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q16",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q17",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q18",
+      "ndcgBefore": 1,
+      "ndcgAfter": 0.6309297535714575
+    },
+    {
+      "id": "q19",
+      "ndcgBefore": 0.6309297535714575,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q20",
+      "ndcgBefore": 0.31546487678572877,
+      "ndcgAfter": 0
+    },
+    {
+      "id": "q21",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q22",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q23",
+      "ndcgBefore": 0.3562071871080222,
+      "ndcgAfter": 0.6309297535714575
+    },
+    {
+      "id": "q24",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q25",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q26",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q27",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q28",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q29",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q30",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q31",
+      "ndcgBefore": 1,
+      "ndcgAfter": 1
+    },
+    {
+      "id": "q32",
+      "ndcgBefore": 0.43067655807339306,
+      "ndcgAfter": 1
+    }
+  ],
+  "notes": []
+}

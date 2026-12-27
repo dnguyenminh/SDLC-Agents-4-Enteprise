@@ -9,6 +9,7 @@ import { NEGOTIATION_HELPER_REPLY_CAP } from './negotiation-constants.js';
 import { realSleep } from './negotiation-sleep.js';
 import { getCurrentTurnImages } from './runtime.js';
 import { peekPeerRuntime } from './runtime.js';
+import { cancelTargetForReplace } from './peer-send-replace.js';
 import { envelopeOf, textResult } from './tool-results.js';
 import { compactPeerToolReply, MAX_INLINE_REPLY_CHARS } from './peer-reply-compaction.js';
 import type { PeerBus } from './bus.js';
@@ -70,12 +71,16 @@ async function replyResult(
 
 /** Today's `peer_send`: send straight to the bus. */
 export async function executeLegacy(callerTabId: string, bus: PeerBus, params: unknown): Promise<unknown> {
-  const p = (params ?? {}) as { tabId?: string; message?: string; async?: boolean };
+  const p = (params ?? {}) as { tabId?: string; message?: string; async?: boolean; mode?: 'queue' | 'replace' };
   if (typeof p.tabId !== 'string' || p.tabId.length === 0 || typeof p.message !== 'string' || p.message.trim().length === 0) {
     return textResult(BAD_PARAMS);
   }
   // SA4E-445 AA4: the short tab id shown in the prompt is resolved here.
   const targetTabId = bus.deps.registry.resolveTabId(p.tabId) ?? p.tabId;
+
+  // SA4E-445 fix #6: mode 'replace' cancels current task on target before sending
+  if (p.mode === 'replace') await cancelTargetForReplace(bus, targetTabId);
+
   try {
     // SA4E-391 multimodal: carry the sender's current-turn images so a vision peer can read them.
     const images = getCurrentTurnImages(callerTabId);
@@ -131,12 +136,17 @@ export async function executeNegotiated(
   callerTabId: string, bus: PeerBus, negotiate: NegotiateFn, params: unknown, signal?: AbortSignal,
 ): Promise<unknown> {
   const rawTabId = (params as { tabId?: string } | undefined)?.tabId ?? '';
+  const p = (params ?? {}) as { mode?: 'queue' | 'replace' };
   // SA4E-445 AA4: the short tab id shown in the prompt is resolved BEFORE the
   // negotiation (the kind + the task lookup use the full id).
   const targetTabId = resolveTargetTabId(rawTabId);
   const resolvedParams = targetTabId && targetTabId !== rawTabId
     ? { ...(params as Record<string, unknown>), tabId: targetTabId }
     : params;
+
+  // SA4E-445 fix #6: mode 'replace' cancels current task on target before sending
+  if (p.mode === 'replace') await cancelTargetForReplace(bus, targetTabId);
+
   const out = await negotiate(
     { callerTabId, signal, images: getCurrentTurnImages(callerTabId), random: Math.random, sleep: realSleep, now: Date.now },
     resolvedParams,

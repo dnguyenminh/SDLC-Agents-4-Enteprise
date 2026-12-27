@@ -27,13 +27,16 @@ import { clearSessionHostCache, ensureSessionHost, setSessionHostToolGate } from
 
 const DENIED = [
   'read', 'read_code_block', 'read_method', 'grep', 'find', 'ls', 'code_search',
-  'get_curated_context', 'get_workspace_info', 'peer_status', 'peer_wait', 'peer_list',
+  'get_curated_context', 'get_workspace_info',
   'peer_close_tab', 'bash', 'powershell', 'sandbox_exec', 'write', 'edit', 'apply_patch',
   // MCP bridge + generic escape hatches + third-party/extension tools:
   'find_tools', 'execute_dynamic_tool', 'tool_search',
   'jira_get_issue', 'mem_ingest', 'drawio_export_png', 'export_docx', 'playwright_navigate',
 ];
-const ALLOWED = ['worker_findings_recall', 'mem_search', 'peer_send', 'peer_spawn_tab', 'peer_spawn_parallel'];
+const ALLOWED = [
+  'peer_status', 'peer_wait', 'peer_list', 'peer_cancel',
+  'worker_findings_recall', 'mem_search', 'peer_send', 'peer_spawn_tab', 'peer_spawn_parallel',
+];
 const ALLOWLIST = [...DENIED, ...ALLOWED];
 
 beforeEach(() => {

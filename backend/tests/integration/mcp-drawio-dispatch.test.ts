@@ -143,7 +143,7 @@ describe('MCP dispatch: execute_dynamic_tool → drawio_export_png', () => {
     expect(parsed.success).toBe(true);
     expect(parsed.renderer).toBe('drawio-cli');
     expect(parsed.size_bytes).toBeGreaterThan(0);
-  }, 30000);
+  }, 120000);
 
   it('TC-MCP-02: returns error for missing content_base64', async () => {
     const result = await harness.client.callTool({

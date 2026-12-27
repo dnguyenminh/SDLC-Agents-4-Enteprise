@@ -1,0 +1,21 @@
+test_case_id,query,expected_http_code,expected_error_code,description
+EDGE-001,,400,INVALID_QUERY,Empty query
+EDGE-002,test,200,NOT_ENOUGH_DATA,Very short query (4 chars)
+EDGE-003,a,400,INVALID_QUERY,Single character query
+EDGE-004,very long query with many words repeated to test the maximum character limit of five hundred characters as specified in the validation rules for the query field in the mem_search tool input schema,200,NOT_ENOUGH_DATA,Long query near 500 char limit
+EDGE-005,query with email nguyen.van.a@company.com and phone 0901234567,200,NOT_ENOUGH_DATA,PII in query - should be masked in logs
+EDGE-006,query with credit card 4111-1111-1111-1111,200,NOT_ENOUGH_DATA,Credit card number - should be masked
+EDGE-007,query with API key API_KEY_PLACEHOLDER,200,NOT_ENOUGH_DATA,API key - should be masked
+EDGE-008,query with JWT eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c,200,NOT_ENOUGH_DATA,JWT token - should be masked
+EDGE-009,query with password secret123,200,NOT_ENOUGH_DATA,Password in query - should be masked
+EDGE-010,query with SSN 123-45-6789,200,NOT_ENOUGH_DATA,SSN - should be masked
+EDGE-011,TÌM HIỂU VỀ RULE-OBJ-FLOW,200,NOT_ENOUGH_DATA,Uppercase Vietnamese query
+EDGE-012,tìm hiểu về Rule-Obj-Flow 🚀🌟,200,NOT_ENOUGH_DATA,Query with emojis
+EDGE-013,cách tạo flow và rule và decision table,200,NOT_ENOUGH_DATA,Multi-intent query (should trigger decomposition)
+EDGE-014,Rule-Obj-Flow Rule-Obj-Activity Rule-Obj-DecisionTable,200,NOT_ENOUGH_DATA,Multiple specific terms (should trigger generalization)
+EDGE-015,non-existent-term-xyz-123,200,NOT_ENOUGH_DATA,Completely unknown term
+EDGE-016,project context missing test,400,PROJECT_CONTEXT_REQUIRED,Missing projectId in request
+EDGE-017,invalid project test,400,PROJECT_CONTEXT_REQUIRED,Invalid projectId format
+EDGE-018,cross project query test,200,NOT_ENOUGH_DATA,Query proj-A data with proj-B context
+EDGE-019,includeMetadata true test,200,,Query with includeMetadata=true
+EDGE-020,includeMetadata false test,200,,Query with includeMetadata=false

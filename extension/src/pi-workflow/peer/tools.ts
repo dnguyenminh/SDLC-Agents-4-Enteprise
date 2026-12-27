@@ -14,11 +14,13 @@
  * - peer-tools-send.ts   — the peer_send tool
  * - peer-tools-status.ts — the peer_status tool
  * - peer-tools-wait.ts   — the peer_wait tool
+ * - peer-tools-cancel.ts — the peer_cancel tool (SA4E-445 fix #6)
  */
 import { buildPeerListTool } from './peer-tools-list.js';
 import { buildPeerSendTool } from './peer-tools-send.js';
 import { buildPeerStatusTool } from './peer-tools-status.js';
 import { buildPeerWaitTool } from './peer-tools-wait.js';
+import { buildPeerCancelTool } from './peer-tools-cancel.js';
 import { buildPeerSpawnTabTool, buildPeerCloseTabTool, buildPeerSpawnParallelTool } from './tab-tools.js';
 import { buildWorkerFindingsRecallTool } from './worker-findings-tool.js';
 import { buildContextRecallTool } from '../../chat/compact/context-recall-tool.js';
@@ -30,7 +32,7 @@ import type { NegotiateFn } from './models/negotiator-deps.js';
 import type { PeerBus } from './bus.js';
 import type { PeerToolDefinition } from './peer-tools-shared.js';
 
-export { buildPeerListTool, buildPeerSendTool, buildPeerStatusTool, buildPeerWaitTool };
+export { buildPeerListTool, buildPeerSendTool, buildPeerStatusTool, buildPeerWaitTool, buildPeerCancelTool };
 export { buildPeerSpawnTabTool, buildPeerCloseTabTool, buildPeerSpawnParallelTool };
 export { PEER_SEND_PROTOCOL_GUIDELINES } from './peer-tools-send.js';
 export type { PeerToolDefinition } from './peer-tools-shared.js';
@@ -47,6 +49,7 @@ export function buildPeerTools(callerTabId: string, bus: PeerBus, tabManager?: P
     buildPeerSendTool(callerTabId, bus, negotiate),
     buildPeerStatusTool(callerTabId, bus),
     buildPeerWaitTool(callerTabId, bus),
+    buildPeerCancelTool(callerTabId, bus),
     buildPeerSpawnTabTool(callerTabId, bus, tabManager, llm),
     buildPeerCloseTabTool(callerTabId, bus, tabManager),
     buildPeerSpawnParallelTool(callerTabId, bus, tabManager, llm),

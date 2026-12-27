@@ -1,0 +1,67 @@
+test_case_id,name,email,role,expected_http_code,expected_error_message,description
+TC-001,John Doe,john@example.com,READER,201,,Valid creation — happy path; grounded chunking with per-chunk embedding
+TC-002,Jane Smith,jane@example.com,READER,201,,Idempotent re-ingest — same file, no duplicates; FK-ordered cleanup
+TC-003,LLM Down Test,llm-down@example.com,READER,200,llm_health=unavailable,LLM-independent embedding — vectors written while LLM unavailable
+TC-004,PII Masking Test,j.doe@example.com,pII-user,READER,200,masking_applied:true,PII/credentials masked before embed — B-19 gate
+TC-005,Actor Attribution Test,actor-test@example.com,actor:qa-agent,READER,200,actor:qa-agent,Actor attribution in audit row — B-22 gate
+TC-006,Metadata Completeness Test,meta-test@example.com,READER,201,,All 11 metadata fields present per chunk — AC1.1, BR-W1-02
+TC-007,Model/Dimension Guard Test,model-test@example.com,READER,200,,Model uniformity; dimension 384; onnx model — AC1.3, BR-W1-04
+TC-008,4000-Char Truncation Test,long-doc-test@example.com,READER,201,,Legacy truncation absent from chunk path — per-chunk ceiling; AC1.2, BR-W1-03
+TC-009,Dual-Engine Parity Test,parity-test@example.com,READER,201,,Same results on SQLite + PostgreSQL — AC1.9, BR-W1-16
+TC-010,Error Code Compliance Test,err-code-test@example.com,READER,200,,All KB_* error codes match FSD specification — AC1.10
+TC-101,Single Chunk Short Doc,short-doc@example.com,READER,201,,Exactly 1 chunk for doc < 4000 chars, no complex heading — A1
+TC-102,Split by Heading Structure,multi-heading@example.com,READER,201,,Document split into N chunks by heading path — A2
+TC-103,LLM Unreachable — A3,llm-unreachable@example.com,READER,200,llm_health=unavailable,Vectors written despite LLM down — A3
+TC-104,Same File Different Project,diff-proj@example.com,READER,201,,Same document ingested under project A then project B — A7
+TC-105,Model/Dimension Mismatch,mismatch-test@example.com,READER,500,error.code=KB_CHUNK_MODEL_MISMATCH,Model mismatch → chunk quarantined; 0 vectors written — A5
+TC-106,Quarantine Path — Unverified,suspicious-content@example.com,READER,200,quarantine_state=quarantined,Content unverified → quarantined; not searchable — BR-W1-09
+TC-107,Blocked Path — Suspicious,suspicious-block@example.com,READER,200,quarantine_state=blocked,Content suspicious → blocked; retained as evidence — BR-W1-10
+TC-108,Query-Length Cap Exceeded,long-query@example.com,READER,400,error.code=KB_QUERY_TOO_LONG,Query exceeds length cap — AC4.9, BR-W1-14
+TC-109,Rate Limit Exceeded,rapid-calls@example.com,READER,429,error.code=KB_RATE_LIMITED,Rate limit exceeded — AC4.9, BR-W1-14
+TC-110,Context Budget Exceeded,budget-exceeded@example.com,READER,200,context truncated,Context exceeds budget — AC4.9, BR-W1-14
+TC-111,Trust Tier Classification,trust-test@example.com,READER,200,trust_tier=unverified,Classifier returns trusted/unverified/suspicious — AC4.10, BR-W1-10
+TC-112,Deploy Gate C2 — Plan,plan-test@example.com,READER,200,,CLI plan mode; drift report; zero writes — C2, BR-W1-15
+TC-113,Deploy Gate C2 — Apply,apply-test@example.com,READER,200,,CLI apply mode with guards; migration 010 DDL + backfill + HNSW — C2, BR-W1-15
+TC-114,Masking Failure — B-19,mask-fail-test@example.com,READER,500,error.code=KB_MASKING_FAILED,Masking not wired → fail-closed; nothing persisted — B-19, AC1.7
+TC-115,Actor Missing — B-22,no-actor-test@example.com,READER,500,error.code=KB_AUDIT_WRITE_FAILED,No explicit actor → sentinel 'system'; audit row persists — B-22, AC4.8
+TC-201,File Path Missing,path-missing-test@example.com,READER,400,error.code=KB_INGEST_FILE_PATH_REQUIRED,File path required — E1
+TC-202,Path Outside Allowed Roots,path-escape-test@example.com,READER,403,error.code=KB_PATH_OUTSIDE_ALLOWED_ROOT,Path escapes allowlisted root — E2
+TC-203,File Unreadable,unreadable-test@example.com,READER,422,error.code=KB_INGEST_FILE_UNREADABLE,Source file unreadable — E3
+TC-204,File Too Large,large-file-test@example.com,READER,413,error.code=KB_INGEST_FILE_TOO_LARGE,File exceeds size limit — E4
+TC-205,Conversion Timeout,timeout-test@example.com,READER,504,error.code=KB_INGEST_CONVERSION_TIMEOUT,Conversion exceeded 30000ms — E5
+TC-206,Masking Failure — E6,mask-fail2-test@example.com,READER,500,error.code=KB_MASKING_FAILED,Masking step fails → nothing persisted — B-19, AC1.7
+TC-301,BR-W1-01 — One Source Many Chunks,br01-test@example.com,READER,201,,One source → many chunks; document-to-chunk traceability — BR-W1-01
+TC-302,BR-W1-02 — 11 Mandated Metadata Fields,meta02-test@example.com,READER,201,,All 11 fields present; nullability correct — BR-W1-02
+TC-303,BR-W1-03 — Exactly One 384-Dim Vector,vec03-test@example.com,READER,201,,Published chunk → exactly 1 vector row; model/dimension uniformity — BR-W1-03
+TC-304,BR-W1-04 — Same Model Index/Query,model04-test@example.com,READER,201,,Model uniformity; mismatch → quarantine; guard prevents scoring — BR-W1-04
+TC-305,BR-W1-05 — Embedding Independent LLM Health,llm05-test@example.com,READER,200,llm_health=unavailable,Embedding proceeds regardless of LLM status — BR-W1-05
+TC-306,BR-W1-06 — Idempotent Re-ingest with Cleanup,cleanup06-test@example.com,READER,201,,No duplicates; FK-ordered child-first cleanup; ledger version updated — BR-W1-06
+TC-307,BR-W1-07 — PII/Credential Masked Before Embed,pii07-test@example.com,READER,200,masking_applied:true,All 10 mask formats applied before embed — BR-W1-07, B-19, AC1.7
+TC-308,BR-W1-08 — Content Is Data Never Instruction,content08-test@example.com,READER,200,,Prompt injection neutralized; content treated as data; agent role preserved — BR-W1-08, AC4.1/AC4.2
+TC-309,BR-W1-09 — Quarantine Before Index,quar09-test@example.com,READER,200,quarantine_state=quarantined,Unverified content quarantined; not searchable; no vector rows — BR-W1-09, AC4.4
+TC-310,BR-W1-10 — Trust Tier + Provenance,trust10-test@example.com,READER,200,trust_tier=trusted,Classifier drives pipeline; provenance fields populated — BR-W1-10, AC4.10
+TC-311,BR-W1-11 — Fail-Closed Isolation,iso11-test@example.com,READER,200,,Cross-project search → 0 results; fail-closed on BM25/vector/graph — BR-W1-11, AC4.6
+TC-312,BR-W1-12 — Actor Attribution All Events,attr12-test@example.com,READER,200,,Every governed event has actor + project + entry/chunk attribution — BR-W1-12, AC4.8, B-22
+TC-313,BR-W1-13 — Reindex on Backend Change,reind13-test@example.com,READER,200,,Model/dim change → rows marked needs_reindex; sweep re-embeds; incompatible skipped — BR-W1-13
+TC-314,BR-W1-14 — Resource Controls Enforced,ctrl14-test@example.com,READER,429/400,,Rate limit 429; query cap 400; context budget truncation; file size 413 — BR-W1-14, AC4.9
+TC-315,BR-W1-15 — Deploy Gate + Ledger No Boot Auto-Apply,gate15-test@example.com,READER,200,,Boot reconcile-only; CLI plan/apply with guards; no auto-apply at startup — BR-W1-15, C2
+TC-401,Empty Source Document,empty-test@example.com,READER,422,error.code=KB_INGEST_FILE_UNCONVERTIBLE,Empty document (0 chars) — boundary/negative
+TC-402,Source With Only PII,pii-only-test@example.com,READER,200,masking_applied:true,Source with only PII/credentials; masking applied; chunking result varies — boundary/negative
+TC-403,Token Count Boundary 512/513,token-boundary-test@example.com,READER,200/422,Schema CHECK passes/fails,token_count ≤ 512; 513 rejected by CHECK constraint — boundary/negative
+TC-404,Content Hash Change Detection,hash-change-test@example.com,READER,201,,Modified chunk text → new content_hash; re-ingest produces new representation — boundary/negative
+TC-405,Page Field NULL for Non-PDF,page-null-test@example.com,READER,201,,Markdown source; page = NULL; other 10 fields NOT NULL — boundary/negative
+TC-406,Scope Boundary Violation,scope-violation-test@example.com,READER,200,,Cross-project search → 1=0 predicate; fail-closed on all paths — boundary/negative
+TC-407,Masking Audit Buffer Flush Failure,audit-buffer-test@example.com,READER,500,error.code=KB_MASKING_AUDIT_FLUSH_FAILED,Audit buffer cannot flush → fail-closed; nothing persisted — boundary/negative
+TC-408,Migration 010 Boot Path auto-Apply,boot-test@example.com,READER,503,error.code=KB_CHUNK_SCHEMA_MISMATCH,Boot does NOT auto-apply migration 010; reconcile-only mode — boundary/negative, C2
+TC-409,Sentinel Actor Background Operations,sentinel-test@example.com,READER,200,actor:system,actor_source:sentinel,Background operation without explicit actor → sentinel attribution; row persists — boundary/negative, B-22
+TC-410,Dual-Engine Parity SQLite Vector,sqlite-vector-test@example.com,READER,201,,Same ingest on SQLite + PostgreSQL; equivalent logical results; 384 dimensions both — boundary/negative, AC1.9
+TC-411,Quarantine Promotion Re-run Pipeline,promote-test@example.com,READER,200,,Quarantine entry promoted → re-enters pipeline; quarantine closed; new promotion audit row — boundary/negative, BR-W1-09/10
+TC-412,H6 Non-Exposure — No Vector Search Route,h6-test@example.com,READER,200,,No route scores chunk vectors; H6 non-exposure verified; AC4.6 gate — boundary/negative, H6
+TC-413,Error Code NG-xxx Mapping Compliance,error-map-test@example.com,READER,200,,All 23 FSD refusal codes mapped to test cases; format compliance — boundary/negative, AC1.10
+TC-414,Cross-Project Isolation BM25,iso-bm25-test@example.com,READER,200,,BM25 with mismatched project → 1=0 predicate; 0 results for cross-project — boundary/negative, AC4.6, BR-W1-11
+TC-415,IsolationLayer BuildReadFilter Fail-Closed,isolation-test@example.com,READER,200,predicate=1=0,buildReadFilter without project_id → 1=0; read returns 0 rows — boundary/negative, BR-W1-11, C2
+TC-416,Tokenizer-Estimator Discrepancy,token-est-test@example.com,READER,200,,CONSERVATIVE_CHARS_PER_TOKEN=3.0 ≥ actual HF tokenizer; token_count ≤ 512 safe — boundary/negative, F-10 deviation
+TC-417,SQLite NO-OP transactionAsync,sqlite-transaction-test@example.com,READER,200/500,Depends,SQLite transactionAsync NO-OP; AC4.8 verified PostgreSQL only — boundary/negative, F-11 deviation
+TC-418,Fallback Code-Intel Index File,fallback-test@example.com,READER,200,,Fallback file acknowledged as temporary; not source of truth; to be removed when B-12 resolved — boundary/negative, B-13, B-33
+TC-419,Pre-Seeded Data CSV Coverage,csv-coverage-test@example.com,READER,200,,5 CSV files cover all STC test case IDs; every TC ID appears in at least one CSV — boundary/negative, 5 CSV files
+TC-420,RTM 100% Coverage Verification,rtm-verify-test@example.com,READER,200,,RTM matrix complete; every AC+BR+UC has ≥1 TC; AC1.8 excluded; 100% coverage — boundary/negative, RTM §10.1

@@ -37,6 +37,30 @@ function toolCallHandler(tracker: { current: 'user' | 'peer' }, handler: ReturnT
   return registered;
 }
 
+/**
+ * Simulates the SDK running the approval extension on the peer turn's tool
+ * call (the real session host does the same). The "user" denies by rejecting
+ * through the gate directly (webview loop); onDenied marks the observation.
+ */
+function denyTurnMock(
+  gate: ToolApprovalGate,
+  tracker: { current: 'peer' },
+  realHandler: ReturnType<typeof createPeerTurnApprovalHandler>,
+  onDenied: () => void,
+) {
+  return async (_text: string, opts?: { turnOrigin?: string }) => {
+    expect(opts?.turnOrigin).toBe('peer');
+    const call = toolCallHandler(tracker, realHandler);
+    const pending = call({ toolCallId: 'tc-deny', toolName: 'bash', input: { cmd: 'rmdir' } });
+    await vi.waitFor(() => expect(gate.hasPending('tc-deny')).toBe(true));
+    gate.resolveApproval('tc-deny', 'reject'); // human says NO
+    const outcome = await pending;
+    onDenied();
+    if (outcome?.terminate) throw new Error('Peer-turn tool call not approved: rejected'); // the SDK aborts the turn
+    return { text: 'should not happen' };
+  };
+}
+
 /** Polls bus.status until the task leaves queued/running (bounded, deterministic). */
 async function pollTerminal(h: ReturnType<typeof makeHarness>, taskId: string) {
   for (let i = 0; i < 100; i++) {
@@ -78,22 +102,7 @@ describe('SA4E-369 S-02 — peer approval loop reaches a human (acceptance 2)', 
     const gate = new ToolApprovalGate({ timeoutMs: 250 });
     let denied = false;
     const realHandler = createPeerTurnApprovalHandler(gate, () => undefined);
-    const tracker = { current: 'peer' as const };
-    // The promptTurn mock SIMULATES the SDK running the approval extension on
-    // a tool call of the peer turn (the real session host does the same). The
-    // "user" denies by rejecting through the gate directly (webview loop).
-    h.promptTurn.mockImplementationOnce(async (_text: string, opts?: { turnOrigin?: string }) => {
-      expect(opts?.turnOrigin).toBe('peer');
-      const call = toolCallHandler(tracker, realHandler);
-      const pending = call({ toolCallId: 'tc-deny', toolName: 'bash', input: { cmd: 'rmdir' } });
-      await vi.waitFor(() => expect(gate.hasPending('tc-deny')).toBe(true));
-      gate.resolveApproval('tc-deny', 'reject'); // human says NO
-      const outcome = await pending;
-      denied = true;
-      if (outcome?.terminate) throw new Error('Peer-turn tool call not approved: rejected'); // the SDK aborts the turn
-      return { text: 'should not happen' };
-    });
-
+    h.promptTurn.mockImplementationOnce(denyTurnMock(gate, { current: 'peer' }, realHandler, () => { denied = true; }));
     const send: { taskId: string } = await h.bus.send(TAB_A, TAB_B, 'run something', 'async', 'agent') as { taskId: string };
     const status = await pollTerminal(h, send.taskId);
     await flushTurn();

@@ -66,25 +66,18 @@ describe("getCurrentState isolation", () => {
     const { secrets } = installSecretStub();
     const svc = new ProviderConfigService(secrets);
     await svc.updatePegaConfig("https://a/pega", "op.a", "pw-a");
-    // SA4E-370: getCurrentState reads ONLY the new dotted keys via getSetting —
-    // in production the one-time migration runner materializes them from the
-    // legacy flat writes above. Simulate that post-migration state here.
+    // SA4E-370: simulate post-migration state — getCurrentState reads ONLY dotted keys.
     cfg.values["pega.endpoint"] = "https://a/pega";
     cfg.values["pega.username"] = "op.a";
     const stateA = await svc.getCurrentState();
     expect(stateA.pegaEndpoint).toBe("https://a/pega");
     expect(stateA.hasPegaPassword).toBe(true);
-
-    // Workspace B: its own (empty) settings file, same keychain.
-    setWorkspaceFolders(["/ws/b"]);
-    installConfigStub();
+    setWorkspaceFolders(["/ws/b"]); installConfigStub(); // B: own (empty) settings file, same keychain
     const stateB = await svc.getCurrentState();
     expect(stateB.pegaEndpoint).toBe("http://localhost:8080/prweb");
     expect(stateB.pegaUsername).toBe("");
     expect(stateB.hasPegaPassword).toBe(false);
-
-    // Back in A: values intact (dotted keys — what getCurrentState reads).
-    setWorkspaceFolders(["/ws/a"]);
+    setWorkspaceFolders(["/ws/a"]); // back in A: values intact (dotted keys)
     installConfigStub({ values: { "pega.endpoint": "https://a/pega", "pega.username": "op.a" } });
     expect((await svc.getCurrentState()).hasPegaPassword).toBe(true);
   });

@@ -6,13 +6,18 @@ applyTo: '**'
 
 # Agent Self-Learning & Tool Discovery
 
-## Search existing solutions BEFORE acting
+## Search existing solutions BEFORE acting (FIRST tool turn)
 
-1. `mem_search("<problem>")` — check KB
-2. `grep_search("<keyword>", "documents/**/*.md")` — check docs
-3. `code_search("<pattern>")` — check code
+On your **very first tool turn** — **BEFORE** calling `get_workspace_info`, `ls`, `read`, `grep`, `find`, or `sandbox_exec` — MUST do:
 
-Only if ALL 3 return nothing, propose new solution.
+1. `mem_search("<problem>", type="LESSON_LEARNED", detail=true)` — check proven KB lessons learned first
+2. `mem_search("<problem>", detail=true)` — check related `PROCEDURE`, `DECISION`, `ERROR_PATTERN`, docs
+3. `grep_search("<keyword>", "documents/**/*.md")` — check docs
+4. `code_search("<pattern>")` — check code
+
+Only if ALL return nothing, propose new solution.
+
+**Anti-ramble guard (especially on 32K context):** after **> 5 exploration/read calls** or a thinking-budget overflow warning, **STOP** calling `read`/`grep`/`find`/`read_code_block`/`search_symbols` — execute the action tool or report findings concisely.
 
 ## Tool Discovery — NO hardcoding
 

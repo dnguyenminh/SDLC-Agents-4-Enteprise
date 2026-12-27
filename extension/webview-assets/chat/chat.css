@@ -222,8 +222,177 @@ body {
   text-decoration: underline;
 }
 
+/* === Context Notice Banner/Pill (SA4E-454 1C) === */
+.context-notice {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  margin: 0 12px 4px;
+  font-size: 11px;
+  border-radius: 4px;
+  border: 1px solid;
+  background: var(--vscode-editorWidget-background, #1e1e2e);
+  color: var(--vscode-foreground);
+  gap: 8px;
+  animation: ctx-notice-slide 0.3s ease-out;
+}
+
+.context-notice.visible { display: flex; }
+
+.context-notice-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.context-notice-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.context-notice-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.context-notice-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  color: var(--vscode-descriptionForeground, #888);
+  opacity: 0.6;
+  border-radius: 3px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.context-notice-dismiss:hover {
+  opacity: 1;
+  background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.1));
+  border-radius: 3px;
+}
+
+/* Amber Warning Banner (nCtx ≤ 16384) — theme tokens, Light/Dark safe */
+.context-notice.amber-warning {
+  background: var(--vscode-inputValidation-warningBackground, rgba(204, 167, 0, 0.12));
+  border-color: var(--vscode-inputValidation-warningBorder, var(--vscode-editorWarning-foreground, #cca700));
+  color: var(--vscode-editorWarning-foreground, #cca700);
+}
+
+.context-notice.amber-warning .context-notice-icon {
+  background: var(--vscode-editorWarning-foreground, #cca700);
+  color: var(--vscode-editor-background, #1e1e1e);
+}
+
+.context-notice.amber-warning .context-notice-dismiss {
+  color: var(--vscode-editorWarning-foreground, #cca700);
+  opacity: 0.7;
+}
+
+.context-notice.amber-warning .context-notice-dismiss:hover {
+  background: var(--vscode-inputValidation-warningBackground, rgba(204, 167, 0, 0.15));
+}
+
+/* Info Pill (16385..32768 tier) — theme tokens, Light/Dark safe */
+.context-notice.info-pill {
+  background: var(--vscode-inputValidation-infoBackground, rgba(55, 148, 255, 0.1));
+  border-color: var(--vscode-inputValidation-infoBorder, var(--vscode-editorInfo-foreground, #3794ff));
+  color: var(--vscode-editorInfo-foreground, #3794ff);
+}
+
+.context-notice.info-pill .context-notice-icon {
+  background: var(--vscode-editorInfo-foreground, #3794ff);
+  color: var(--vscode-button-foreground, #ffffff);
+}
+
+.context-notice.info-pill .context-notice-dismiss {
+  color: var(--vscode-editorInfo-foreground, #3794ff);
+  opacity: 0.7;
+}
+
+.context-notice.info-pill .context-notice-dismiss:hover {
+  background: var(--vscode-inputValidation-infoBackground, rgba(55, 148, 255, 0.15));
+}
+
+/* Hidden state */
+.context-notice.hidden { display: none; }
+
+@keyframes ctx-notice-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive: sidebar ≤ 320px - truncate text */
+@media (max-width: 400px) {
+  .context-notice-text {
+    max-width: 180px;
+  }
+}
+
+/* Responsive: narrow sidebar ≤ 320px — compact the notice, keep it tappable */
+@media (max-width: 320px) {
+  .context-notice {
+    margin: 0 8px 4px;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+  .context-notice-text {
+    max-width: 150px;
+    font-size: 10px;
+  }
+  .context-notice-dismiss {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* SA4E-454 1D-3: Retry button on retryable error blocks — VS Code button tokens */
+.oc-error-retry {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 10px;
+  font-size: 11px;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  background: var(--vscode-button-background, #0e639c);
+  color: var(--vscode-button-foreground, #ffffff);
+}
+
+.oc-error-retry:hover {
+  background: var(--vscode-button-hoverBackground, #1177bb);
+}
+
+/* Context notification toast */
+
 /* === Tab Bar (KSA-240) === */
 #tab-bar {
+  position: relative;
   display: flex;
   align-items: center;
   height: 32px;
@@ -342,6 +511,261 @@ body {
 
 .tab-add-btn:hover { opacity: 1; background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.1)); }
 .tab-add-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+
+/* SA4E-454 dot 8.1 Muc 2: compact context label next to the arc gauge. */
+.context-usage-label {
+  font-size: 11px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  color: var(--vscode-descriptionForeground);
+  white-space: nowrap;
+}
+.context-usage-label.safe { color: var(--vscode-charts-green); }
+.context-usage-label.warning { color: var(--vscode-charts-yellow); }
+.context-usage-label.critical { color: var(--vscode-charts-red); }
+.context-usage-label.full { color: var(--vscode-charts-red); }
+
+/* SA4E-454 dot 8.1 Muc 3: Left Subagent Rail (master-detail). */
+#subagent-rail {
+  width: 220px;
+  min-width: 180px;
+  max-width: 260px;
+  resize: horizontal;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  border-right: 1px solid var(--vscode-panel-border, var(--vscode-editorWidget-border));
+}
+#subagent-rail.hidden { display: none; }
+#subagent-rail.collapsed { width: 32px; min-width: 32px; max-width: 32px; resize: none; overflow: hidden; }
+
+.subagent-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-editorWidget-border));
+  flex-shrink: 0;
+}
+.subagent-rail-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--vscode-descriptionForeground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.subagent-rail-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: none;
+  background: none;
+  color: var(--vscode-descriptionForeground);
+  border-radius: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.subagent-rail-toggle:hover { background: var(--vscode-list-hoverBackground); color: var(--vscode-foreground); }
+.subagent-rail.collapsed .subagent-rail-toggle { transform: none; }
+
+.subagent-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-editorWidget-border));
+  flex-shrink: 0;
+}
+.subagent-pill {
+  font-size: 10px;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 8px;
+  background: var(--vscode-badge-background);
+  color: var(--vscode-badge-foreground);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.subagent-pill.active {
+  background: var(--vscode-focusBorder, #6366f1);
+  color: var(--vscode-activityBar-foreground);
+}
+.subagent-pill:hover { opacity: 0.85; }
+
+.subagent-round { display: flex; flex-direction: column; }
+.subagent-round-head {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  color: var(--vscode-descriptionForeground);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 5px 8px 3px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.subagent-round-head:hover { color: var(--vscode-foreground); }
+
+/* SA4E-454 UI Polish — the run (chat-turn) tier of the subagent rail. */
+.subagent-run { display: flex; flex-direction: column; border-top: 1px solid var(--vscode-panel-border); }
+.subagent-run:first-child { border-top: none; }
+.subagent-run-head {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  color: var(--vscode-foreground);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 8px 4px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.subagent-run-head:hover { background: var(--vscode-list-hoverBackground); }
+.subagent-run-body { display: flex; flex-direction: column; }
+.subagent-run-body .subagent-round { padding-left: 4px; }
+.subagent-item .subagent-scope {
+  font-size: 10px;
+  color: var(--vscode-descriptionForeground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 12px;
+}
+
+.subagent-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  border: none;
+  background: none;
+  color: var(--vscode-foreground);
+  font-size: 12px;
+  padding: 5px 8px 5px 12px;
+  cursor: pointer;
+  position: relative;
+  text-align: left;
+  border-left: 1px solid transparent;
+}
+.subagent-item:hover { background: var(--vscode-list-hoverBackground); }
+.subagent-item.active {
+  background: var(--vscode-list-activeSelectionBackground);
+  color: var(--vscode-list-activeSelectionForeground);
+  border-left-color: var(--vscode-focusBorder, #6366f1);
+}
+.subagent-item .subagent-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.subagent-item .subagent-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--vscode-descriptionForeground);
+  flex-shrink: 0;
+}
+.subagent-item.status-pending .subagent-dot { background: var(--vscode-descriptionForeground); }
+.subagent-item.status-running .subagent-dot { background: var(--vscode-charts-blue); }
+.subagent-item.status-done .subagent-dot { background: var(--vscode-charts-green); }
+.subagent-item.status-failed .subagent-dot { background: var(--vscode-charts-red); }
+.subagent-item.status-cancelled .subagent-dot { background: var(--vscode-charts-yellow); }
+.subagent-item .subagent-meta {
+  font-size: 10px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  color: var(--vscode-descriptionForeground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.subagent-item .subagent-unread {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--vscode-focusBorder, #6366f1);
+}
+/* SA4E-454 dot 8.7.8: inline Cancel button on a RUNNING subagent item —
+   sits at the right edge of the name row; hover turns it red (destructive). */
+.subagent-item .subagent-cancel {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--vscode-descriptionForeground);
+}
+.subagent-item .subagent-cancel:hover {
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+  color: var(--vscode-errorForeground);
+}
+.subagent-item.coordinator { border-left-color: var(--vscode-charts-yellow); padding-left: 8px; }
+.subagent-collapsed-badge {
+  font-size: 10px;
+  color: var(--vscode-badge-foreground);
+  background: var(--vscode-badge-background);
+  border-radius: 8px;
+  padding: 2px 5px;
+  margin: 6px auto;
+}
+
+/* SA4E-454 dot 8.1 Muc 3: back bar above the detail pane. */
+#subagent-back-bar {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-editorWidget-border));
+  background: var(--vscode-editorWidget-background, var(--vscode-sideBar-background));
+  flex-shrink: 0;
+}
+#subagent-back-bar.hidden { display: none; }
+.subagent-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: none;
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.subagent-back-btn:hover { background: var(--vscode-list-hoverBackground); color: var(--vscode-foreground); }
+
+@media (max-width: 31.25rem) {
+  #subagent-rail, #subagent-rail.collapsed { width: 32px; min-width: 32px; max-width: 32px; resize: none; }
+}
 
 /* Context notification toast */
 .context-toast {
@@ -998,6 +1422,11 @@ body {
 .approval-card button.approve { background: #10b981; color: #fff; }
 .approval-card button.revise { background: #f59e0b; color: #fff; }
 .approval-card button.reject { background: #ef4444; color: #fff; }
+/* sandbox_exec in-chat approval card (5 choices — the bar wraps on a narrow panel) */
+.tool-approval-card .actions { flex-wrap: wrap; margin-top: 8px; }
+.tool-approval-row { font-size: 12px; margin: 4px 0; overflow-wrap: anywhere; }
+.tool-approval-row code { font-family: var(--vscode-editor-font-family); font-size: 12px; }
+.tool-approval-done { font-size: 12px; margin-top: 8px; opacity: 0.85; }
 
 /* === Code Blocks (Syntax Highlighting) === */
 .message pre {
@@ -2129,9 +2558,22 @@ body {
   color: var(--vscode-foreground);
   padding-bottom: 8px;
   border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.2));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* SA4E-454 dot 8.7.23: WRAP instead of ellipsis — the right sidebar has room,
+     so the tab label + id stay fully readable on wrapped lines. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* SA4E-454 dot 8.7.23: label on line 1, tab id on line 2 (each wraps). */
+#oc-sb-session .sb-tab-name { display: block; }
+#oc-sb-session .sb-tab-id {
+  display: block;
+  margin-top: 2px;
+  width: -moz-fit-content;
+  width: fit-content;
 }
 
 .oc-sb-section {
@@ -2171,8 +2613,65 @@ body {
   transition: background 0.15s;
 }
 
-#oc-sb-context:hover {
+#oc-sb-context:hover,
+#oc-sb-harness:hover {
   background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.1));
+}
+
+#oc-sb-harness {
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 4px;
+  margin: -4px;
+  transition: background 0.15s;
+}
+
+.oc-harness-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oc-harness-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #121212;
+  border: 1px solid #333333;
+  border-radius: 4px;
+  color: #ffffff;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12px;
+  padding: 6px 10px;
+  outline: none;
+}
+
+.oc-harness-hint {
+  font-size: 11px;
+  color: #a1a1aa;
+  line-height: 1.4;
+}
+
+.oc-harness-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.oc-harness-btn {
+  border: 1px solid #3f3f46;
+  background: #27272a;
+  color: #f4f4f5;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.oc-harness-btn.primary {
+  background: var(--vscode-button-background, #2563eb);
+  border-color: transparent;
+  color: var(--vscode-button-foreground, #ffffff);
 }
 
 .oc-mcp-item {

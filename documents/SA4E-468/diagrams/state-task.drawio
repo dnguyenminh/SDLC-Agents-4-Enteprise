@@ -1,0 +1,135 @@
+<mxGraphModel dx="900" dy="500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <!-- Task Lifecycle State Diagram -->
+    <mxCell id="2" value="Task Lifecycle (pending_tasks)" style="swimlane;html=1;fillColor=#F5F5F5;strokeColor=#757575;strokeWidth=2;" vertex="1" parent="1">
+      <mxGeometry x="50" y="50" width="800" height="400" as="geometry"/>
+    </mxCell>
+    
+    <!-- States -->
+    <mxCell id="3" value="PENDING" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;strokeWidth=2;" vertex="1" parent="2">
+      <mxGeometry x="50" y="50" width="120" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="4" value="RUNNING" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F57C00;strokeWidth=2;" vertex="1" parent="2">
+      <mxGeometry x="220" y="50" width="120" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="5" value="COMPLETED" style="ellipse;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;strokeWidth=2;" vertex="1" parent="2">
+      <mxGeometry x="390" y="50" width="120" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="6" value="FAILED" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#C62828;strokeWidth=2;" vertex="1" parent="2">
+      <mxGeometry x="560" y="50" width="120" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="7" value="DEAD-LETTERED\n(FAILED + marker)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#C62828;strokeWidth=3;dashed=1;" vertex="1" parent="2">
+      <mxGeometry x="560" y="150" width="140" height="80" as="geometry"/>
+    </mxCell>
+    
+    <!-- Transitions -->
+    <mxCell id="8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" edge="1" parent="2" source="3" target="4">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="170" y="80"/>
+        <mxPoint as="targetPoint" x="220" y="80"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="9" value="claimNext()\n(atomic UPDATE)" style="text;html=1;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="8">
+      <mxGeometry x="0" y="-15" width="120" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <mxCell id="10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#388E3C;strokeWidth=2;endArrow=block;" edge="1" parent="2" source="4" target="5">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="340" y="80"/>
+        <mxPoint as="targetPoint" x="390" y="80"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="11" value="success\nwrite result\nstatus=COMPLETED" style="text;html=1;strokeColor=#388E3C;fontSize=11;" vertex="1" parent="10">
+      <mxGeometry x="0" y="-15" width="140" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <mxCell id="12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;" edge="1" parent="2" source="4" target="6">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="340" y="110"/>
+        <mxPoint as="targetPoint" x="560" y="80"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="13" value="failure\nclassify error\nstatus=FAILED" style="text;html=1;strokeColor=#C62828;fontSize=11;" vertex="1" parent="12">
+      <mxGeometry x="0" y="-15" width="140" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <mxCell id="14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#F57C00;strokeWidth=2;endArrow=block;" edge="1" parent="2" source="6" target="4">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="560" y="110"/>
+        <mxPoint as="targetPoint" x="340" y="110"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="15" value="retryable verdict\nbackoff computed\nnext_attempt_at set\nretry_count++" style="text;html=1;strokeColor=#F57C00;fontSize=11;" vertex="1" parent="14">
+      <mxGeometry x="0" y="-15" width="180" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <mxCell id="16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;" edge="1" parent="2" source="6" target="7">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="620" y="110"/>
+        <mxPoint as="targetPoint" x="620" y="150"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="17" value="terminal verdict OR\nretry_count >= max_retries\nmarkDeadLettered()\ndead_lettered_at = now()\nnext_attempt_at = NULL" style="text;html=1;strokeColor=#C62828;fontSize=11;" vertex="1" parent="16">
+      <mxGeometry x="0" y="-15" width="200" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <mxCell id="18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="2" source="3" target="7">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="110" y="110"/>
+        <mxPoint as="targetPoint" x="620" y="190"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="19" value="Drain APPLY:\nterminal FAILED → dead-letter" style="text;html=1;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="18">
+      <mxGeometry x="0" y="-15" width="180" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <mxCell id="20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="2" source="3" target="4">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="110" y="110"/>
+        <mxPoint as="targetPoint" x="220" y="110"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="21" value="Drain APPLY:\nretryable FAILED → re-queue\n(next_attempt_at = NULL)" style="text;html=1;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="20">
+      <mxGeometry x="0" y="-15" width="180" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <!-- Legend / Notes -->
+    <mxCell id="22" value="Key Invariants (SA4E-468)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;strokeWidth=2;" vertex="1" parent="2">
+      <mxGeometry x="50" y="250" width="700" height="130" as="geometry"/>
+    </mxCell>
+    <mxCell id="23" value="• BR-468-01: No DELETE — FAILED rows become DEAD-LETTERED, never removed" style="text;html=1;strokeColor=#E65100;fontSize=11;" vertex="1" parent="22">
+      <mxGeometry x="10" y="30" width="680" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="24" value="• BR-468-02: Classify before act — decideDeadLetter() runs before any bulk operation" style="text;html=1;strokeColor=#E65100;fontSize=11;" vertex="1" parent="22">
+      <mxGeometry x="10" y="55" width="680" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="25" value="• BR-468-05: Backoff gate — claim query filters on next_attempt_at (worker never sleeps)" style="text;html=1;strokeColor=#E65100;fontSize=11;" vertex="1" parent="22">
+      <mxGeometry x="10" y="80" width="680" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="26" value="• BR-468-06: Bounded retries — max_retries (default 5) + max delay 15 min (double-clamped)" style="text;html=1;strokeColor=#E65100;fontSize=11;" vertex="1" parent="22">
+      <mxGeometry x="10" y="105" width="680" height="20" as="geometry"/>
+    </mxCell>
+    
+    <!-- Color Legend -->
+    <mxCell id="27" value="State Colors" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#757575;" vertex="1" parent="1">
+      <mxGeometry x="50" y="470" width="300" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="28" value="■ PENDING = claimable by worker" style="text;html=1;strokeColor=#1565C0;fillColor=#E3F2FD;fontSize=11;" vertex="1" parent="27">
+      <mxGeometry x="10" y="30" width="280" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="29" value="■ RUNNING = currently processing" style="text;html=1;strokeColor=#F57C00;fillColor=#FFF9C4;fontSize=11;" vertex="1" parent="27">
+      <mxGeometry x="10" y="55" width="280" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="30" value="■ COMPLETED = terminal success" style="text;html=1;strokeColor=#388E3C;fillColor=#C8E6C9;fontSize=11;" vertex="1" parent="27">
+      <mxGeometry x="10" y="80" width="280" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="31" value="■ FAILED = retryable or terminal" style="text;html=1;strokeColor=#C62828;fillColor=#FFCDD2;fontSize=11;" vertex="1" parent="27">
+      <mxGeometry x="10" y="105" width="280" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="32" value="■ DEAD-LETTERED = terminal, retained, excluded from retry" style="text;html=1;strokeColor=#C62828;fillColor=#FFCDD2;fontSize=11;fontStyle=3;" vertex="1" parent="27">
+      <mxGeometry x="10" y="130" width="280" height="20" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

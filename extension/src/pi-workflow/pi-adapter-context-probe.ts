@@ -17,6 +17,20 @@ const MAX_PROBE_ATTEMPTS = 3;
  * SA4E-370: a failed probe no longer locks the state permanently — it is
  * retried on the next call until a window is detected or attempts run out.
  */
+/** The async probe attempt (split out — the retry policy is the same concern). */
+async function probeProviderWindow(provider: LlmProvider, state: ContextProbeState): Promise<void> {
+  state.attempts = (state.attempts ?? 0) + 1;
+  try {
+    const detected = await provider.detectContextWindow?.();
+    const windowSize = typeof detected === 'number' && detected > 0 ? detected : provider.getContextWindow?.();
+    if (windowSize > 0) state.detectedWindow = windowSize;
+  } catch (err) {
+    debugError('[ContextProbe] detectContextWindowEarly failed', err as Error);
+  }
+  // SA4E-370: retry on the next call until detected or attempts exhausted.
+  state.probeDone = state.detectedWindow !== undefined || state.attempts >= MAX_PROBE_ATTEMPTS;
+}
+
 export async function detectContextWindowEarlyHelper(
   provider: LlmProvider | undefined,
   state: ContextProbeState
@@ -36,16 +50,7 @@ export async function detectContextWindowEarlyHelper(
     }
     return;
   }
-  state.attempts = (state.attempts ?? 0) + 1;
-  try {
-    const detected = await provider.detectContextWindow();
-    const windowSize = typeof detected === 'number' && detected > 0 ? detected : provider.getContextWindow();
-    if (windowSize > 0) state.detectedWindow = windowSize;
-  } catch (err) {
-    debugError('[ContextProbe] detectContextWindowEarly failed', err as Error);
-  }
-  // SA4E-370: retry on the next call until detected or attempts exhausted.
-  state.probeDone = state.detectedWindow !== undefined || state.attempts >= MAX_PROBE_ATTEMPTS;
+  await probeProviderWindow(provider, state);
 }
 
 export function getDetectedContextWindowHelper(
@@ -60,6 +65,28 @@ export function getDetectedContextWindowHelper(
     if (w > 0) { state.detectedWindow = w; }
   }
   return state.detectedWindow;
+}
+
+/**
+ * SA4E-454 dot 8.4.1 Muc 3 — the probe-state slot of an adapter instance.
+ * `AdapterCore` keeps `contextProbeState` PROTECTED and the file is frozen at
+ * its 501-line size debt, so the model-switch path reaches the slot through
+ * this narrow accessor instead of widening the core file.
+ */
+export function probeStateOf(adapter: unknown): ContextProbeState | undefined {
+  const state = (adapter as { contextProbeState?: ContextProbeState } | undefined)?.contextProbeState;
+  return state && typeof state === 'object' ? state : undefined;
+}
+
+/**
+ * SA4E-454 dot 8.4.1 Muc 3 — force the NEXT `detectContextWindowEarly()` to
+ * re-probe: the user switched models and the cached window belongs to the OLD
+ * model (dogfood: Bonsai-8B's 17664 was reused for qwen-text's 32768).
+ */
+export function resetContextProbeState(state: ContextProbeState): void {
+  state.probeDone = false;
+  state.detectedWindow = undefined;
+  state.attempts = 0;
 }
 
 /**

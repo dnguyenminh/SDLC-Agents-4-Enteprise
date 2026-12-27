@@ -30,6 +30,10 @@ export interface BlockingSpawnOptions {
   deadlineAt?: number;
   /** SA4E-445: the spawn tool-call id (the activity anchor). */
   toolCallId?: string;
+  /** SA4E-454 m3 Bug #3: the delegation round number (progress labels). */
+  round?: number;
+  /** SA4E-454 m3 Bug #3: live progress label per finished worker. */
+  onProgress?: (label: string) => void;
 }
 
 /** Everything ONE parallel worker needs from its parent. */
@@ -53,6 +57,10 @@ export interface ParallelWorkerContext {
   deadlineAt?: number;
   /** SA4E-445: the spawn tool-call id (the activity anchor). */
   toolCallId?: string;
+  /** SA4E-454 m3 Bug #3: the delegation round number (progress labels). */
+  round?: number;
+  /** SA4E-454 m3 Bug #3: live progress label per finished worker. */
+  onProgress?: (label: string) => void;
 }
 
 /** The live state of ONE parallel worker (tab + run + workspace root). */
@@ -101,11 +109,13 @@ export async function createWorkerTab(
   model: string,
 ): Promise<PeerSpawnedTab> {
   if (!ctx.tabManager) {
-    return { tabId: uuidv4(), role: w.role, title: w.title, headless: w.headless, model, parentTabId: ctx.callerTabId };
+    return { tabId: uuidv4(), role: w.role, title: w.title, headless: w.headless, model, parentTabId: ctx.callerTabId, round: ctx.round, isVerifier: worker.isVerifier };
   }
   return await ctx.tabManager.createTab({
     role: w.role, title: w.title, task: w.task, headless: w.headless,
     model, requiredCapability: worker.requiredCapability, parentTabId: ctx.callerTabId,
+    // SA4E-454 dot 8.1 Muc 3: round/verifier drive the Left Subagent Rail groups.
+    round: ctx.round, isVerifier: worker.isVerifier,
   });
 }
 

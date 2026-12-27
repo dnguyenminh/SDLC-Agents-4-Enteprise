@@ -106,6 +106,19 @@ describe('nudgeText', () => {
     expect(text).toContain('Do NOT stop');
     expect(text.toLowerCase()).not.toContain('give up');
   });
+
+  it('includes repeated tool call signature when the same call is repeated (SA4E-445 fix #2)', () => {
+    const s = new SpiralState();
+    // Simulate 3 repeated denied sandbox_exec calls with python -c
+    const deniedArgs = { executable: 'python', args: ['-c', 'import os; print(os.getcwd())'] };
+    const canonical = 'python|{"executable":"python","args":["-c","import os; print(os.getcwd())"]}';
+    for (let i = 0; i < 3; i++) {
+      s.update({ toolName: 'sandbox_exec', input: deniedArgs, resultText: 'DANGEROUS_ARG_FORBIDDEN: python -c', failed: true, canonicalArgs: canonical });
+    }
+    const text = nudgeText(s);
+    expect(text).toContain('python|');
+    expect(text).toContain('repeated 3 time(s)');
+  });
 });
 
 describe('scaledThresholds', () => {

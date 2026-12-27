@@ -1,5 +1,5 @@
 /**
- * SA4E-445 v2.2 — the strategy-decision shape shared by the decider, the
+ * SA4E-454 v2.2 — the strategy-decision shape shared by the decider, the
  * prompt builder and the reply parser.
  */
 export interface StrategyDecision {
@@ -22,4 +22,16 @@ export interface StrategyDecision {
    * unknown roles are dropped and fall back to dev-agent. Ignored when direct.
    */
   roles: string[];
+  /** SA4E-454: confidence in the decision — high = no debate, low = needs debate. */
+  confidence?: 'high' | 'low';
+  /** SA4E-454: optional distilled lesson for KB. */
+  lesson?: {
+    situation: string;
+    wrongApproach: string;
+    betterApproach: string;
+    evidence: string;
+    confidence: 'high' | 'medium' | 'low';
+  };
+  /** SA4E-454 Part 1: access mode — 'read-only' for analysis/review, 'write' for edits. Default 'write' for backward compatibility. */
+  accessMode?: 'read-only' | 'write';
 }

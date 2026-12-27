@@ -126,21 +126,14 @@ describe('UT — MessageBridge', () => {
   it('UT-37: concurrent requests work independently', async () => {
     const api = createMockVscodeApi();
     const bridge = new MessageBridge(api as any, 5000);
-
     const promises = [];
-    for (let i = 0; i < 5; i++) {
-      promises.push(bridge.request<{ data: string[] }>({ type: 'getSpecList' } as any));
-    }
-
+    for (let i = 0; i < 5; i++) promises.push(bridge.request<{ data: string[] }>({ type: 'getSpecList' } as any));
     // Resolve each with its own data
     for (let i = 0; i < 5; i++) {
       const requestId = api.postMessage.mock.calls[i][0].requestId;
-      const event = new dom.window.MessageEvent('message', {
-        data: { type: 'specList', data: [`spec-${i}`], requestId }
-      });
+      const event = new dom.window.MessageEvent('message', { data: { type: 'specList', data: [`spec-${i}`], requestId } });
       dom.window.dispatchEvent(event);
     }
-
     const results = await Promise.all(promises);
     for (let i = 0; i < 5; i++) {
       expect(results[i].data).toEqual([`spec-${i}`]);

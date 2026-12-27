@@ -15,7 +15,7 @@
  * downgraded here — the worker is only told to STOP and to report.
  */
 import { filesFromLedger } from './agent-run-files.js';
-import { workerBudgetLimits } from './worker-budget.js';
+import { verifierBudgetLimits, workerBudgetLimits } from './worker-budget.js';
 import { budgetDurationLabel } from './worker-budget-format.js';
 import type {
   WorkerBudgetStop,
@@ -44,16 +44,42 @@ export function filesCovered(result: WorkerTurnResult, sessionCtx?: WorkerLoopSe
   return new Set([...fromCalls, ...fromLedger]).size;
 }
 
-/** The budget that stopped the loop (undefined while the worker is within budget). */
+/**
+ * SA4E-454 m3 Bug #4 — the effective TIME limit: a verifier's cap (240_000 ms)
+ * wins over the worker cap (20 min) when it is the tighter one. A disabled
+ * worker cap (0) does NOT disable the verifier cap.
+ */
+function timeLimitOf(limits: { timeMs: number }, isVerifier: boolean): number {
+  if (!isVerifier) return limits.timeMs;
+  const verifierMs = verifierBudgetLimits().timeMs;
+  return limits.timeMs > 0 ? Math.min(limits.timeMs, verifierMs) : verifierMs;
+}
+
+/**
+ * The budget that stopped the loop (undefined while the worker is within budget).
+ *
+ * SA4E-454 m3 Bug #4: a VERIFIER additionally stops at 20 tool calls — its
+ * loop then ends and the synthesis turn churns the verdict (findings not yet
+ * re-verified stay UNVERIFIED). The Doer budgets are UNCHANGED (100%).
+ */
 export function budgetStop(
   startedAt: number,
   result: WorkerTurnResult,
   sessionCtx?: WorkerLoopSessionContext,
 ): WorkerBudgetStop | undefined {
   const limits = workerBudgetLimits(sessionCtx?.nCtx);
+  const isVerifier = sessionCtx?.isVerifier === true;
   const elapsed = Date.now() - startedAt;
-  if (limits.timeMs > 0 && elapsed >= limits.timeMs) {
-    return { kind: 'time', limit: limits.timeMs, used: elapsed };
+  const timeMs = timeLimitOf(limits, isVerifier);
+  if (timeMs > 0 && elapsed >= timeMs) {
+    return { kind: 'time', limit: timeMs, used: elapsed };
+  }
+  if (isVerifier) {
+    const maxTools = verifierBudgetLimits().maxTools;
+    const tools = result.toolCalls?.length ?? 0;
+    if (maxTools > 0 && tools >= maxTools) {
+      return { kind: 'tools', limit: maxTools, used: tools };
+    }
   }
   const files = filesCovered(result, sessionCtx);
   if (limits.maxFiles > 0 && files >= limits.maxFiles) {
@@ -64,6 +90,9 @@ export function budgetStop(
 
 /** The visible note: the host stopped the worker on a budget. */
 export function budgetStopNote(stop: WorkerBudgetStop): string {
+  if (stop.kind === 'tools') {
+    return `WORKER BUDGET STOP: the verifier hit its ${stop.limit}-tool-call budget — findings not yet re-verified stay UNVERIFIED in the verdict.`;
+  }
   if (stop.kind === 'time') {
     return `WORKER BUDGET STOP: the worker hit its ${budgetDurationLabel(stop.limit)} work budget — the report covers what it verified.`;
   }

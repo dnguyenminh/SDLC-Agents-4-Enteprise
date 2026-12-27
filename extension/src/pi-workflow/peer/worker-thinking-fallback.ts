@@ -5,9 +5,8 @@
  * intent chatter ("Let me read…"); the loop keeps the last real analysis and uses
  * it when the report is intent-only (UAT 2026-11-28: 12,389 chars).
  *
- * Y3: `onThinking` receives STREAMING TOKEN DELTAS (1–15 chars each), so the old
- * per-delta `text.trim().length >= 200` check NEVER fired — the accumulator
- * CONCATENATES the deltas and checks the running buffer.
+ * Y3: `onThinking` receives STREAMING TOKEN DELTAS (1–15 chars) — the old
+ * per-delta check NEVER fired; the accumulator CONCATENATES and checks the buffer.
  *
  * SA4E-445 PHẦN 16 (`II2` L1) — THE SALVAGE KEEPS THE TAIL. A worker's
  * conclusion lives at the END of its thinking (UAT 2026-12-01: the block ended
@@ -17,27 +16,26 @@
 import { isIntentOnly } from './worker-intent-filter.js';
 import { isRawThinkingText } from './worker-verified-report.js';
 import { withWorkerThinkingCap } from './worker-thinking-cap.js';
+import { proportionalThinkingCapChars, usableFromNCtx } from '../../pi-agent/proportional-budget.js';
+import type { WorkerThinkingSink } from './worker-thinking-step-reset.js';
 
 /** Minimum length of a thinking block worth remembering. */
 export const MIN_THINKING_CHARS = 200;
 
 /**
- * JJ12 AC#3 — the thinking budget of ONE small-tier exploration turn (chars).
- * Live evidence (`23958c15` L10): 17,228 chars / 3m58s, then `stop = length`,
- * `textLen = 0`. 8,000 chars (≈2,000 tokens) still reasons over 3–5 files.
- */
-export const WORKER_EXPLORE_MAX_THINKING_CHARS = 8000;
-
-/**
  * JJ12 AC#3 — the thinking sink of ONE exploration turn: the turn STOPS at the
- * cap (the host abort the synthesis turn already uses); the captured thinking is
- * kept by the accumulator underneath. Undefined = uncapped (large tier / no sink).
+ * cap; the accumulator keeps the captured thinking. SA4E-454 dot 8.4: the cap
+ * is PROPORTIONAL (no `16384` cliff), reserving 40–45% of the output budget.
  */
 export function exploreThinkingSink(
-  abort: () => void, onThinking?: (t: string) => void, nCtx?: number,
+  abort: () => void, onThinking?: (t: string) => void, nCtx?: number, maxOutputTokens?: number, isVerifier?: boolean,
 ): ((t: string) => void) | undefined {
-  if (!onThinking || typeof nCtx !== 'number' || nCtx <= 0 || nCtx > 16384) return undefined;
-  return withWorkerThinkingCap({ cap: WORKER_EXPLORE_MAX_THINKING_CHARS, abort, onThinking }).onThinking;
+  if (!onThinking || typeof nCtx !== 'number' || nCtx <= 0) return undefined;
+  const cap = proportionalThinkingCapChars(usableFromNCtx(nCtx), maxOutputTokens, isVerifier === true);
+  const state = withWorkerThinkingCap({ cap, abort, onThinking });
+  const sink = state.onThinking as WorkerThinkingSink;
+  sink.resetStep = () => state.resetStep();
+  return sink;
 }
 
 /** Hard cap on the remembered buffer (a session must not grow it without bound). */

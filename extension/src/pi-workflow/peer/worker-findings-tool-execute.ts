@@ -14,18 +14,16 @@ import type { PeerToolDefinition } from './tools.js';
 import type { BriefLlm } from './subagent-prompt.js';
 import { recallWorkerFindings } from './worker-findings-recall.js';
 import { WORKER_FINDINGS_RECALL_TOOL } from '../session-host/worker-findings-types.js';
-import { RecallArgsSchema, RecallParams } from './worker-findings-tool-params.js';
+import { RecallArgsSchema, RecallParams, recallCharsTierFor } from './worker-findings-tool-params.js';
+import { getSessionHostGatewayContext } from './session-gateway.js';
 import { consumeRecallCall, type RecallBudgetState } from './recall-budget.js';
+import { textResult } from './tool-results.js'; // the shared result shape (error envelope ⇒ isError)
 
 /** Hint shown to the coordinator once its recall budget is spent. */
 const RECALL_BUDGET_HINT =
   'STOP CALLING ANY TOOLS (do NOT call peer_send, execute_dynamic_tool, or worker_findings_recall). ' +
   'Write the final synthesized report NOW using the findings already recalled above.';
 
-/** MCP-style text result (same shape as the other peer tools). */
-function textResult(result: unknown): unknown {
-  return { content: [{ type: 'text' as const, text: JSON.stringify(result) }], details: result };
-}
 
 /** Error envelope returned when the session already spent its whole budget. */
 function budgetExhausted(budget: RecallBudgetState): unknown {
@@ -46,9 +44,15 @@ async function executeRecall(callerTabId: string, bus: PeerBus, params: unknown,
   }
   const budget = consumeRecallCall(callerTabId);
   if (!budget.allowed) return textResult(budgetExhausted(budget));
-  const workspaceRoot = bus.deps.registry.getEntry(callerTabId)?.workspaceRoot ?? '';
+  const entry = bus.deps.registry.getEntry(callerTabId);
+  const workspaceRoot = entry?.workspaceRoot ?? '';
+  // SA4E-454 dot 8.4: clamp maxChars to the CALLER's PROPORTIONAL budget
+  // (registry first, captured gateway context fallback) — 30% of usable at
+  // 3.5 chars/token, [6K, 36K]. Missing maxChars → half of the ceiling.
+  const tier = recallCharsTierFor(entry?.nCtxDetected ?? getSessionHostGatewayContext()?.nCtxDetected);
+  const maxChars = Math.min(parsed.data.maxChars ?? tier.defaultChars, tier.maxChars);
   try {
-    return textResult(await recallWorkerFindings({ sessionId: callerTabId, workspaceRoot, ...parsed.data }, llm));
+    return textResult(await recallWorkerFindings({ sessionId: callerTabId, workspaceRoot, ...parsed.data, maxChars }, llm));
   } catch (err) {
     return textResult({ error: { code: 'KB_UNAVAILABLE', message: `Recall failed: ${(err as Error).message}` } });
   }

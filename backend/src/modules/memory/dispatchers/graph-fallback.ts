@@ -7,6 +7,9 @@
 
 import type { GraphService } from '../../kb-graph/service/index.js';
 import type { GraphNode } from '../../kb-graph/service/constants.js';
+import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
+import { getNodesByEntryIds } from '../../kb-graph/service/graph-scope-queries.js';
+import { getDbAdapter } from '../../../admin/db/core.js';
 import pino from 'pino';
 
 const logger = pino({ name: 'graph-fallback' });
@@ -73,11 +76,17 @@ export function graphNodeToResult(node: GraphNode): GraphFallbackResult {
 
 /**
  * Execute graph fallback: search nodes by label, expand 1-hop neighbors.
+ * SA4E-461 FIX-461-03 (SEC-461-03): projectId is REQUIRED and threaded into the
+ * graph search + neighbour expansion (id-batched, project-scoped) — no global scan.
+ * @param db - optional adapter seam for tests; defaults to the unified adapter
+ *   (getDbAdapter() singleton — the same DB GraphService reads, per SA4E-49).
  * @returns Formatted results or empty array if graph service unavailable.
  */
 export async function executeGraphFallback(
   query: string,
-  limit = 10,
+  limit: number,
+  projectId: string,
+  db?: DatabaseAdapter,
 ): Promise<GraphFallbackResult[]> {
   const graphService = getGraphService();
   if (!graphService) {
@@ -87,14 +96,14 @@ export async function executeGraphFallback(
 
   try {
     const type = inferNodeType(query);
-    const nodes = await graphService.searchNodes(query, type, undefined, limit);
+    const nodes = await graphService.searchNodes(query, type, undefined, limit, projectId);
     if (nodes.length === 0) return [];
 
     // Expand 1-hop neighbors for richer context
     const nodeIds = nodes.map(n => n.id);
     const edges = await graphService.getEdgesForNodeIds(nodeIds, 50);
     const neighborIds = extractNeighborIds(edges, nodeIds);
-    const neighbors = await fetchNeighborNodes(graphService, neighborIds);
+    const neighbors = await fetchNeighborNodes(db ?? getDbAdapter(), neighborIds, projectId);
 
     // Combine: direct matches + neighbors (deduped)
     const seen = new Set(nodeIds);
@@ -132,19 +141,19 @@ function extractNeighborIds(
   return Array.from(neighborSet).slice(0, 20);
 }
 
-/** Fetch neighbor nodes by their entry_ids. */
+/**
+ * Fetch neighbor nodes by their entry_ids — project-scoped + id-batched
+ * (SA4E-461 FIX-461-03). Replaces the old global `searchNodes` scan that leaked
+ * cross-tenant nodes and returned arbitrary rows. Foreign-project neighbours do
+ * not resolve => excluded (fail-closed), consistent with edge filtering.
+ */
 async function fetchNeighborNodes(
-  graphService: GraphService,
+  db: DatabaseAdapter,
   neighborIds: string[],
+  projectId: string,
 ): Promise<GraphNode[]> {
   if (neighborIds.length === 0) return [];
-  // Use searchNodes with each ID — batch via label search
-  // More efficient: query all at once by entry_id pattern
-  return graphService.searchNodes(
-    undefined, undefined, undefined, neighborIds.length,
-  ).then(allNodes =>
-    allNodes.filter(n => neighborIds.includes(n.id)),
-  );
+  return getNodesByEntryIds(db, neighborIds, projectId, neighborIds.length);
 }
 
 /** Retrieve GraphService from globalThis (set by KBGraphModule on init). */

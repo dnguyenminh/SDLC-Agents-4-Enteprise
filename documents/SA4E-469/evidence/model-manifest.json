@@ -1,0 +1,54 @@
+{
+  "models": {
+    "Xenova/bge-reranker-base": {
+      "fetchedAt": "2026-12-24T09:51:19.225Z",
+      "files": [
+        {
+          "file": "Xenova/bge-reranker-base/config.json",
+          "bytes": 782,
+          "sha256": "b6575b9d5be20d6747417c8e20c5a0db1636356e0b6d422d7244c628423c4d4c"
+        },
+        {
+          "file": "Xenova/bge-reranker-base/onnx/model_quantized.onnx",
+          "bytes": 279301077,
+          "sha256": "dd98f3e67837d23210a6b7550c08cced4f61845b940ac45be3565840a10f3244"
+        },
+        {
+          "file": "Xenova/bge-reranker-base/tokenizer.json",
+          "bytes": 17098079,
+          "sha256": "48564c5c7d3fa64d85d95e65414a542385f88b0f128fd8d4163fd7a57f2be05c"
+        },
+        {
+          "file": "Xenova/bge-reranker-base/tokenizer_config.json",
+          "bytes": 443,
+          "sha256": "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b"
+        }
+      ]
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+      "fetchedAt": "2026-12-24T09:53:32.118Z",
+      "files": [
+        {
+          "file": "onnx-community/bge-reranker-v2-m3-ONNX/config.json",
+          "bytes": 848,
+          "sha256": "122e922dcfed6503c8721e6fe1daf090340c3d95ca7f3aa3a72730b321a51cfd"
+        },
+        {
+          "file": "onnx-community/bge-reranker-v2-m3-ONNX/onnx/model_quantized.onnx",
+          "bytes": 570727094,
+          "sha256": "912fc1215c2dbff6499700534bd8d31253af01573861abbfc43afd1fab6cce5d"
+        },
+        {
+          "file": "onnx-community/bge-reranker-v2-m3-ONNX/tokenizer.json",
+          "bytes": 17082900,
+          "sha256": "8bf8afbfd11306bd872018c53bfdf2e160a56f8edbcf49933324404791c148d3"
+        },
+        {
+          "file": "onnx-community/bge-reranker-v2-m3-ONNX/tokenizer_config.json",
+          "bytes": 1203,
+          "sha256": "b87c8703482b0300d3da30e201519aa641f6a450f5eb5bf1e624afbf70c74d80"
+        }
+      ]
+    }
+  }
+}

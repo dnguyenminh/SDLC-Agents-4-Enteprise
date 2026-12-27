@@ -12,6 +12,8 @@
  * or `FINDINGS: 0`.
  */
 import type { VerifiedFindingRecord } from '../peer/models/structured-finding.js';
+import type { AgentRun } from '../peer/agent-run-types.js';
+import { LIVE_AGENT_STATES } from '../peer/agent-runs.js';
 import type { WorkerFindingIndexEntry } from './worker-findings-types.js';
 import { realSessionDate } from './session-findings-anchor.js';
 import { scopeStatus } from '../peer/worker-findings-status.js';
@@ -81,6 +83,24 @@ export function verifiedSection(records: readonly VerifiedFindingRecord[], vi: b
 }
 
 /**
+ * SA4E-454 dot 8.4 — the rows of the runs that DIED without any findings-index
+ * entry (a verifier cut `stop=length` with `textLen=0` never ingests, so its
+ * scope vanished from the report — dogfood 2026-12-16: Verifier #4
+ * `checksum.ts` was missing from "Scopes checked"). Alive runs stay with
+ * `aliveSection`; the rest get an honest NO REPORT row.
+ */
+function unreportedRunRows(runs: readonly AgentRun[], index: readonly WorkerFindingIndexEntry[], vi: boolean): string[] {
+  const reported = new Set(index.map((e) => e.workerTabId).filter((id): id is string => !!id));
+  const label = vi ? 'KHÔNG CÓ BÁO CÁO' : 'NO REPORT';
+  const why = vi
+    ? 'lượt chết trước khi ghi findings (retry/abort) — chưa kiểm chứng được gì'
+    : 'the turn died before writing findings (retry/abort) — nothing verified';
+  return runs
+    .filter((r) => !LIVE_AGENT_STATES.has(r.state) && !reported.has(r.tabId))
+    .map((r) => `| ${r.scope} | ${r.role}${r.verifier === true ? ' (verifier)' : ''} | ${r.round} | ${label} (${r.deathKind ?? r.state}) — ${why} |`);
+}
+
+/**
  * The honest per-scope table (the worker really checked — or really failed).
  *
  * SA4E-445 PHẦN 11 (EE8) — THE CONTRADICTORY REPORT:
@@ -88,9 +108,16 @@ export function verifiedSection(records: readonly VerifiedFindingRecord[], vi: b
  *   the report ABOVE it already listed the host-verified findings ⇒ the
  *   report contradicted itself. The marker only appears when there is really
  *   no verified finding.
+ *
+ * SA4E-454 dot 8.4: `unreportedRuns` (the agent registry) adds the dead runs
+ * that never reached the findings index — no scope disappears silently.
  */
-export function scopeSection(index: readonly WorkerFindingIndexEntry[], vi: boolean, hasVerified = false): string[] {
-  if (index.length === 0) return [];
+export function scopeSection(
+  index: readonly WorkerFindingIndexEntry[], vi: boolean, hasVerified = false,
+  unreportedRuns: readonly AgentRun[] = [],
+): string[] {
+  const deadRows = unreportedRunRows(unreportedRuns, index, vi);
+  if (index.length === 0 && deadRows.length === 0) return [];
   const title = vi
     ? (hasVerified ? '## 📋 Phạm vi đã kiểm tra' : '## 📋 Phạm vi đã kiểm tra (chưa có phát hiện nào khớp trích dẫn)')
     : (hasVerified ? '## 📋 Scopes checked' : '## 📋 Scopes checked (no quote-matched finding)');
@@ -98,7 +125,7 @@ export function scopeSection(index: readonly WorkerFindingIndexEntry[], vi: bool
   const sep = '|---|---|---|---|';
   const rows = index.map((e) => `| ${e.scope} | ${e.role} | ${e.round} | ${scopeStatusLabel(e, bodyOf(e), index)} |`);
   const marker = hasVerified ? [] : ['**INSUFFICIENT VERIFIED DATA**', ''];
-  return [title, '', ...marker, head, sep, ...rows, ''];
+  return [title, '', ...marker, head, sep, ...rows, ...deadRows, ''];
 }
 
 /** The "still running" section of the deterministic report. */

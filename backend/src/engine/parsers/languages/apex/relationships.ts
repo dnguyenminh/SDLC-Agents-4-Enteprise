@@ -18,7 +18,7 @@ export function extractApexDML(
     const sobject = inferSObjectFromDML(targetText);
     relationships.push({
       sourceSymbol: callerName, targetSymbol: sobject || targetText,
-      kind: 'dml' as any, filePath, line: dml.startPosition.row + 1,
+      kind: 'dml', filePath, line: dml.startPosition.row + 1,
       metadata: { operation },
     });
   }
@@ -38,9 +38,41 @@ export function extractApexSOQL(
     const fields = fieldsMatch ? fieldsMatch[1].split(',').map(f => f.trim()) : [];
     relationships.push({
       sourceSymbol: callerName, targetSymbol: sobject,
-      kind: 'soql' as any, filePath, line: soql.startPosition.row + 1,
+      kind: 'soql', filePath, line: soql.startPosition.row + 1,
       metadata: { fields },
     });
+  }
+}
+
+/** Push one 'calls' edge (deduplicated by caller→target). */
+function pushCallEdge(
+  seen: Set<string>, callerName: string, target: string,
+  filePath: string, line: number, relationships: ExtractedRelationship[],
+  metadata?: Record<string, unknown>,
+): void {
+  const key = `${callerName}->${target}`;
+  if (seen.has(key)) return;
+  seen.add(key);
+  relationships.push({ sourceSymbol: callerName, targetSymbol: target, kind: 'calls', filePath, line, metadata });
+}
+
+/** Push the 'calls' edges of a method body (invocations + object creations). */
+function extractCallEdges(
+  body: SyntaxNode, source: string, filePath: string, callerName: string,
+  relationships: ExtractedRelationship[],
+): void {
+  const seen = new Set<string>();
+  for (const call of findNodes(body, 'method_invocation')) {
+    const target = resolveCallTarget(call, source);
+    if (target) pushCallEdge(seen, callerName, target, filePath, call.startPosition.row + 1, relationships);
+  }
+  for (const creation of findNodes(body, 'object_creation_expression')) {
+    const typeNode = getNamedChild(creation, 'type_identifier')
+      ?? getNamedChild(creation, 'scoped_type_identifier')
+      ?? getNamedChild(creation, 'generic_type');
+    if (!typeNode) continue;
+    const target = `${getBaseTypeName(typeNode, source)}.constructor`;
+    pushCallEdge(seen, callerName, target, filePath, creation.startPosition.row + 1, relationships, { constructor: true });
   }
 }
 
@@ -48,36 +80,7 @@ export function extractApexCalls(
   body: SyntaxNode, source: string, filePath: string,
   callerName: string, relationships: ExtractedRelationship[],
 ): void {
-  const seen = new Set<string>();
-  const methodCalls = findNodes(body, 'method_invocation');
-  for (const call of methodCalls) {
-    const target = resolveCallTarget(call, source);
-    if (!target) continue;
-    const key = `${callerName}->${target}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    relationships.push({
-      sourceSymbol: callerName, targetSymbol: target,
-      kind: 'calls', filePath, line: call.startPosition.row + 1,
-    });
-  }
-  const creations = findNodes(body, 'object_creation_expression');
-  for (const creation of creations) {
-    const typeNode = getNamedChild(creation, 'type_identifier')
-      ?? getNamedChild(creation, 'scoped_type_identifier')
-      ?? getNamedChild(creation, 'generic_type');
-    if (!typeNode) continue;
-    const typeName = getBaseTypeName(typeNode, source);
-    const target = `${typeName}.constructor`;
-    const key = `${callerName}->${target}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    relationships.push({
-      sourceSymbol: callerName, targetSymbol: target,
-      kind: 'calls', filePath, line: creation.startPosition.row + 1,
-      metadata: { constructor: true },
-    });
-  }
+  extractCallEdges(body, source, filePath, callerName, relationships);
 }
 
 /**
@@ -89,34 +92,44 @@ function findImplementsClause(node: SyntaxNode): SyntaxNode | null {
   return getNamedChild(node, 'interfaces') ?? getNamedChild(node, 'super_interfaces');
 }
 
+/** Push the 'inherits' edge of a superclass clause. */
+function extractSuperclassEdge(
+  superclass: SyntaxNode, source: string, filePath: string, className: string,
+  relationships: ExtractedRelationship[],
+): void {
+  const typeId = getNamedChild(superclass, 'type_identifier')
+    ?? getNamedChild(superclass, 'scoped_type_identifier')
+    ?? getNamedChild(superclass, 'generic_type');
+  if (!typeId) return;
+  relationships.push({
+    sourceSymbol: className, targetSymbol: getBaseTypeName(typeId, source),
+    kind: 'inherits', filePath, line: typeId.startPosition.row + 1,
+  });
+}
+
+/** Push the 'implements' edges of an interface clause. */
+function extractImplementsEdges(
+  node: SyntaxNode, source: string, filePath: string, className: string,
+  relationships: ExtractedRelationship[],
+): void {
+  const typeList = getNamedChild(node, 'type_list');
+  if (!typeList) return;
+  for (let i = 0; i < typeList.namedChildCount; i++) {
+    const typeNode = typeList.namedChild(i);
+    if (!typeNode) continue;
+    relationships.push({
+      sourceSymbol: className, targetSymbol: getBaseTypeName(typeNode, source),
+      kind: 'implements', filePath, line: typeNode.startPosition.row + 1,
+    });
+  }
+}
+
 export function extractApexInheritance(
   node: SyntaxNode, source: string, filePath: string,
   className: string, relationships: ExtractedRelationship[],
 ): void {
   const superclass = getNamedChild(node, 'superclass');
-  if (superclass) {
-    const typeId = getNamedChild(superclass, 'type_identifier')
-      ?? getNamedChild(superclass, 'scoped_type_identifier')
-      ?? getNamedChild(superclass, 'generic_type');
-    if (typeId) {
-      relationships.push({
-        sourceSymbol: className, targetSymbol: getBaseTypeName(typeId, source),
-        kind: 'inherits', filePath, line: typeId.startPosition.row + 1,
-      });
-    }
-  }
+  if (superclass) extractSuperclassEdge(superclass, source, filePath, className, relationships);
   const interfaces = findImplementsClause(node);
-  if (interfaces) {
-    const typeList = getNamedChild(interfaces, 'type_list');
-    if (typeList) {
-      for (let i = 0; i < typeList.namedChildCount; i++) {
-        const typeNode = typeList.namedChild(i);
-        if (!typeNode) continue;
-        relationships.push({
-          sourceSymbol: className, targetSymbol: getBaseTypeName(typeNode, source),
-          kind: 'implements', filePath, line: typeNode.startPosition.row + 1,
-        });
-      }
-    }
-  }
+  if (interfaces) extractImplementsEdges(interfaces, source, filePath, className, relationships);
 }

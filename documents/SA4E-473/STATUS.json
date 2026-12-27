@@ -1,0 +1,91 @@
+{
+  "ticket": "SA4E-473",
+  "title": "[P2] Multimodal KB Ingest: OCR/VLM mô tả cho .drawio / PNG / PDF scan + provenance",
+  "epic": "SA4E-459",
+  "wave": 5,
+  "wavePeers": ["SA4E-472", "SA4E-474"],
+  "d44": "Wave 5 dossier = SA4E-472 + SA4E-473 + SA4E-474 (1 document set per wave). BRD SA4E-473 tao tai documents/SA4E-473/ theo chi thi cua SM; quyet dinh hop nhat bo ho so Wave 5 thuoc SM.",
+  "phase": "Phase 1 — Requirements (BRD)",
+  "jira": {
+    "issueId": "14361",
+    "status": "To Do",
+    "priority": "Medium",
+    "labels": ["backend", "ingest", "kb", "multimodal", "ocr", "p2", "rag", "vlm"],
+    "assignee": null,
+    "reporter": "Duc Nguyen Minh",
+    "comments": 0,
+    "attachments": 0,
+    "issueLinks": 0,
+    "subtasks": 0,
+    "verifiedAt": "2026-12-22"
+  },
+  "dependencies": [
+    {
+      "key": "SA4E-460",
+      "reason": "Chunk + per-chunk embedding — noi dung trich xuat phai duoc chunk/embed qua pipeline nay (AC-G.8)",
+      "jiraStatus": "In Progress",
+      "functionalStatus": "COMPLETE (Wave 1, SM verify PASS — Jira close-out pending)"
+    },
+    {
+      "key": "SA4E-463",
+      "reason": "Quarantine + sanitize + masking + audit — dieu kien bat buoc cho duong binary (AC-G.5, B-19, B-22)",
+      "jiraStatus": "In Progress",
+      "functionalStatus": "COMPLETE (Wave 1, B-19/B-22 CLOSED)"
+    }
+  ],
+  "entryConditions": [
+    "SA4E-460 functionally complete (SM verify PASS) —xac nhan truoc khi implement",
+    "SA4E-463 functionally complete (B-19/B-22 CLOSED) —xac nhan truoc khi implement",
+    "SM xac nhan Jira close-out cua SA4E-460/SA4E-463 (status hygiene, khong phai functional blocker)"
+  ],
+  "releaseConstraints": {
+    "version": "1.56.0 (GIU NGUYÊN — không bump/tag/merge/push/VSIX)",
+    "prodDb": "sa4e_db ZERO-WRITE về dữ liệu vector/KB tới khi User duyệt Deploy Prod cuối",
+    "uatDb": "sa4e_db_uat là môi trường duy nhất được ghi (migrate/test/verify)",
+    "forbiddenCommands": [
+      "docker compose down -v",
+      "docker compose down --volumes",
+      "docker volume rm",
+      "docker volume prune",
+      "docker system prune",
+      "docker rm -f sa4e-postgres"
+    ],
+    "gitRules": "commit pathspec tường minh (-- <paths>); cấm add -A / commit -a / reset / stash / restore / checkout -- . / worktree remove"
+  },
+  "deliverables": {
+    "BRD.md": {
+      "status": "DRAFT v1.0 — created 2026-12-22 by BA agent",
+      "structure": "D44 six-section per SM brief: §1 Executive Summary, §2 Business Objectives, §3 Scope & Constraints, §4 Acceptance Criteria, §5 Stakeholders, §6 Risks & Mitigations (+ Appendix A Glossary, B References)",
+      "acCount": 9,
+      "acIds": ["AC-G.1", "AC-G.2", "AC-G.3", "AC-G.4", "AC-G.5", "AC-G.6", "AC-G.7", "AC-G.8", "AC-G.9"],
+      "businessRules": 10,
+      "objectives": 9,
+      "userStories": 6,
+      "risks": 9,
+      "diagrams": ["diagrams/use-case.drawio + .png", "diagrams/business-flow.drawio + .png"],
+      "notes": "9/9 AC verbatim tu Jira; code evidence re-verified 2026-12-22 (ghi nhan drift: crud-ingest-file.ts da duoc Wave 1 refactor thanh ingest-file-pipeline.ts)"
+    },
+    "STATUS.json": { "status": "created 2026-12-22 by BA agent" },
+    "RUN-LOG.md": { "status": "created 2026-12-22 by BA agent" }
+  },
+  "nextSteps": [
+    "SM review BRD v1.0",
+    "SM quyet dinh mo Wave 5 (sau khi confirm close-out 460/463)",
+    "TA/BA FSD Wave 5 (D44: 1 bo ho so cho 472+473+474)",
+    "SA TDD → DEV → QA/Security theo D44",
+    "DOCX export + Jira attach (SM)"
+  ],
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "9/9 PASS",
+    "tests": "8 files / 74 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 11,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  },
+  "realLlmEvidence": { "date": "2026-12-25", "recordedAt": "2026-12-25T02:07:42Z", "provider": "lmstudio", "models": ["qwen-text", "qwen-vl"], "commit": "178efbd5", "summary": "documents/SA4E-462/evidence/lmstudio-real-llm-summary.md", "acReport": "documents/SA4E-459/AC-VERIFICATION-REPORT.md section 7.7" }
+}

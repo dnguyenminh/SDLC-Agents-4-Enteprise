@@ -9,6 +9,7 @@ import { extractToolResultText } from '../pi-event-mapper.js';
 import { logger } from '../../logger.js';
 import { getOrCreateEvidenceStore } from './session-evidence-store.js';
 import { captureDigestEvidence, type ToolDigestSnapshot } from './turn-tool-digest.js';
+import { CONTEXT_TIER_16K, CONTEXT_TIER_32K, CONTEXT_TIER_64K, withinWindowTier } from './window-scaling-policy.js';
 import type { TurnTripReason } from '../turn-trip.js';
 
 /** The hard cap of tool calls in one turn (the guard's default when no budget hint is given). */
@@ -70,12 +71,11 @@ function clampToolBudget(raw: number): number {
   return Math.min(150, Math.max(20, raw));
 }
 
-/** The usable-token ceiling of one nCtx tier (the tiers the budgets are calibrated for). */
-function tierTokenCeiling(nCtx: number): number {
-  if (nCtx <= 16384) return 8750;
-  if (nCtx <= 32768) return 16000;
-  if (nCtx <= 65536) return 28000;
-  return 60000;
+import { DEFAULT_BUDGET_POLICY, deriveBudgetSnapshot, type BudgetPolicy } from '../../pi-agent/parametric-budget.js';
+
+/** The usable-token ceiling of one nCtx window derived from the parametric SSOT. */
+function tierTokenCeiling(nCtx: number, policy?: Partial<BudgetPolicy>): number {
+  return deriveBudgetSnapshot({ nCtx, policy }).usable;
 }
 
 /** The tool budget of one nCtx tier (the measured tokens, capped by the tier). */
@@ -95,9 +95,9 @@ function resolveBudgetByNCtx(
 /**
  * Resolves dynamic tool budget adapting across context tiers:
  * - 16K (usable ~8,000-10,000): 20 - 25 calls
- * - 32K (usable ~16,000): ~45 calls
- * - 64K (usable ~28,000-35,000): ~80 calls
- * - 128K+ (usable ~60,000+): ~150 calls
+ * - 32K (usable = 28,146): ~80 calls
+ * - 64K (usable ~58,000): ~150 calls
+ * - 128K+ (usable ~115,000+): ~150 calls
  */
 export function resolveDynamicToolBudget(
   budget?: ContextBudget | { usableTokens?: number; nCtx?: number }
@@ -123,31 +123,30 @@ export function extractUsableTokens(
     return usableTokensOf(budget as ContextBudget);
   }
   if (typeof budget.nCtx === 'number') {
-    if (budget.nCtx <= 16384) return 8750;
-    if (budget.nCtx <= 32768) return 16000;
-    if (budget.nCtx <= 65536) return 28000;
-    return 60000;
+    return tierTokenCeiling(budget.nCtx);
   }
   return DEFAULT_USABLE_TOKENS;
 }
 
-export function estimateResultTokens(result: unknown): number {
+export function estimateResultTokens(result: unknown, cEff?: number): number {
+  const density = cEff && cEff > 0 ? cEff : DEFAULT_BUDGET_POLICY.initialCharsPerToken;
   if (result == null) return 0;
-  if (typeof result === 'string') return Math.ceil(result.length / 4);
+  if (typeof result === 'string') return Math.ceil(result.length / density);
   const text = extractToolResultText(result);
-  if (text) return Math.ceil(text.length / 4);
+  if (text) return Math.ceil(text.length / density);
   try {
-    return Math.ceil(JSON.stringify(result).length / 4);
+    return Math.ceil(JSON.stringify(result).length / density);
   } catch {
     return 0;
   }
 }
 
-export function estimateStringTokens(val: unknown): number {
+export function estimateStringTokens(val: unknown, cEff?: number): number {
+  const density = cEff && cEff > 0 ? cEff : DEFAULT_BUDGET_POLICY.initialCharsPerToken;
   if (val == null) return 0;
-  if (typeof val === 'string') return Math.ceil(val.length / 4);
+  if (typeof val === 'string') return Math.ceil(val.length / density);
   try {
-    return Math.ceil(JSON.stringify(val).length / 4);
+    return Math.ceil(JSON.stringify(val).length / density);
   } catch {
     return 0;
   }

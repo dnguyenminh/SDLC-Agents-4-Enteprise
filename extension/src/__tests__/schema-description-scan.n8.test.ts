@@ -54,17 +54,11 @@ describe("SCAN-02 no raw-path resolution remnants (N-8, BR-01)", () => {
     const dir = fs.mkdtempSync(path.join(__dirname, ".tmp-scan-modes"));
     try {
       fs.writeFileSync(path.join(dir, "m.txt"), "mode parity", "utf-8");
-      const tools = [
-        {
-          name: "drawio_export_png",
-          description: "Export. Returns output_base64.",
-          inputSchema: {
-            type: "object",
-            properties: { file_path: { type: "string" }, content_base64: { type: "string" } },
-            required: ["content_base64"],
-          },
-        },
-      ];
+      const tools = [{
+        name: "drawio_export_png", description: "Export. Returns output_base64.",
+        inputSchema: { type: "object", required: ["content_base64"],
+          properties: { file_path: { type: "string" }, content_base64: { type: "string" } } },
+      }];
       const fromString = new Base64ProxyService(dir);
       fromString.detectFromToolList(tools);
       const fromProvider = new Base64ProxyService(() => dir);

@@ -38,6 +38,10 @@ function remainingRetryGuidance(category: WorkerFailureCategory): string {
       return 'RETRY ONLY AFTER NARROWING THE TASK — the worker hung (no progress) and was aborted; reduce the scope or split it so it can finish within the window.';
     case 'CANCELLED':
       return 'DO NOT RETRY UNCHANGED — the user cancelled this worker; decide whether to re-delegate a corrected task or stop.';
+    case 'RATE_LIMITED':
+      return 'RETRY AFTER WAITING — the provider rate-limited this worker (429); it already waited and retried, so resend later (or run fewer workers in parallel) once the rate-limit window resets.';
+    case 'TRANSIENT_ERROR':
+      return 'RETRY AFTER WAITING — a transient provider failure (timeout / network / 5xx); it already waited and retried, so resend once the provider is healthy again.';
     case 'UNKNOWN':
     default:
       return 'INSPECT THE LOCAL LOG BEFORE RETRYING — the failure category is unknown.';

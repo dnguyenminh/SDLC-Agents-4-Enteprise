@@ -69,45 +69,4 @@ export class TokenCounter {
     if (ratio >= this.config.warningThreshold) return "warning";
     return "safe";
   }
-
-  /**
-   * Get max tokens for a given model.
-   * Returns reasonable defaults based on known model context windows.
-   */
-  getMaxTokensForModel(model: string): number {
-    const modelLimits: Record<string, number> = {
-      "claude-sonnet-4-20250514": 200000,
-      "claude-3-5-sonnet-20241022": 200000,
-      "claude-3-haiku-20240307": 200000,
-      "claude-3-opus-20240229": 200000,
-      "gpt-4o": 128000,
-      "gpt-4o-mini": 128000,
-      "gpt-4-turbo": 128000,
-      "deepseek-chat": 64000,
-      "deepseek-coder": 64000,
-      "qwen2.5-coder-7b-instruct": 8192,
-      "qwen2.5-coder-14b-instruct": 32768,
-      "qwen2.5-coder-32b-instruct": 32768,
-      "qwen2.5-7b-instruct": 8192,
-      "qwen2.5-14b-instruct": 32768,
-      "qwen2.5-72b-instruct": 131072,
-      "llama3.1-8b": 8192,
-      "llama3.1-70b": 128000,
-      "mistral-7b": 8192,
-      "codestral": 32768,
-    };
-
-    // Check exact match first
-    if (modelLimits[model]) return modelLimits[model];
-
-    // Check prefix match
-    for (const [key, value] of Object.entries(modelLimits)) {
-      if (model.startsWith(key.split("-").slice(0, 2).join("-"))) {
-        return value;
-      }
-    }
-
-    // Default fallback
-    return 128000;
-  }
 }

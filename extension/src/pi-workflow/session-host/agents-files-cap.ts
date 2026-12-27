@@ -5,6 +5,7 @@
  * truncates `engine://repo-map.md` or `engine://scratchpad-format.md`.
  */
 import { estimateTokenCount, estimateWireTokens, NON_STRIPPABLE_RE } from '../../pi-agent/prompt-compressor.js';
+import { proportionalBaseAgentsCap } from '../../pi-agent/proportional-budget.js';
 
 export const SDK_BASE_PROMPT_RESERVE = 1500;
 export const MIN_BASE_AGENTS_TOKENS = 512;
@@ -34,6 +35,8 @@ export interface BaseAgentsBudgetParams {
   workspacePrompt: string;
   /** DEFECT-CHAT16K-04: apply strict 16K small-tier ceiling so static baseline stays <= 9,000 tokens. */
   tierSmall?: boolean;
+  /** SA4E-454 dot 8.4: `usableTokensOf(budget)` — the PROPORTIONAL cap (12% of usable, [1K, 8K]) applies at EVERY window. */
+  usable?: number;
 }
 
 /** Computes remaining static budget available for `base.agentsFiles` after engine, tools, workspace, and SDK base. */
@@ -42,7 +45,10 @@ export function computeMaxBaseAgentsTokens(p: BaseAgentsBudgetParams): number {
   const workspaceTokens = estimateTokenCount(p.workspacePrompt);
   const toolTokens = p.tierSmall ? Math.max(p.toolSchemaTokens, SMALL_TIER_TOOL_SCHEMA_FLOOR) : p.toolSchemaTokens;
   const remaining = p.staticBudget - engineTokens - toolTokens - workspaceTokens - SDK_BASE_PROMPT_RESERVE;
-  const baseCap = Math.max(MIN_BASE_AGENTS_TOKENS, Math.floor(remaining));
+  // SA4E-454 dot 8.4: the proportional cap (continuous, no 16K/32K cliff) binds
+  // EVERY tier; MIN_BASE_AGENTS_TOKENS stays the floor.
+  const proportional = typeof p.usable === 'number' && p.usable > 0 ? proportionalBaseAgentsCap(p.usable) : remaining;
+  const baseCap = Math.max(MIN_BASE_AGENTS_TOKENS, Math.min(Math.floor(remaining), proportional));
   return p.tierSmall ? Math.min(SMALL_TIER_MAX_BASE_AGENTS_TOKENS, baseCap) : baseCap;
 }
 

@@ -30,6 +30,8 @@ export interface ScoringStrategy {
     breakdown: ScoreBreakdown,
     ctx: ScoringContext,
   ): void;
+  /** SA4E-474: async preload of per-entry data for engines without a sync read path (PostgreSQL). */
+  prime?(entryIds: readonly number[]): Promise<void>;
 }
 
 /** Result returned by CompositeScorer.computeCompositeScore(). */

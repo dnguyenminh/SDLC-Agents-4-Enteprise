@@ -1,0 +1,11 @@
+test_case_id,query,expected_rerank_enabled,expected_top_k,expected_output_limit,expected_rerank_score_range_min,expected_rerank_score_range_max,expected_cache_hit,expected_degraded,expected_latency_ms_max,description
+TC-001,"Làm thế nào để tìm kiếm tài liệu trong KB?",true,50,10,0.0,1.0,false,false,500,Happy path - KB query returns reranked top-10
+TC-002,"KB search document tutorial",true,50,10,0.0,1.0,false,false,500,Top-50 in → top-10 out window sizing
+TC-003,"How to search knowledge base",true,50,10,0.0,1.0,false,false,500,Batch processing with batchSize=16
+TC-004,"Tìm kiếm văn bản trong knowledge base",true,50,10,0.0,1.0,false,false,500,Quantization q8 default
+TC-005,"Cách search document trong KB",true,50,10,0.0,1.0,false,false,500,Quantization fp32 configurable
+TC-006,"Làm thế nào để tìm kiếm tài liệu trong KB?",true,50,10,0.0,1.0,true,false,10,Cache hit returns cached order
+TC-007,"Tìm kiếm văn bản trong knowledge base như thế nào",true,50,10,0.0,1.0,false,false,500,Cache miss computes and stores
+TC-015,"Làm thế nào để tìm kiếm tài liệu trong KB?",true,50,10,0.0,1.0,false,false,500,Vietnamese paraphrase - NDCG@10 measurement
+TC-016,"Cách search document trong KB",true,50,10,0.0,1.0,false,false,500,Vietnamese paraphrase - recall@10 measurement
+TC-018,"Tìm kiếm văn bản trong knowledge base như thế nào",true,50,10,0.0,1.0,false,false,500,p95 latency measurement

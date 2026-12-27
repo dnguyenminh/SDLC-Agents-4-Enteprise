@@ -11,23 +11,27 @@ import { INBOUND_QUEUE_CAP } from '../../pi-workflow/peer/constants.js';
 import { TAB_A, TAB_B, TAB_C, flushTurn, makeHarness, metaFor } from './helpers';
 import { buildPeerListTool, buildPeerSendTool, buildPeerStatusTool, buildPeerTools } from '../../pi-workflow/peer/tools.js';
 
+// Exact a2a tool surface bound by buildPeerTools (order matters — TC-601).
+const EXPECTED_TOOL_NAMES = [
+  'peer_list',
+  'peer_agents', // SA4E-445 fix #7: queryable agent-run state
+  'ask_human', // SA4E-445 (12-Factor F7): model-initiated human contact
+  'peer_send',
+  'peer_status',
+  'peer_wait', // SA4E-445: blocking wait (replaces peer_status polling)
+  'peer_cancel', // SA4E-445 (09adbc49): cancel a delegated task
+  'peer_spawn_tab',
+  'peer_close_tab',
+  'peer_spawn_parallel',
+  'worker_findings_recall', // SA4E-445 v2.6
+  'context_recall', // SA4E-445: compacted single-session history recall
+];
+
 describe('peer session tools (SA4E-369 D4)', () => {
   it('TC-601: buildPeerTools binds the a2a tools with name/label/execute', () => {
     const h = makeHarness();
     const tools = buildPeerTools(TAB_A, h.bus);
-    expect(tools.map((t) => t.name)).toEqual([
-      'peer_list',
-      'peer_agents', // SA4E-445 fix #7: queryable agent-run state
-      'ask_human', // SA4E-445 (12-Factor F7): model-initiated human contact
-      'peer_send',
-      'peer_status',
-      'peer_wait', // SA4E-445: blocking wait (replaces peer_status polling)
-      'peer_spawn_tab',
-      'peer_close_tab',
-      'peer_spawn_parallel',
-      'worker_findings_recall', // SA4E-445 v2.6
-      'context_recall', // SA4E-445: compacted single-session history recall
-    ]);
+    expect(tools.map((t) => t.name)).toEqual(EXPECTED_TOOL_NAMES);
     for (const t of tools) {
       expect(t.label).toBeTruthy();
       expect(t.description).toBeTruthy();
@@ -75,19 +79,13 @@ describe('peer session tools (SA4E-369 D4)', () => {
     h.registry.register(TAB_B, metaFor(TAB_B));
     const tool = buildPeerSendTool(TAB_A, h.bus);
     // Unknown target → PEER_001
-    const unknown = (await tool.execute('call-3', { tabId: 'ghost-tab', message: 'x' })) as {
-      details: { error: { code: string } };
-    };
+    const unknown = (await tool.execute('call-3', { tabId: 'ghost-tab', message: 'x' })) as { details: { error: { code: string } } };
     expect(unknown.details.error.code).toBe('PEER_001');
     // Oversized message → PEER_010
-    const oversized = (await tool.execute('call-4', { tabId: TAB_B, message: 'x'.repeat(16001) })) as {
-      details: { error: { code: string; message: string } };
-    };
+    const oversized = (await tool.execute('call-4', { tabId: TAB_B, message: 'x'.repeat(16001) })) as { details: { error: { code: string; message: string } } };
     expect(oversized.details.error.code).toBe('PEER_010');
     // Blank message → PEER_010 tool-boundary validation
-    const blank = (await tool.execute('call-5', { tabId: TAB_B, message: '   ' })) as {
-      details: { error: { code: string } };
-    };
+    const blank = (await tool.execute('call-5', { tabId: TAB_B, message: '   ' })) as { details: { error: { code: string } } };
     expect(blank.details.error.code).toBe('PEER_010');
     // Non-object params → same tool-boundary validation
     const junk = (await tool.execute('call-6', undefined)) as { details: { error: { code: string } } };

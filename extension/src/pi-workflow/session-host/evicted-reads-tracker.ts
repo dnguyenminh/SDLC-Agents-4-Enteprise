@@ -22,6 +22,7 @@
 import type { Message } from '@earendil-works/pi-ai';
 import { flattenContent } from '../transcript-compaction/messages.js';
 import { pathKey } from '../peer/worker-path-key.js';
+import type { LedgerEntry } from '../peer/evidence-ledger.js';
 
 /** One read range that eviction removed from the live context. */
 export interface EvictedReadRange {
@@ -34,8 +35,7 @@ export interface EvictedReadRange {
 /** The evicted ranges per session (RAM only — the session purge clears them). */
 const evictedReads = new Map<string, EvictedReadRange[]>();
 
-/** The tools whose results carry a file path + a line range. */
-const READ_TOOLS = new Set(['read', 'read_code_block']);
+import { readCallRangeOf } from './read-call-range.js';
 
 /** The tombstone marker the eviction writes over a tool result. */
 const TOMBSTONE_PREFIX = '[evicted tool_call_id=';
@@ -55,14 +55,9 @@ interface ReadCallArgs {
 
 /** Extract the read target of a tool call (path + inclusive line range). */
 function readCallArgs(name: string, args: unknown): ReadCallArgs | undefined {
-  if (!READ_TOOLS.has(name) || !args || typeof args !== 'object') return undefined;
-  const a = args as Record<string, unknown>;
-  const raw = a.file_path ?? a.path;
-  if (typeof raw !== 'string' || raw.trim().length === 0) return undefined;
-  const start = Number(a.start_line ?? a.startLine ?? 1);
-  const end = Number(a.end_line ?? a.endLine ?? 0);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return undefined;
-  return { filePath: normalizePath(raw), startLine: start, endLine: end };
+  const r = readCallRangeOf(name, args);
+  if (!r) return undefined;
+  return { filePath: normalizePath(r.rawPath), startLine: r.start, endLine: r.end };
 }
 
 /** The tool calls of the transcript (id → name + args). */
@@ -123,6 +118,35 @@ export function markEvictedReads(
 ): void {
   if (!sessionId) return;
   const ranges = evictedRanges(before, after);
+  if (ranges.length === 0) return;
+  const current = evictedReads.get(sessionId) ?? [];
+  evictedReads.set(sessionId, [...current, ...ranges].slice(-200));
+}
+
+/**
+ * SA4E-454 dot 8.6 Muc 1 — mark EVERY ledger file-read range as compacted out.
+ *
+ * LIVE EVIDENCE (worker `01a280f4`, qwen-text 32K): the worker read
+ * `backend/src/index.ts`, went through TWO deep compactions, then re-read
+ * `index.ts:98-130` (the lines it had legitimately LOST) — and the circuit
+ * breaker killed it as a doom loop. After a compaction the whole ledger is no
+ * longer live context, so every file-read range earns ONE recovery read.
+ */
+export function markCompactedReads(sessionId: string | undefined, entries: readonly LedgerEntry[]): void {
+  if (!sessionId) return;
+  const ranges: EvictedReadRange[] = [];
+  for (const e of entries) {
+    if (e.kind !== 'file-read') continue;
+    const file = e.file;
+    const start = Number(e.lineStart ?? 1);
+    const endRaw = Number(e.lineEnd ?? 0);
+    if (typeof file !== 'string' || file.length === 0) continue;
+    // FF2: `end <= 0` means "until the end of the file" — a bounded marker keeps
+    // the overlap math finite (a re-read of any range of it is legitimate).
+    const end = endRaw > 0 ? endRaw : start + 1_000_000;
+    if (!Number.isFinite(start) || end < start) continue;
+    ranges.push({ filePath: normalizePath(file), startLine: start, endLine: end });
+  }
   if (ranges.length === 0) return;
   const current = evictedReads.get(sessionId) ?? [];
   evictedReads.set(sessionId, [...current, ...ranges].slice(-200));

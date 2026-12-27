@@ -14,6 +14,13 @@ import { LlmSettingsHandler } from "./handlers/LlmSettingsHandler";
 import { BackendSettingsHandler } from "./handlers/BackendSettingsHandler";
 import { PegaSettingsHandler } from "./handlers/PegaSettingsHandler";
 import { AtlassianSettingsHandler } from "./handlers/AtlassianSettingsHandler";
+// SA4E-454 dot 8.3.2: every llm.* write mirrors a workspace override (the
+// legacy single-provider dropdown must survive a .vscode/settings.json pin too).
+import { writeLlmSetting } from "../../config/write-llm-setting";
+// SA4E-454 dot 8.3 Muc 2: the Multi-Provider Table CRUD/test/Save All handler
+// (restored — the c1072210 merge had dropped it and the globalState wiring).
+import { ProfileSettingsHandler } from "./handlers/ProfileSettingsHandler";
+import { ensureSeedProfile } from "./settings-provider-sync";
 
 export class SettingsMessageHandler {
   private readonly configService: ProviderConfigService;
@@ -22,13 +29,15 @@ export class SettingsMessageHandler {
   private readonly backend: BackendSettingsHandler;
   private readonly pega: PegaSettingsHandler;
   private readonly atlassian: AtlassianSettingsHandler;
+  private readonly profiles: ProfileSettingsHandler;
 
   constructor(
     private readonly secrets: vscode.SecretStorage,
-    private readonly postMessage: (msg: any) => void
+    private readonly postMessage: (msg: any) => void,
+    globalState?: vscode.Memento
   ) {
-    const llmTestService = new LlmTestService(secrets);
-    this.configService = new ProviderConfigService(secrets);
+    const llmTestService = new LlmTestService(secrets, globalState);
+    this.configService = new ProviderConfigService(secrets, globalState);
     this.proxyHandler = new ProxyMessageHandler(secrets, postMessage);
     const atlassianService = new AtlassianCredentialService(secrets);
     const refresh = () => this.sendCurrentState();
@@ -37,6 +46,7 @@ export class SettingsMessageHandler {
     this.backend = new BackendSettingsHandler(postMessage);
     this.pega = new PegaSettingsHandler(secrets, this.configService, postMessage, refresh);
     this.atlassian = new AtlassianSettingsHandler(atlassianService, postMessage, refresh);
+    this.profiles = new ProfileSettingsHandler(this.configService, llmTestService, postMessage, secrets);
   }
 
   async handle(msg: any): Promise<void> {
@@ -44,6 +54,9 @@ export class SettingsMessageHandler {
       await this.proxyHandler.handle(msg);
       return;
     }
+    // SA4E-454 dot 8.3: provider profile CRUD / test / Save All — routed FIRST
+    // so the Multi-Provider Table works independently of the legacy flow.
+    if (await this.profiles.handle(msg)) { return; }
     if (await this.routeLlm(msg)) { return; }
     if (await this.routeBackend(msg)) { return; }
     if (await this.routePega(msg)) { return; }
@@ -56,18 +69,18 @@ export class SettingsMessageHandler {
       case "ready":
       case "getState": await this.sendCurrentState(); return true;
       case "setProvider":
-        await this.configService.updateConfig("llm.provider", msg.provider);
+        await writeLlmSetting("llm.provider", msg.provider);
         await this.sendCurrentState();
         await this.llm.autoTest(msg.provider); return true;
       case "getModels": await this.llm.getModels(msg.provider); return true;
-      case "setModel": await this.configService.updateConfig("llm.model", msg.model); return true;
-      case "setOllamaUrl": await this.configService.updateConfig("llm.ollama.baseUrl", msg.url); return true;
+      case "setModel": await writeLlmSetting("llm.model", msg.model); return true;
+      case "setOllamaUrl": await writeLlmSetting("llm.ollama.baseUrl", msg.url); return true;
       case "setBaseUrl": await this.llm.setBaseUrl(msg.provider, msg.url); return true;
       case "saveApiKey": await this.llm.saveApiKey(msg.provider, msg.key); return true;
       case "clearApiKey": await this.llm.clearApiKey(msg.provider); return true;
       case "testOllamaConnection": await this.llm.testOllama(msg.url); return true;
       case "testLlm":
-      case "testLlmConnection": await this.llm.testLlm(msg.provider, msg.baseUrl); return true;
+      case "testLlmConnection": await this.llm.testLlm(msg.provider, msg.baseUrl, msg.model); return true;
       default: return false;
     }
   }
@@ -108,6 +121,9 @@ export class SettingsMessageHandler {
 
   /** Post current provider state + model list to the webview. */
   private async sendCurrentState(): Promise<void> {
+    // SA4E-454 dot 8.3: first-open seeding — a flat provider with a key (or a
+    // local server) and EMPTY profiles becomes Profile #1 (no lost config).
+    await ensureSeedProfile(this.configService, this.secrets);
     const state = await this.configService.getCurrentState();
     this.postMessage({ type: "state", ...state });
     const { models, selected, defaultModel } = await this.configService.getModels(state.provider, state.model);

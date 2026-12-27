@@ -16,6 +16,9 @@ CREATE INDEX IF NOT EXISTS idx_ke_quality ON knowledge_entries(quality_score);
 CREATE INDEX IF NOT EXISTS idx_ke_agent_name ON knowledge_entries(agent_name);
 CREATE INDEX IF NOT EXISTS idx_ke_tier_archived ON knowledge_entries(tier, archived, created_at);
 CREATE INDEX IF NOT EXISTS idx_kv_entry ON knowledge_vectors(entry_id);
+-- SA4E-467 (TDD §4.4): the operational indexes of the vector store.
+CREATE INDEX IF NOT EXISTS idx_kv_needs_reindex ON knowledge_vectors(needs_reindex);
+CREATE INDEX IF NOT EXISTS idx_kv_model ON knowledge_vectors(model);
 CREATE INDEX IF NOT EXISTS idx_kge_source ON knowledge_graph_edges(source_id);
 CREATE INDEX IF NOT EXISTS idx_kge_target ON knowledge_graph_edges(target_id);
 CREATE INDEX IF NOT EXISTS idx_kge_relation ON knowledge_graph_edges(relation);
@@ -36,6 +39,8 @@ CREATE INDEX IF NOT EXISTS idx_search_log_created ON search_log(created_at);
 -- Indexes for project isolation
 CREATE INDEX IF NOT EXISTS idx_ke_project_id ON knowledge_entries(project_id);
 CREATE INDEX IF NOT EXISTS idx_ke_scope_project ON knowledge_entries(scope, project_id);
+-- SA4E-481: git-branch/worktree isolation — retrieval prefers (project_id, ref_name) then falls back to ref_name IS NULL.
+CREATE INDEX IF NOT EXISTS idx_ke_project_ref ON knowledge_entries(project_id, ref_name);
 `;
 
 export function migrateProjectId(db: { exec: (sql: string) => void }): void {

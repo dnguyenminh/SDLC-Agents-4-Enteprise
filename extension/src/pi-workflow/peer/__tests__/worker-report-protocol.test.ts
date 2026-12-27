@@ -12,10 +12,15 @@
  * The regression that motivated it (UAT 2026-11-26, tab 852623b9): a worker
  * that narrated in VIETNAMESE produced 26 paragraphs of chatter with 0
  * citations, and the intent detector (English-only) never fired.
+ *
+ * SA4E-445 FIX #1 — TASK TYPE SUPPORT
+ * Not all tasks are audit/review. For MEASUREMENT/COUNTING tasks (LOC, file
+ * counts, metric collection), the worker MUST return actual data/JSON results
+ * instead of being forced into the FINDINGS sentinel.
  */
 import { describe, it, expect } from 'vitest';
 import {
-  findingsSignal, hasFindingsSentinel, WORKER_REPORT_PROTOCOL,
+  findingsSignal, hasFindingsSentinel, buildWorkerReportProtocol, hasMeasurementData,
 } from '../worker-report-protocol.js';
 import {
   hasNegativeConclusion, hasStructuredFinding, isNarrativeOnly,
@@ -23,37 +28,72 @@ import {
 import { isIntentOnly } from '../worker-intent-filter.js';
 import { hasRealFindings } from '../delegation-rounds.js';
 
-describe('SA4E-445 fix #6 — the FINDINGS sentinel', () => {
+describe('SA4E-445 fix #6 — the FINDINGS sentinel (audit tasks)', () => {
   it('reads a plain count', () => {
-    expect(findingsSignal('FINDINGS: 3')).toBe('some');
-    expect(findingsSignal('FINDINGS: 0')).toBe('zero');
+    expect(findingsSignal('FINDINGS: 3', 'audit')).toBe('some');
+    expect(findingsSignal('FINDINGS: 0', 'audit')).toBe('zero');
   });
 
   it('reads a count with a trailing word', () => {
-    expect(findingsSignal('FINDINGS: 3 findings')).toBe('some');
+    expect(findingsSignal('FINDINGS: 3 findings', 'audit')).toBe('some');
   });
 
   it('tolerates markdown decoration (bold / list / heading / code)', () => {
-    expect(findingsSignal('**FINDINGS: 2**')).toBe('some');
-    expect(findingsSignal('- FINDINGS: 2')).toBe('some');
-    expect(findingsSignal('### FINDINGS: 2')).toBe('some');
-    expect(findingsSignal('**FINDINGS:** 2')).toBe('some');
+    expect(findingsSignal('**FINDINGS: 2**', 'audit')).toBe('some');
+    expect(findingsSignal('- FINDINGS: 2', 'audit')).toBe('some');
+    expect(findingsSignal('### FINDINGS: 2', 'audit')).toBe('some');
+    expect(findingsSignal('**FINDINGS:** 2', 'audit')).toBe('some');
   });
 
   it('reads "none" as zero', () => {
-    expect(findingsSignal('FINDINGS: none')).toBe('zero');
-    expect(findingsSignal('FINDINGS: 0 findings')).toBe('zero');
+    expect(findingsSignal('FINDINGS: none', 'audit')).toBe('zero');
+    expect(findingsSignal('FINDINGS: 0 findings', 'audit')).toBe('zero');
   });
 
   it('does NOT match a prose sentence that mentions findings', () => {
-    expect(findingsSignal('The findings: we found 3 bugs in auth')).toBe('none');
-    expect(findingsSignal('## FINDINGS')).toBe('none');
-    expect(findingsSignal('FINDINGS: several')).toBe('none');
+    expect(findingsSignal('The findings: we found 3 bugs in auth', 'audit')).toBe('none');
+    expect(findingsSignal('## FINDINGS', 'audit')).toBe('none');
+    expect(findingsSignal('FINDINGS: several', 'audit')).toBe('none');
   });
 
   it('reports no sentinel for a reply without one', () => {
-    expect(findingsSignal('backend/src/foo.ts:12 — crash')).toBe('none');
+    expect(findingsSignal('backend/src/foo.ts:12 — crash', 'audit')).toBe('none');
     expect(hasFindingsSentinel('backend/src/foo.ts:12 — crash')).toBe(false);
+  });
+});
+
+describe('SA4E-445 fix #6 — the sentinel is OPTIONAL for measurement tasks', () => {
+  it('returns "none" when no sentinel present (measurement task returns JSON)', () => {
+    const jsonReport = '{"files": 42, "totalLines": 12345, "byExtension": {"ts": 8000, "js": 4345}}';
+    expect(findingsSignal(jsonReport, 'measurement')).toBe('none');
+    expect(hasMeasurementData(jsonReport)).toBe(true);
+  });
+
+  it('returns "some" when sentinel present (measurement task also did audit)', () => {
+    const mixedReport = 'Found 3 issues\nFINDINGS: 3';
+    expect(findingsSignal(mixedReport, 'measurement')).toBe('some');
+  });
+
+  it('returns "zero" when sentinel says 0 (measurement task also did audit)', () => {
+    const mixedReport = 'No issues found\nFINDINGS: 0';
+    expect(findingsSignal(mixedReport, 'measurement')).toBe('zero');
+  });
+
+  it('detects markdown table as measurement data', () => {
+    const tableReport = '| File | Lines |\n|------|-------|\n| a.ts | 100 |\n| b.ts | 200 |';
+    expect(hasMeasurementData(tableReport)).toBe(true);
+  });
+
+  it('detects key-value metrics as measurement data', () => {
+    const kvReport = 'totalFiles: 42\ntotalLines: 12345';
+    expect(hasMeasurementData(kvReport)).toBe(true);
+  });
+});
+
+describe('SA4E-445 fix #6 — the sentinel is OPTIONAL for synthesis tasks', () => {
+  it('returns "none" when no sentinel present (synthesis task returns summary)', () => {
+    const summary = '## Summary\n- Reviewed 5 files\n- Found 2 patterns\n- Recommendations: refactor X';
+    expect(findingsSignal(summary, 'synthesis')).toBe('none');
   });
 });
 
@@ -110,9 +150,19 @@ describe('SA4E-445 fix #6 — the sentinel decides, in ANY language', () => {
   });
 });
 
-describe('SA4E-445 fix #6 — the protocol is part of every worker prompt', () => {
-  it('names the exact line the worker must emit', () => {
-    expect(WORKER_REPORT_PROTOCOL).toContain('FINDINGS: <number>');
+describe('SA4E-445 fix #6 — the protocol varies by task type', () => {
+  it('audit protocol names the exact line the worker must emit', () => {
+    expect(buildWorkerReportProtocol('audit')).toContain('FINDINGS: <number>');
+  });
+
+  it('measurement protocol says sentinel is OPTIONAL', () => {
+    expect(buildWorkerReportProtocol('measurement')).toContain('OPTIONAL');
+    expect(buildWorkerReportProtocol('measurement')).toContain('measurement tasks');
+  });
+
+  it('synthesis protocol says sentinel is OPTIONAL', () => {
+    expect(buildWorkerReportProtocol('synthesis')).toContain('OPTIONAL');
+    expect(buildWorkerReportProtocol('synthesis')).toContain('synthesis tasks');
   });
 });
 
@@ -134,13 +184,13 @@ describe('SA4E-445 fix #6 — the sentinel survives the Temp-KB block', () => {
 
   it('reads the sentinel that precedes the Temp-KB block', () => {
     const text = `${WORKER_REPORT}\n\n${CV_BLOCK}`;
-    expect(findingsSignal(text)).toBe('zero');
+    expect(findingsSignal(text, 'audit')).toBe('zero');
     expect(hasNegativeConclusion(text)).toBe(true);
     expect(isNarrativeOnly(text)).toBe(false);
     expect(hasRealFindings(text)).toBe(false);
   });
 
   it('never mistakes the Temp-KB block for a sentinel', () => {
-    expect(findingsSignal(CV_BLOCK)).toBe('none');
+    expect(findingsSignal(CV_BLOCK, 'audit')).toBe('none');
   });
 });

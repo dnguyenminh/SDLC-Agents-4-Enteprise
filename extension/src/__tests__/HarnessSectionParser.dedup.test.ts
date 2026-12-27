@@ -48,22 +48,12 @@ describe("HarnessSectionParser", () => {
   describe("TC-UT-09: Header + Content + Footer extraction", () => {
     it("should extract controls from all 3 sections", () => {
       const harnessJson = {
-        pyHeaderSection: {
-          pyControls: [
-            { pyFieldName: "pyHeaderField", pyControlType: "pxTextInput" },
-          ],
-        },
-        pyContentSection: {
-          pyControls: [
-            { pyFieldName: "pyContentField1", pyControlType: "pxCheckbox" },
-            { pyFieldName: "pyContentField2", pyControlType: "pxNumber" },
-          ],
-        },
-        pyFooterSection: {
-          pyControls: [
-            { pyFieldName: "pyFooterField", pyControlType: "pxLink" },
-          ],
-        },
+        pyHeaderSection: { pyControls: [{ pyFieldName: "pyHeaderField", pyControlType: "pxTextInput" }] },
+        pyContentSection: { pyControls: [
+          { pyFieldName: "pyContentField1", pyControlType: "pxCheckbox" },
+          { pyFieldName: "pyContentField2", pyControlType: "pxNumber" },
+        ] },
+        pyFooterSection: { pyControls: [{ pyFieldName: "pyFooterField", pyControlType: "pxLink" }] },
       };
       const result = parser.extractControls(harnessJson);
       expect(result).toHaveLength(4);
@@ -118,22 +108,11 @@ describe("HarnessSectionParser", () => {
     });
 
     it("should extract property metadata (label, tooltip, defaultValue)", () => {
-      const harnessJson = {
-        pyContentSection: {
-          pyControls: [
-            {
-              pyFieldName: "pyAmount",
-              pyControlType: "pxNumber",
-              pyLabel: "Amount",
-              pyTooltip: "Enter amount",
-              pyDefaultValue: "0",
-              pyMaxLength: 10,
-              pyMinimum: 0,
-              pyMaximum: 1000,
-            },
-          ],
-        },
-      };
+      const harnessJson = { pyContentSection: { pyControls: [{
+        pyFieldName: "pyAmount", pyControlType: "pxNumber", pyLabel: "Amount",
+        pyTooltip: "Enter amount", pyDefaultValue: "0",
+        pyMaxLength: 10, pyMinimum: 0, pyMaximum: 1000,
+      }] } };
       const result = parser.extractControls(harnessJson);
       expect(result[0].label).toBe("Amount");
       expect(result[0].tooltip).toBe("Enter amount");

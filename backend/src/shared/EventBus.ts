@@ -78,6 +78,8 @@ export const Events = {
   INDEX_LIMIT_CONFIG_CHANGED: 'indexlimit:config:changed',
   /** Emitted when admin saves an auth config change — payload: { section, key, value } */
   AUTH_CONFIG_CHANGED: 'auth:config:changed',
+  /** Emitted when admin saves a kbRag (hybrid/RAG) config change - payload: { section, key, value } */
+  KB_RAG_CONFIG_CHANGED: 'kbrag:config:changed',
   /** Emitted when a user's group membership changes — payload: { userId, groupId, action } */
   GROUP_MEMBERSHIP_CHANGED: 'rbac:group:membership',
   /** Emitted when a permission role definition changes — payload: { permissionId, changes } */

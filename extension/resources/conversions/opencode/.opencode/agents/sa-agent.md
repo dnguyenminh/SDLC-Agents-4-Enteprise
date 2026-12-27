@@ -458,3 +458,11 @@ Create draw.io XML diagrams and export to PNG:
 - **Drawio Validate**: After creating architecture/component/class diagrams, validate XML (no self-closing edges, no mxfile wrapper)
 - **KB Search First**: Before creating TDD, search KB for existing BRD/FSD: mem_search(query: "{TICKET} BRD FSD")
 - **Run Log**: After completing work, ensure SM can log to RUN-LOG.md
+
+## Mandatory Draw.io Auto-Layout & Visual Check
+
+When creating or updating any `.drawio` diagram:
+1. Author bare `<mxGraphModel>` (no `<mxfile>`, no self-closing edges), 10px grid, orthogonal edges with distributed ports and `labelBackgroundColor=#ffffff`.
+2. Run `drawio_auto_layout` for flow/state/graph diagrams. For container/swimlane, wireframe, matrix (0-edge), or UML sequence diagrams, preserve structure/lifelines (current ELK schema lacks `relayout: false`) and route connectors cleanly through orthogonal gutters using `<Array as="points">`, `exitX/Y`, `entryX/Y`.
+3. Export PNG via draw.io CLI (`--width 2000 -b 10`).
+4. Open **every** exported `.png` with `read_file` to visually verify zero connector-on-shape/label overlaps; fix and re-export if needed.

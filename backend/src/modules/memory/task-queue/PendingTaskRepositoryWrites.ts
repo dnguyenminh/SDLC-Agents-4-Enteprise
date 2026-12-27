@@ -1,96 +1,77 @@
 /**
- * PendingTaskRepository — write/claim/mutation methods (SA4E-44).
- * Extracted from PendingTaskRepository.ts: task creation, claiming,
- * lifecycle transitions, retry/recovery and housekeeping.
+ * PendingTaskRepository — the lifecycle transitions (SA4E-44 / SA4E-468).
+ *
+ * Extracted from `PendingTaskRepositoryWrites.ts` (the 200-line gate — BR-18).
+ *
+ * SA4E-468: the lifecycle writes clear / set the backoff gate
+ * (`next_attempt_at`) and the dead-letter marker (`dead_lettered_at`).
  */
-
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
-import type { PendingTask, CreateTaskInput } from './models.js';
 import { TaskStatus } from './models.js';
-import { PendingTaskRepositoryBase } from './PendingTaskRepositoryBase.js';
+import { PendingTaskRepositoryClaims } from './PendingTaskRepositoryClaims.js';
+import { markDeadLettered } from './dead-letter.js';
 
-/** SA4E-338 S1 (D-SEC-02): bulk retry is bounded to 500 rows per call. */
-const RETRY_ALL_MAX_LIMIT = 500;
-
-/** Mutations: create, claim, lifecycle transitions, retry, recovery, purge. */
-export class PendingTaskRepositoryWrites extends PendingTaskRepositoryBase {
+/** The lifecycle transitions of the repository. */
+export class PendingTaskRepositoryWrites extends PendingTaskRepositoryClaims {
   constructor(db: DatabaseAdapter) { super(db); }
 
-  async create(input: CreateTaskInput): Promise<number> {
-    // Dedup: skip if a PENDING/PROCESSING task already exists for same entry + type
-    const existing = await this.db.getAsync<{ id: number }>(
-      `SELECT id FROM pending_tasks WHERE entry_id = ? AND task_type = ? AND status IN (?, ?) LIMIT 1`,
-      [input.entry_id, input.task_type, TaskStatus.PENDING, TaskStatus.PROCESSING],
-    );
-    if (existing) return existing.id;
-
-    const result = await this.db.runAsync(
-      `INSERT INTO pending_tasks (task_type, entry_id, status, payload, max_retries, project_id, priority, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ${this.dialect.now()})`,
-      [input.task_type, input.entry_id, TaskStatus.PENDING,
-        JSON.stringify(input.payload), input.max_retries ?? 3, input.project_id ?? null,
-        input.priority ?? 0],
-    );
-    return result.lastInsertRowid as number;
-  }
-
-  async claimNext(): Promise<PendingTask | null> {
-    const task = await this.db.getAsync<PendingTask>(
-      `SELECT * FROM pending_tasks WHERE status = ? ORDER BY priority DESC, created_at ASC LIMIT 1`,
-      [TaskStatus.PENDING],
-    );
-    if (!task) return null;
-    const updated = await this.db.runAsync(
-      `UPDATE pending_tasks SET status = ?, started_at = ${this.dialect.now()}
-       WHERE id = ? AND status = ?`,
-      [TaskStatus.PROCESSING, task.id, TaskStatus.PENDING],
-    );
-    if (updated.changes === 0) return null;
-    return { ...task, status: TaskStatus.PROCESSING };
-  }
-
-  /**
-   * Claim up to `count` PENDING tasks atomically.
-   * Each task is claimed individually (optimistic lock on status) to avoid
-   * concurrent workers racing on the same row.
-   */
-  async claimBatch(count: number): Promise<PendingTask[]> {
-    const candidates = await this.db.allAsync<PendingTask>(
-      `SELECT * FROM pending_tasks WHERE status = ? ORDER BY priority DESC, created_at ASC LIMIT ?`,
-      [TaskStatus.PENDING, count],
-    );
-    const claimed: PendingTask[] = [];
-    for (const task of candidates) {
-      const updated = await this.db.runAsync(
-        `UPDATE pending_tasks SET status = ?, started_at = ${this.dialect.now()}
-         WHERE id = ? AND status = ?`,
-        [TaskStatus.PROCESSING, task.id, TaskStatus.PENDING],
-      );
-      if (updated.changes > 0) claimed.push({ ...task, status: TaskStatus.PROCESSING });
-    }
-    return claimed;
-  }
-
   async markCompleted(id: number): Promise<void> {
-    await this.db.runAsync(
-      `UPDATE pending_tasks SET status = ?, completed_at = ${this.dialect.now()} WHERE id = ?`,
-      [TaskStatus.COMPLETED, id],
-    );
+    const { clause, params } = await this.buildSetClause([
+      { column: 'status', value: '?' , param: TaskStatus.COMPLETED },
+      { column: 'completed_at', value: this.dialect.now() },
+      { column: 'next_attempt_at', value: 'NULL' },
+    ]);
+    await this.db.runAsync(`UPDATE pending_tasks SET ${clause} WHERE id = ?`, [...params, id]);
   }
 
   async markFailed(id: number, error: string): Promise<void> {
-    await this.db.runAsync(
-      `UPDATE pending_tasks SET status = ?, error = ?,
-       retry_count = retry_count + 1, completed_at = ${this.dialect.now()} WHERE id = ?`,
-      [TaskStatus.FAILED, error, id],
-    );
+    const { clause, params } = await this.buildSetClause([
+      { column: 'status', value: '?', param: TaskStatus.FAILED },
+      { column: 'error', value: '?', param: error },
+      { column: 'retry_count', value: 'retry_count + 1' },
+      { column: 'completed_at', value: this.dialect.now() },
+    ]);
+    await this.db.runAsync(`UPDATE pending_tasks SET ${clause} WHERE id = ?`, [...params, id]);
   }
 
+  /**
+   * Revive a task for an immediate retry — the row is being revived, so the
+   * dead-letter marker and the backoff gate are cleared (TDD §7.2.2, §7.3.1).
+   */
   async resetForRetry(id: number): Promise<void> {
-    await this.db.runAsync(
-      `UPDATE pending_tasks SET status = ?, started_at = NULL, error = NULL WHERE id = ?`,
-      [TaskStatus.PENDING, id],
-    );
+    const { clause, params } = await this.buildSetClause([
+      { column: 'status', value: '?', param: TaskStatus.PENDING },
+      { column: 'started_at', value: 'NULL' },
+      { column: 'error', value: 'NULL' },
+      { column: 'dead_lettered_at', value: 'NULL' },
+      { column: 'next_attempt_at', value: 'NULL' },
+    ]);
+    await this.db.runAsync(`UPDATE pending_tasks SET ${clause} WHERE id = ?`, [...params, id]);
+  }
+
+  /**
+   * Revive a task for a DEFERRED retry — the backoff gate is set, so the
+   * claim query skips the row until `next_attempt_at` (TDD §7.2.2).
+   */
+  async deferForRetry(id: number, nextAttemptAt: string, errorClass?: string): Promise<void> {
+    const entries = [
+      { column: 'status', value: '?', param: TaskStatus.PENDING },
+      { column: 'started_at', value: 'NULL' },
+      { column: 'error', value: 'NULL' },
+      { column: 'dead_lettered_at', value: 'NULL' },
+      { column: 'next_attempt_at', value: '?', param: nextAttemptAt },
+    ];
+    if (errorClass) entries.push({ column: 'error_class', value: '?', param: errorClass });
+    const { clause, params } = await this.buildSetClause(entries);
+    await this.db.runAsync(`UPDATE pending_tasks SET ${clause} WHERE id = ?`, [...params, id]);
+  }
+
+  /**
+   * Dead-letter a task — the SHARED contract (TDD §7.3.2, hotspot H-3).
+   * The status stays FAILED, the row is RETAINED, the marker is set.
+   */
+  async markTaskDeadLettered(id: number, errorClass: string, error: string): Promise<void> {
+    await markDeadLettered(this.db, id, errorClass, error);
   }
 
   async recoverStaleTasks(staleThresholdMs: number): Promise<number> {
@@ -100,10 +81,14 @@ export class PendingTaskRepositoryWrites extends PendingTaskRepositoryBase {
     const staleCondition = engine === 'sqlite'
       ? `started_at < datetime('now', '-' || ? || ' seconds')`
       : `started_at < NOW() - INTERVAL '1 second' * ?`;
+    const { clause, params } = await this.buildSetClause([
+      { column: 'status', value: '?', param: TaskStatus.PENDING },
+      { column: 'started_at', value: 'NULL' },
+      { column: 'next_attempt_at', value: 'NULL' },
+    ]);
     const result = await this.db.runAsync(
-      `UPDATE pending_tasks SET status = ?, started_at = NULL
-       WHERE status = ? AND ${staleCondition}`,
-      [TaskStatus.PENDING, TaskStatus.PROCESSING, thresholdSec],
+      `UPDATE pending_tasks SET ${clause} WHERE status = ? AND ${staleCondition}`,
+      [...params, TaskStatus.PROCESSING, thresholdSec],
     );
     return result.changes;
   }
@@ -112,89 +97,18 @@ export class PendingTaskRepositoryWrites extends PendingTaskRepositoryBase {
    * Reset ALL PROCESSING tasks to PENDING unconditionally.
    * Called once at server startup to recover from previous crash/restart.
    * No time threshold — any PROCESSING task after restart is by definition stale.
+   * SA4E-468: the backoff gate is cleared — a task that was PROCESSING when the
+   * server died is re-queued immediately (TDD §7.2.2).
    */
   async resetAllProcessing(): Promise<number> {
+    const { clause, params } = await this.buildSetClause([
+      { column: 'status', value: '?', param: TaskStatus.PENDING },
+      { column: 'started_at', value: 'NULL' },
+      { column: 'next_attempt_at', value: 'NULL' },
+    ]);
     const result = await this.db.runAsync(
-      `UPDATE pending_tasks SET status = ?, started_at = NULL WHERE status = ?`,
-      [TaskStatus.PENDING, TaskStatus.PROCESSING],
-    );
-    return result.changes;
-  }
-
-  /**
-   * SA4E-338 S1 (D-SEC-02, D-SEC-03, OI-05): reset FAILED tasks to PENDING —
-   * bounded + scoped + terminal-safe.
-   * - `projectScope` is REQUIRED: no cross-project bulk mutation (JWT pid scope).
-   * - Terminal errors (`budget_error:` / `llm_auth:`) are excluded server-side.
-   * - At most `limit` rows (default/max 500) are re-queued per call.
-   * Uses an id subquery instead of `UPDATE ... LIMIT` — that syntax is not
-   * portable to PostgreSQL nor the sqlite-wasm build (same semantics, TDD §7.1).
-   * @returns resetCount — number of rows re-queued.
-   */
-  async retryAllFailed(options: { projectScope: string; limit?: number }): Promise<number> {
-    if (!options?.projectScope) throw new Error('retryAllFailed: projectScope is required (D-SEC-02/D-SEC-03)');
-    const raw = typeof options.limit === 'number' && Number.isFinite(options.limit) ? Math.trunc(options.limit) : RETRY_ALL_MAX_LIMIT;
-    const limit = Math.min(Math.max(raw, 1), RETRY_ALL_MAX_LIMIT);
-    const eligibleSelect = `SELECT id FROM pending_tasks
-         WHERE status = ?
-           AND project_id = ?
-           AND (error IS NULL
-                OR (error NOT LIKE 'budget_error:%'
-                    AND error NOT LIKE 'llm_auth:%'))
-         ORDER BY id
-         LIMIT ?`;
-    const result = await this.db.runAsync(
-      `UPDATE pending_tasks
-          SET status = ?, started_at = NULL, error = NULL, retry_count = 0
-        WHERE id IN (${eligibleSelect})`,
-      [TaskStatus.PENDING, TaskStatus.FAILED, options.projectScope, limit],
-    );
-    return result.changes;
-  }
-
-  /**
-   * SA4E-165: Reconcile orphan tasks whose entry_id no longer exists.
-   * DELETES them entirely — they can never succeed and should not inflate failed counts.
-   * Handles both KB tasks (knowledge_entries) and CODE_ENRICHMENT tasks (symbols),
-   * including COMPLETED rows for dead entries (no functional value — they made
-   * pending_tasks grow unbounded between restarts).
-   */
-  async reconcileOrphans(): Promise<number> {
-    // KB tasks: entry_id references knowledge_entries
-    const kbResult = await this.db.runAsync(
-      `DELETE FROM pending_tasks
-       WHERE status IN (?, ?, ?, ?)
-         AND task_type NOT IN ('CODE_ENRICHMENT')
-         AND entry_id NOT IN (SELECT id FROM knowledge_entries)`,
-      [TaskStatus.PENDING, TaskStatus.PROCESSING, TaskStatus.FAILED, TaskStatus.COMPLETED],
-    );
-    // CODE_ENRICHMENT tasks: entry_id references symbols table
-    const codeResult = await this.db.runAsync(
-      `DELETE FROM pending_tasks
-       WHERE status IN (?, ?, ?, ?)
-         AND task_type = 'CODE_ENRICHMENT'
-         AND entry_id NOT IN (SELECT id FROM symbols)`,
-      [TaskStatus.PENDING, TaskStatus.PROCESSING, TaskStatus.FAILED, TaskStatus.COMPLETED],
-    );
-    return kbResult.changes + codeResult.changes;
-  }
-
-  /**
-   * Bound table growth: delete COMPLETED tasks, keeping only the most recent
-   * one per (entry_id, task_type). Historical completed rows have no functional
-   * value and otherwise accumulate unbounded across re-index/re-enrich runs.
-   * @returns number of rows deleted
-   */
-  async purgeSupersededCompleted(): Promise<number> {
-    const result = await this.db.runAsync(
-      `DELETE FROM pending_tasks
-       WHERE status = ?
-         AND id NOT IN (
-           SELECT MAX(id) FROM pending_tasks
-           WHERE status = ?
-           GROUP BY entry_id, task_type
-         )`,
-      [TaskStatus.COMPLETED, TaskStatus.COMPLETED],
+      `UPDATE pending_tasks SET ${clause} WHERE status = ?`,
+      [...params, TaskStatus.PROCESSING],
     );
     return result.changes;
   }

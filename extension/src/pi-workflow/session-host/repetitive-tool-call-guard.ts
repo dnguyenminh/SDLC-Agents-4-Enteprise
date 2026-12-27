@@ -13,7 +13,10 @@
 import type { SessionTurnHooks } from './turn-guards.js';
 import { FailureClassTracker } from './failure-class-tracker.js';
 import { ToolActivityDigest } from './turn-tool-digest.js';
+import { observeCompactionEnd } from './repetitive-guard-observers.js';
 import { loadLedger, type LedgerFile } from '../peer/evidence-ledger.js';
+import { DEFAULT_BUDGET_POLICY } from '../../pi-agent/parametric-budget.js';
+import { deriveExplorationCap } from './parametric-guards.js';
 import {
   DEFAULT_TOKEN_HEADROOM_RATIO, MAX_TOTAL_TOOL_CALLS_PER_TURN, TOOL_BUDGET_REACHED_MESSAGE,
   type RepetitiveGuardOptions, extractUsableTokens, resolveDynamicToolBudget,
@@ -85,12 +88,12 @@ function loadEvidenceLedger(options?: RepetitiveGuardOptions): LedgerFile | unde
 /**
  * The tool-call cap of the guard.
  *
- * Without any budget hint the guard uses the per-turn maximum (25) — the SAME
- * value `resolveDynamicToolBudget` falls back to, so the cap is unchanged.
+ * Uses Poisson-derived `deriveExplorationCap(kStar)` when no explicit budget
+ * hint is provided (even on coordinator tabs without `ctx.ledger`).
  */
 function resolveGuardToolCallCap(options?: RepetitiveGuardOptions): number {
   const budget = options?.budget ?? (options?.usableTokens ? { usableTokens: options.usableTokens } : undefined);
-  if (!budget) return MAX_TOTAL_TOOL_CALLS_PER_TURN;
+  if (!budget) return deriveExplorationCap(DEFAULT_BUDGET_POLICY.defaultExplorationKStar).cap;
   return resolveDynamicToolBudget(budget);
 }
 
@@ -116,6 +119,9 @@ function observe(ctx: GuardContext, event: unknown): void {
   // message_end handler never ran in production and liveContextTokens
   // stayed 0 (the 70% headroom brake kept measuring raw accumulation).
   if (e.type === 'message_end') { observeMessageEnd(ctx, e); return; }
+  // SA4E-454 dot 8.6 Muc 1: a successful compaction opens a NEW context epoch
+  // (the gauge + the read counters + the recovery-read ledger all reset).
+  if (e.type === 'compaction_end') { observeCompactionEnd(ctx, e); return; }
   if (e.type === 'message_update') { observeTextDelta(ctx, e); observeThinkingDelta(ctx, e); }
 }
 

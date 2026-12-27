@@ -74,24 +74,14 @@ describe("ToolProxy", () => {
   });
 
   it("callTool resolves mem_ingest_file against the workspace root (D2 regression, SA4E-356)", async () => {
-    // SA4E-356: the chat path now resolves through the shared PathResolver.
-    // Under vitest no workspace is visible (require-mock note in
-    // backend-local-tools TC-05), so an ABSOLUTE path is used here to prove
-    // the pre-read + absolute-forward wiring; relative resolution is covered
-    // in services/__tests__/path-resolver.test.ts and the fallback rejection
-    // (BR-06b) is asserted below.
+    // SA4E-356: chat path resolves through PathResolver. Under vitest no workspace is visible,
+    // so an ABSOLUTE path proves the pre-read + absolute-forward wiring (rel in path-resolver.test.ts).
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "toolproxy-rel-"));
     const abs = path.join(dir, "rel-notes.md");
     fs.writeFileSync(abs, "relative content", "utf-8");
     try {
       await proxy.callTool("mem_ingest_file", { file_path: abs });
-      expect(httpClient.callTool).toHaveBeenCalledWith(
-        "mem_ingest_file",
-        expect.objectContaining({
-          file_path: abs,
-          content: "relative content",
-        })
-      );
+      expect(httpClient.callTool).toHaveBeenCalledWith("mem_ingest_file", expect.objectContaining({ file_path: abs, content: "relative content" }));
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

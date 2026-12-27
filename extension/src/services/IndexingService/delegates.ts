@@ -5,7 +5,8 @@
 
 import * as vscode from "vscode";
 import { ensureMigrated, getWsHash, secretKey, LEGACY_SECRET } from "../WorkspaceScopeResolver";
-import type { ProgressReporter } from "./types";
+import { IndexPollTimeoutError } from "../IndexerHttpClientChain/errors";
+import type { ProgressReporter, IndexOptions } from "./types";
 import { IndexingServiceBase } from "./base";
 import { getSetting } from "../../config/settings-migration";
 
@@ -91,6 +92,59 @@ export class IndexingServiceDelegates extends IndexingServiceBase {
             this.log(`[Pega Discovery] ⚠️ skipped: ${err.message}`);
             return `⚠️ Pega CodeIntelligence discovery skipped: ${err.message}`;
         }
+    }
+
+    /** SA4E-445 bridge: public accessor for the protected options.code logic. */
+    public async executeCodeIndexing(
+        root: string, options: IndexOptions, report: ProgressReporter,
+        secrets: vscode.SecretStorage | undefined, token: string | undefined,
+        results: string[], isPegaProject: boolean,
+    ): Promise<boolean> {
+        if (isPegaProject) {
+            this.showProgress("Indexing Pega project rules...");
+            const pegaSummary = await this.runPegaProjectIndexer(root, report, secrets);
+            if (pegaSummary) { results.push(pegaSummary); }
+            const discoverySummary = await this.runPegaCodeIntelDiscovery(root, report, secrets);
+            if (discoverySummary) { results.push(discoverySummary); }
+            if (!options.sync) {
+                this.showProgress("Auto-syncing Pega rules to symbols...");
+                report.report({ message: "Auto-syncing indexed Pega rules to symbols + enrichment..." });
+                const { requireProjectId } = await import("../../extension");
+                const projectId = requireProjectId();
+                const syncResult = await this.httpClient.syncPegaRulesToKb(projectId, token);
+                results.push(syncResult.message);
+            }
+        } else {
+            this.showProgress("Scanning source code...");
+            report.report({ message: "Scanning and uploading source code files..." });
+            const res = await this.httpClient.uploadSourceFiles(
+                { report: (v) => { report.report(v); } },
+                token,
+                undefined,
+            );
+            results.push(res.summary);
+            if (options.sync) {
+                this.showProgress("Running full index on uploaded files...");
+                report.report({ message: "Running full index on uploaded files..." });
+                const fullIndexResult = await this.httpClient.triggerFullIndex(token);
+                if (!fullIndexResult.ok) {
+                    results.push(`❌ Full index failed: ${fullIndexResult.error}`);
+                    return false;
+                }
+                this.showProgress("Waiting for index to complete...");
+                report.report({ message: "Waiting for backend index to complete..." });
+                try {
+                    await this.httpClient.pollIndexProgress(token, 600000);
+                } catch (pollError) {
+                    if (pollError instanceof IndexPollTimeoutError) {
+                        results.push("⚠️ Index polling timed out. Index may still be running. Run sync manually.");
+                        return false;
+                    }
+                    throw pollError;
+                }
+            }
+        }
+        return true;
     }
 
     /** Delegate to JiraProjectIndexer — fetch all Jira tickets and ingest into KB. */

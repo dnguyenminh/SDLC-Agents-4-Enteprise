@@ -12,6 +12,11 @@ export interface ToolSearchResult {
 }
 
 export interface ToolSearchService {
-  /** Search available tools by semantic query, returning top-k results sorted by score. */
-  search(query: string, topK: number): Promise<ToolSearchResult[]>;
+  /**
+   * Search available tools by semantic query, returning top-k results sorted
+   * by score. SA4E-461 IC-51 (AC2.7): when `threshold` is provided, results
+   * scoring BELOW it are filtered out BEFORE the top-k slice — the declared
+   * threshold is honoured, never silently ignored.
+   */
+  search(query: string, topK: number, threshold?: number): Promise<ToolSearchResult[]>;
 }

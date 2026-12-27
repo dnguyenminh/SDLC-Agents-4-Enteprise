@@ -1,0 +1,232 @@
+<mxGraphModel adaptiveColors="auto">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <!-- Title -->
+    <mxCell id="title" value="SA4E-470 CRAG Test Execution Flow" style="html=1;fontSize=18;fontStyle=1;align=center;spacingTop=10;spacingBottom=10;" vertex="1" parent="1">
+      <mxGeometry x="10" y="10" width="1000" height="40" as="geometry"/>
+    </mxCell>
+    <!-- Swimlane: PBT -->
+    <mxCell id="swim_pbt" value="PBT (Property-Based Testing)" style="html=1;swimlane;fillColor=#27AE60;fontColor=#FFFFFF;fontSize=13;fontStyle=1;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="10" y="70" width="180" height="400" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt_start" value="Start: fast-check properties" style="html=1;shape=ellipse;fillColor=#2ECC71;fontColor=#FFFFFF;fontSize=11;align=center;" vertex="1" parent="swim_pbt">
+      <mxGeometry x="10" y="50" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt_1" value="PBT-01..04: Heuristic score bounds &amp; monotonicity" style="html=1;shape=rectangle;fillColor=#D5F5E3;fontSize=11;align=center;" vertex="1" parent="swim_pbt">
+      <mxGeometry x="10" y="100" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt_2" value="PBT-05,06: Rewrite bounds &amp; budget" style="html=1;shape=rectangle;fillColor=#D5F5E3;fontSize=11;align=center;" vertex="1" parent="swim_pbt">
+      <mxGeometry x="10" y="150" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt_3" value="PBT-07,08: Fallback order &amp; exhaustion" style="html=1;shape=rectangle;fillColor=#D5F5E3;fontSize=11;align=center;" vertex="1" parent="swim_pbt">
+      <mxGeometry x="10" y="200" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt_4" value="PBT-09: Hash consistency (B-19)" style="html=1;shape=rectangle;fillColor=#D5F5E3;fontSize=11;align=center;" vertex="1" parent="swim_pbt">
+      <mxGeometry x="10" y="250" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt_5" value="PBT-10: Project predicate (K3)" style="html=1;shape=rectangle;fillColor=#D5F5E3;fontSize=11;align=center;" vertex="1" parent="swim_pbt">
+      <mxGeometry x="10" y="300" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt_6" value="PBT-11,12: Composite &amp; empty results" style="html=1;shape=rectangle;fillColor=#D5F5E3;fontSize=11;align=center;" vertex="1" parent="swim_pbt">
+      <mxGeometry x="10" y="350" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="pbt_pass" value="✅ All PBT Pass → Next Level" style="html=1;shape=ellipse;fillColor=#27AE60;fontColor=#FFFFFF;fontSize=11;align=center;" vertex="1" parent="swim_pbt">
+      <mxGeometry x="10" y="400" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <!-- Swimlane: UT -->
+    <mxCell id="swim_ut" value="UT (Unit Testing)" style="html=1;swimlane;fillColor=#2980B9;fontColor=#FFFFFF;fontSize=13;fontStyle=1;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="200" y="70" width="180" height="400" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut_start" value="Start: vitest unit tests" style="html=1;shape=ellipse;fillColor=#3498DB;fontColor=#FFFFFF;fontSize=11;align=center;" vertex="1" parent="swim_ut">
+      <mxGeometry x="10" y="50" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut_1" value="UT-01..25: Retrieval Evaluator" style="html=1;shape=rectangle;fillColor=#D6EAF8;fontSize=11;align=center;" vertex="1" parent="swim_ut">
+      <mxGeometry x="10" y="100" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut_2" value="UT-26..50: Query Rewriter" style="html=1;shape=rectangle;fillColor=#D6EAF8;fontSize=11;align=center;" vertex="1" parent="swim_ut">
+      <mxGeometry x="10" y="150" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut_3" value="UT-51..70: Fallback Chain" style="html=1;shape=rectangle;fillColor=#D6EAF8;fontSize=11;align=center;" vertex="1" parent="swim_ut">
+      <mxGeometry x="10" y="200" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut_4" value="UT-71..85: Config &amp; Utilities" style="html=1;shape=rectangle;fillColor=#D6EAF8;fontSize=11;align=center;" vertex="1" parent="swim_ut">
+      <mxGeometry x="10" y="250" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut_coverage" value="Coverage ≥80% on new modules" style="html=1;shape=rectangle;fillColor=#D6EAF8;fontSize=11;align=center;" vertex="1" parent="swim_ut">
+      <mxGeometry x="10" y="300" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="ut_pass" value="✅ All UT Pass → Next Level" style="html=1;shape=ellipse;fillColor=#2980B9;fontColor=#FFFFFF;fontSize=11;align=center;" vertex="1" parent="swim_ut">
+      <mxGeometry x="10" y="350" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <!-- Swimlane: IT -->
+    <mxCell id="swim_it" value="IT (Integration Testing)" style="html=1;swimlane;fillColor=#8E44AD;fontColor=#FFFFFF;fontSize=13;fontStyle=1;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="390" y="70" width="180" height="400" as="geometry"/>
+    </mxCell>
+    <mxCell id="it_start" value="Start: in-process Hono app" style="html=1;shape=ellipse;fillColor=#9B59B6;fontColor=#FFFFFF;fontSize=11;align=center;" vertex="1" parent="swim_it">
+      <mxGeometry x="10" y="50" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="it_1" value="IT-01..06: Full CRAG Loop" style="html=1;shape=rectangle;fillColor=#E8DAEF;fontSize=11;align=center;" vertex="1" parent="swim_it">
+      <mxGeometry x="10" y="100" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="it_2" value="IT-07: H6 Flag OFF (Legacy)" style="html=1;shape=rectangle;fillColor=#E8DAEF;fontSize=11;align=center;" vertex="1" parent="swim_it">
+      <mxGeometry x="10" y="150" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="it_3" value="IT-08..10: Project Isolation (K3)" style="html=1;shape=rectangle;fillColor=#E8DAEF;fontSize=11;align=center;" vertex="1" parent="swim_it">
+      <mxGeometry x="10" y="200" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="it_4" value="IT-11..12: Audit + PII Masking" style="html=1;shape=rectangle;fillColor=#E8DAEF;fontSize=11;align=center;" vertex="1" parent="swim_it">
+      <mxGeometry x="10" y="250" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="it_5" value="IT-13..16: Composite + Config + Metadata" style="html=1;shape=rectangle;fillColor=#E8DAEF;fontSize=11;align=center;" vertex="1" parent="swim_it">
+      <mxGeometry x="10" y="300" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="it_6" value="IT-17..25: Error Handling + Gate" style="html=1;shape=rectangle;fillColor=#E8DAEF;fontSize=11;align=center;" vertex="1" parent="swim_it">
+      <mxGeometry x="10" y="350" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="it_pass" value="✅ All IT Pass → Next Level" style="html=1;shape=ellipse;fillColor=#8E44AD;fontColor=#FFFFFF;fontSize=11;align=center;" vertex="1" parent="swim_it">
+      <mxGeometry x="10" y="400" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <!-- Swimlane: E2E-API -->
+    <mxCell id="swim_e2e_api" value="E2E-API (Real Server)" style="html=1;swimlane;fillColor=#E67E22;fontColor=#FFFFFF;fontSize=13;fontStyle=1;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="580" y="70" width="180" height="400" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_api_start" value="Start: UAT server :3001" style="html=1;shape=ellipse;fillColor=#F39C12;fontColor=#FFFFFF;fontSize=11;align=center;" vertex="1" parent="swim_e2e_api">
+      <mxGeometry x="10" y="50" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_api_1" value="E2E-API-01..06: Full Loop Scenarios" style="html=1;shape=rectangle;fillColor=#FDEBD0;fontSize=11;align=center;" vertex="1" parent="swim_e2e_api">
+      <mxGeometry x="10" y="100" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_api_2" value="E2E-API-07: H6 OFF Legacy" style="html=1;shape=rectangle;fillColor=#FDEBD0;fontSize=11;align=center;" vertex="1" parent="swim_e2e_api">
+      <mxGeometry x="10" y="150" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_api_3" value="E2E-API-08..11: Isolation + Metadata" style="html=1;shape=rectangle;fillColor=#FDEBD0;fontSize=11;align=center;" vertex="1" parent="swim_e2e_api">
+      <mxGeometry x="10" y="200" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_api_4" value="E2E-API-12..15: Config Overrides" style="html=1;shape=rectangle;fillColor=#FDEBD0;fontSize=11;align=center;" vertex="1" parent="swim_e2e_api">
+      <mxGeometry x="10" y="250" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_api_5" value="E2E-API-16..21: PII + Audit + Pega" style="html=1;shape=rectangle;fillColor=#FDEBD0;fontSize=11;align=center;" vertex="1" parent="swim_e2e_api">
+      <mxGeometry x="10" y="300" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_api_6" value="E2E-API-22..27: Auto Metrics M-470.x" style="html=1;shape=rectangle;fillColor=#FDEBD0;fontSize=11;align=center;" vertex="1" parent="swim_e2e_api">
+      <mxGeometry x="10" y="350" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_api_pass" value="✅ All E2E-API Pass → Next Level" style="html=1;shape=ellipse;fillColor=#E67E22;fontColor=#FFFFFF;fontSize=11;align=center;" vertex="1" parent="swim_e2e_api">
+      <mxGeometry x="10" y="400" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <!-- Swimlane: E2E-UI -->
+    <mxCell id="swim_e2e_ui" value="E2E-UI (Playwright)" style="html=1;swimlane;fillColor=#F39C12;fontColor=#FFFFFF;fontSize=13;fontStyle=1;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="770" y="70" width="180" height="400" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_ui_start" value="Start: VS Code Extension" style="html=1;shape=ellipse;fillColor=#F39C12;fontColor=#FFFFFF;fontSize=11;align=center;" vertex="1" parent="swim_e2e_ui">
+      <mxGeometry x="10" y="50" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_ui_1" value="E2E-UI-01..03: Results + Refusal + Trace" style="html=1;shape=rectangle;fillColor=#FDEBD0;fontSize=11;align=center;" vertex="1" parent="swim_e2e_ui">
+      <mxGeometry x="10" y="100" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_ui_2" value="E2E-UI-04..05: Loading + Error States" style="html=1;shape=rectangle;fillColor=#FDEBD0;fontSize=11;align=center;" vertex="1" parent="swim_e2e_ui">
+      <mxGeometry x="10" y="150" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_ui_3" value="E2E-UI-06..08: PII + Project + H6 UI" style="html=1;shape=rectangle;fillColor=#FDEBD0;fontSize=11;align=center;" vertex="1" parent="swim_e2e_ui">
+      <mxGeometry x="10" y="200" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2e_ui_pass" value="✅ All E2E-UI Pass → Next Level" style="html=1;shape=ellipse;fillColor=#F39C12;fontColor=#FFFFFF;fontSize=11;align=center;" vertex="1" parent="swim_e2e_ui">
+      <mxGeometry x="10" y="250" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <!-- Swimlane: SIT -->
+    <mxCell id="swim_sit" value="SIT (Manual Exploratory)" style="html=1;swimlane;fillColor=#E74C3C;fontColor=#FFFFFF;fontSize=13;fontStyle=1;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="960" y="70" width="180" height="400" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit_start" value="Start: Browser Manual Test" style="html=1;shape=ellipse;fillColor=#C0392B;fontColor=#FFFFFF;fontSize=11;align=center;" vertex="1" parent="swim_sit">
+      <mxGeometry x="10" y="50" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit_1" value="SIT-01..04: Visual Verification" style="html=1;shape=rectangle;fillColor=#FADBD8;fontSize=11;align=center;" vertex="1" parent="swim_sit">
+      <mxGeometry x="10" y="100" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit_2" value="SIT-05..08: Edge Cases" style="html=1;shape=rectangle;fillColor=#FADBD8;fontSize=11;align=center;" vertex="1" parent="swim_sit">
+      <mxGeometry x="10" y="150" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit_3" value="SIT-09: Cross-Browser" style="html=1;shape=rectangle;fillColor=#FADBD8;fontSize=11;align=center;" vertex="1" parent="swim_sit">
+      <mxGeometry x="10" y="200" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit_4" value="SIT-10: Perceived Latency" style="html=1;shape=rectangle;fillColor=#FADBD8;fontSize=11;align=center;" vertex="1" parent="swim_sit">
+      <mxGeometry x="10" y="250" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit_5" value="SIT-11..15: Exploratory" style="html=1;shape=rectangle;fillColor=#FADBD8;fontSize=11;align=center;" vertex="1" parent="swim_sit">
+      <mxGeometry x="10" y="300" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <mxCell id="sit_pass" value="✅ All SIT Complete → Sign-off" style="html=1;shape=ellipse;fillColor=#E74C3C;fontColor=#FFFFFF;fontSize=11;align=center;" vertex="1" parent="swim_sit">
+      <mxGeometry x="10" y="350" width="160" height="35" as="geometry"/>
+    </mxCell>
+    <!-- Defect Feedback Loops -->
+    <mxCell id="defect_loop_ut" value="❌ Fail" style="html=1;shape=connector;strokeColor=#E74C3C;fontSize=10;fontColor=#E74C3C;align=center;" edge="1" parent="1">
+      <mxGeometry x="190" y="350" width="10" height="10" as="geometry">
+        <mxPoint x="190" y="350" as="sourcePoint"/>
+        <mxPoint x="200" y="100" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="defect_loop_it" value="❌ Fail" style="html=1;shape=connector;strokeColor=#E74C3C;fontSize=10;fontColor=#E74C3C;align=center;" edge="1" parent="1">
+      <mxGeometry x="380" y="400" width="10" height="10" as="geometry">
+        <mxPoint x="380" y="400" as="sourcePoint"/>
+        <mxPoint x="390" y="100" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="defect_loop_e2e" value="❌ Fail" style="html=1;shape=connector;strokeColor=#E74C3C;fontSize=10;fontColor=#E74C3C;align=center;" edge="1" parent="1">
+      <mxGeometry x="570" y="400" width="10" height="10" as="geometry">
+        <mxPoint x="570" y="400" as="sourcePoint"/>
+        <mxPoint x="580" y="100" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="defect_loop_ui" value="❌ Fail" style="html=1;shape=connector;strokeColor=#E74C3C;fontSize=10;fontColor=#E74C3C;align=center;" edge="1" parent="1">
+      <mxGeometry x="760" y="250" width="10" height="10" as="geometry">
+        <mxPoint x="760" y="250" as="sourcePoint"/>
+        <mxPoint x="770" y="100" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="defect_loop_sit" value="❌ Fail" style="html=1;shape=connector;strokeColor=#E74C3C;fontSize=10;fontColor=#E74C3C;align=center;" edge="1" parent="1">
+      <mxGeometry x="950" y="350" width="10" height="10" as="geometry">
+        <mxPoint x="950" y="350" as="sourcePoint"/>
+        <mxPoint x="960" y="100" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <!-- Forward Arrows Between Levels -->
+    <mxCell id="arrow_pbt_ut" value="" style="html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#27AE60;strokeWidth=2;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="190" y="250" as="sourcePoint"/>
+        <mxPoint x="200" y="250" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="arrow_ut_it" value="" style="html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#2980B9;strokeWidth=2;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="380" y="360" as="sourcePoint"/>
+        <mxPoint x="390" y="360" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="arrow_it_e2e" value="" style="html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#8E44AD;strokeWidth=2;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="570" y="410" as="sourcePoint"/>
+        <mxPoint x="580" y="410" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="arrow_e2e_ui" value="" style="html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#E67E22;strokeWidth=2;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="760" y="260" as="sourcePoint"/>
+        <mxPoint x="770" y="260" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="arrow_ui_sit" value="" style="html=1;edgeStyle=orthogonalEdgeStyle;strokeColor=#F39C12;strokeWidth=2;endArrow=block;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="950" y="260" as="sourcePoint"/>
+        <mxPoint x="960" y="260" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <!-- Entry/Exit Criteria Box -->
+    <mxCell id="criteria" value="Entry/Exit Criteria per Level:" style="html=1;fillColor=#FFF3E0;fontSize=11;fontStyle=1;align=left;spacingLeft=10;spacingTop=10;" vertex="1" parent="1">
+      <mxGeometry x="10" y="490" width="1130" height="180" as="geometry"/>
+    </mxCell>
+    <mxCell id="criteria_text" value="PBT: Code compiles → All 12 properties pass | UT: Deps installed → 85 tests pass, ≥80% coverage | IT: Backend starts, DB accessible → 42 tests pass | E2E-API: UAT :3001 healthy, auth token → 28 tests pass | E2E-UI: Extension loads → 8 tests pass | SIT: UAT stable, data seeded → 15 scenarios complete" style="html=1;fillColor=#FFF3E0;fontSize=10;align=left;spacingLeft=10;spacingTop=10;" vertex="1" parent="criteria">
+      <mxGeometry x="0" y="30" width="1130" height="150" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

@@ -83,31 +83,14 @@ describe("DEFECT-CDP-01 — IdeSessionManager launch & frame evaluation", () => 
   it("evaluate() targets matching nested vscode-webview frame for substring & regex, else falls back to page", async () => {
     const pageEval = vi.fn(async (s: string) => `page:${s}`);
     const webviewEval = vi.fn(async (s: string) => `webview:${s}`);
-    const nestedWebviewFrame = {
-      url: () => "vscode-webview://1234-abc/index.html?id=sdlcChatPanel&purpose=webviewView",
-      evaluate: webviewEval,
-      childFrames: () => [],
-    };
-    const hostFrame = {
-      url: () => "vscode-file://vscode-app/workbench.html",
-      evaluate: vi.fn(),
-      childFrames: () => [nestedWebviewFrame],
-    };
-    const fakePage = {
-      url: () => "vscode-file://vscode-app/workbench.html",
-      evaluate: pageEval,
-      frames: () => [hostFrame],
-    };
-
+    const nestedWebviewFrame = { url: () => "vscode-webview://1234-abc/index.html?id=sdlcChatPanel&purpose=webviewView", evaluate: webviewEval, childFrames: () => [] };
+    const hostFrame = { url: () => "vscode-file://vscode-app/workbench.html", evaluate: vi.fn(), childFrames: () => [nestedWebviewFrame] };
+    const fakePage = { url: () => "vscode-file://vscode-app/workbench.html", evaluate: pageEval, frames: () => [hostFrame] };
     const mgr = new IdeSessionManager();
     (mgr as unknown as { sessions: Map<string, unknown> }).sessions.set("ide-1", {
-      id: "ide-1",
-      ide: "kiro",
-      cdpEndpoint: "http://127.0.0.1:9222",
-      spawnedByLaunch: false,
+      id: "ide-1", ide: "kiro", cdpEndpoint: "http://127.0.0.1:9222", spawnedByLaunch: false,
       browser: { pages: async () => [fakePage] },
     });
-
     expect(await mgr.evaluate("ide-1", "1+1")).toBe("page:1+1");
     expect(await mgr.evaluate("ide-1", "document.title", "vscode-webview://")).toBe("webview:document.title");
     expect(await mgr.evaluate("ide-1", "window.ok", "vscode-webview://.*purpose=webviewView")).toBe("webview:window.ok");

@@ -48,7 +48,7 @@ function Get-TargetedTestPatterns {
     "sa4e-445-uat-preuat-gate*.test.ts",  # Gói Pre-UAT Gate — root cause ESM
     "sa4e-445-uat-round5*.test.ts",       # Vòng 5 — chunk của lượt control + built-in
     "sa4e-445-uat-round6*.test.ts",       # Vòng 6 — 5 trụ cột 16K
-    "sa4e-445-uat-7e010c33*.test.ts"      # UAT 7e010c33 — gap hallucination (UNSCANNED DIRS + anti-fabrication)
+    "sa4e-445-uat-7e010c33*.test.ts", "sa4e-454-harness-m2*.test.ts"  # UAT 7e010c33 + SA4E-454 M2 (H2/H3/H4 adversarial replay)
   )
 }
 

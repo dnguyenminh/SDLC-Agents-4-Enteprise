@@ -1,0 +1,204 @@
+<mxGraphModel dx="900" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <!-- Participants -->
+    <mxCell id="2" value="TaskWorker" style="actor;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="50" y="30" width="120" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="3" value="EnrichmentEngine" style="actor;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;" vertex="1" parent="1">
+      <mxGeometry x="220" y="30" width="120" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="4" value="BudgetGuard" style="actor;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;" vertex="1" parent="1">
+      <mxGeometry x="390" y="30" width="120" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="5" value="OpenAI API" style="actor;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#C62828;" vertex="1" parent="1">
+      <mxGeometry x="560" y="30" width="120" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="6" value="Database" style="cylinder3;whiteSpace=wrap;html=1;fillColor=#D1C4E9;strokeColor=#512DA8;" vertex="1" parent="1">
+      <mxGeometry x="730" y="30" width="120" height="50" as="geometry"/>
+    </mxCell>
+    
+    <!-- Lifelines -->
+    <mxCell id="7" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1565C0;strokeWidth=1;dashed=1;" edge="1" parent="1" source="2" target="2">
+      <mxGeometry y="80" width="120" height="700" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="8" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1976D2;strokeWidth=1;dashed=1;" edge="1" parent="1" source="3" target="3">
+      <mxGeometry y="80" width="120" height="700" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="9" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1976D2;strokeWidth=1;dashed=1;" edge="1" parent="1" source="4" target="4">
+      <mxGeometry y="80" width="120" height="700" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="10" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C62828;strokeWidth=1;dashed=1;" edge="1" parent="1" source="5" target="5">
+      <mxGeometry y="80" width="120" height="700" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="11" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#512DA8;strokeWidth=1;dashed=1;" edge="1" parent="1" source="6" target="6">
+      <mxGeometry y="80" width="120" height="700" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <!-- Messages -->
+    <!-- 1. enrichSymbol -->
+    <mxCell id="12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="2" target="3">
+      <mxGeometry y="100" relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="170" y="100"/>
+        <mxPoint as="targetPoint" x="220" y="100"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="13" value="enrichSymbol(symbol)" style="text;html=1;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="12">
+      <mxGeometry x="0" y="-15" width="120" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <!-- 2. BudgetGuard.check -->
+    <mxCell id="14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="3" target="4">
+      <mxGeometry y="160" relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="340" y="160"/>
+        <mxPoint as="targetPoint" x="390" y="160"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="15" value="check(digest, window, overhead)" style="text;html=1;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="14">
+      <mxGeometry x="0" y="-15" width="180" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <!-- 3. BudgetDecision -->
+    <mxCell id="16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="1" source="4" target="3">
+      <mxGeometry y="220" relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="390" y="220"/>
+        <mxPoint as="targetPoint" x="340" y="220"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="17" value="BudgetDecision{withinBudget, inputBudget}" style="text;html=1;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="16">
+      <mxGeometry x="0" y="-15" width="200" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <!-- 4a. withinBudget = true: single-shot -->
+    <mxCell id="18" value="[withinBudget=true]" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F57C00;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="220" y="280" width="120" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="3" target="18">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="18" target="5">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="340" y="305"/>
+        <mxPoint as="targetPoint" x="560" y="305"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="21" value="POST /chat/completions\n(single-shot)" style="text;html=1;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="20">
+      <mxGeometry x="0" y="-15" width="150" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <!-- 4b. withinBudget = false: map-reduce -->
+    <mxCell id="22" value="[withinBudget=false]" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F57C00;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="220" y="380" width="120" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="18" target="22">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="24" value="route to map-reduce" style="text;html=1;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="23">
+      <mxGeometry x="0" y="-15" width="120" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="22" target="5">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="340" y="405"/>
+        <mxPoint as="targetPoint" x="560" y="405"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="26" value="POST /chat/completions\n(chunks)" style="text;html=1;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="25">
+      <mxGeometry x="0" y="-15" width="140" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="5" target="3">
+      <mxGeometry y="470" relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="560" y="470"/>
+        <mxPoint as="targetPoint" x="340" y="470"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="28" value="aggregate chunks" style="text;html=1;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="27">
+      <mxGeometry x="0" y="-15" width="120" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <!-- 5. Response from OpenAI -->
+    <mxCell id="29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="5" target="3">
+      <mxGeometry y="530" relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="560" y="530"/>
+        <mxPoint as="targetPoint" x="340" y="530"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="30" value="200 OK {summary, tags}\nOR 400 context_overflow" style="text;html=1;strokeColor=#C62828;fontSize=11;" vertex="1" parent="29">
+      <mxGeometry x="0" y="-15" width="180" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <!-- 6. 400 context_overflow handling -->
+    <mxCell id="31" value="[400 context_overflow]" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#C62828;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="390" y="590" width="120" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="3" target="31">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    
+    <!-- 6a. First overflow: re-budget -->
+    <mxCell id="33" value="[first overflow]" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F57C00;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="390" y="660" width="120" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="31" target="33">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="35" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="33" target="4">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="390" y="685"/>
+        <mxPoint as="targetPoint" x="390" y="685"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="36" value="re-budget (bodyBudget / 2)" style="text;html=1;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="35">
+      <mxGeometry x="0" y="-15" width="150" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="37" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="33" target="5">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="510" y="685"/>
+        <mxPoint as="targetPoint" x="560" y="685"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="38" value="POST /chat/completions\n(retry)" style="text;html=1;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="37">
+      <mxGeometry x="0" y="-15" width="140" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <!-- 6b. Second overflow: terminal -->
+    <mxCell id="39" value="[second overflow]" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#C62828;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="390" y="740" width="120" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="40" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="33" target="39">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="41" value="classify terminal" style="text;html=1;strokeColor=#C62828;fontSize=11;" vertex="1" parent="40">
+      <mxGeometry x="0" y="-15" width="120" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="42" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="39" target="3">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="43" value="error_class=context_overflow\nretryable=false" style="text;html=1;strokeColor=#C62828;fontSize=11;" vertex="1" parent="42">
+      <mxGeometry x="0" y="-15" width="150" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    
+    <!-- 7. Dead-letter -->
+    <mxCell id="44" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="3" target="2">
+      <mxGeometry y="800" relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="280" y="800"/>
+        <mxPoint as="targetPoint" x="170" y="800"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="45" value="EnrichmentResult{error: {class: 'context_overflow', retryable: false}}" style="text;html=1;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="44">
+      <mxGeometry x="0" y="-15" width="250" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="46" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="2" target="6">
+      <mxGeometry y="850" relative="1" as="geometry">
+        <mxPoint as="sourcePoint" x="110" y="850"/>
+        <mxPoint as="targetPoint" x="730" y="850"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="47" value="markDeadLettered(taskId, 'context_overflow', error)" style="text;html=1;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="46">
+      <mxGeometry x="0" y="-15" width="250" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="48" value="UPDATE pending_tasks SET dead_lettered_at=now()\nWHERE id=?" style="text;html=1;strokeColor=#512DA8;fontSize=11;" vertex="1" parent="47">
+      <mxGeometry x="0" y="-15" width="250" height="20" as="geometry" relative="1"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

@@ -3,12 +3,51 @@
  * prefix, tags, module). Dialect-portable: plain LIKE with an explicit '!'
  * escape character works the same on SQLite, PostgreSQL and MySQL.
  */
-import { DEFAULT_EXCLUDED_TYPES, type SearchFilters } from '../search-filters.js';
+import {
+  DEFAULT_EXCLUDED_TYPES, WORKER_FINDING_TYPE, type SearchFilters,
+} from '../search-filters.js';
 
 /** WHERE fragments + their positional params. */
 export interface FilterSql {
   clauses: string[];
   params: unknown[];
+}
+
+/** SA4E-468 — the options that change the filter MODE (not its narrowing). */
+export interface SearchFilterOptions {
+  /**
+   * Lift the WORKER_FINDING exclusion for the session addressed by
+   * `filters.sourcePrefix`. WORKER_TASK stays excluded always.
+   */
+  includeWorkerFindings?: boolean;
+  /**
+   * SA4E-461 Wave 2 — skip the Pega symbols dual-read (IC-43). The hybrid
+   * BM25 leg fuses on `knowledge_entries.id`; symbols live in a DIFFERENT id
+   * space (collision risk) and Pega knowledge rides the dedicated GraphLeg.
+   * The legacy `mem_search` behaviour (flag off) is unchanged.
+   */
+  skipPegaDualRead?: boolean;
+  /**
+   * SA4E-461 Wave 2 — the FTS-error hook (IC-43 "lỗi không bị nuốt"). When
+   * provided it REPLACES the legacy `console.warn` swallow: the caller
+   * (Bm25Leg) surfaces the error instead of an empty silent result.
+   */
+  onFtsError?: (err: Error) => void;
+}
+
+/**
+ * SA4E-461 Wave 2 — report an FTS failure (IC-43). With the hybrid hook the
+ * error is surfaced to the caller; without it the legacy console.warn
+ * behaviour is preserved bit-for-bit.
+ */
+export function reportFtsError(
+  hook: ((err: Error) => void) | undefined, err: unknown, engineName: string,
+): void {
+  if (hook) {
+    hook(err instanceof Error ? err : new Error(String(err)));
+    return;
+  }
+  console.warn(`[MemoryEngine] search ${engineName} fts failed`, err);
 }
 
 /** Escape LIKE wildcards with '!' (paired with ESCAPE '!'). */
@@ -74,24 +113,61 @@ function moduleClause(tagsCol: string, modulePath: string, out: FilterSql): void
 }
 
 /**
+ * SA4E-468 — the types hidden from a search without an explicit type.
+ * With the flag on, only WORKER_FINDING is un-hidden; WORKER_TASK stays
+ * excluded always (a delegated task brief is an internal artefact).
+ */
+function excludedTypes(includeWorker: boolean): readonly string[] {
+  return includeWorker
+    ? DEFAULT_EXCLUDED_TYPES.filter((t) => t !== WORKER_FINDING_TYPE)
+    : DEFAULT_EXCLUDED_TYPES;
+}
+
+/**
+ * SA4E-481 (SEC-05): ref_name isolation clause shared by legacy, hybrid
+ * fusion, and the vector leg (Pass 1 active ref, Pass 2 explicit NULL fallback).
+ */
+export function buildRefFilterSql(
+  filters: Pick<SearchFilters, 'refName' | 'refNameNullOnly'> | undefined,
+  alias?: string,
+): FilterSql {
+  const out: FilterSql = { clauses: [], params: [] };
+  if (filters?.refNameNullOnly) {
+    out.clauses.push(`${col(alias, 'ref_name')} IS NULL`);
+  } else if (filters?.refName) {
+    out.clauses.push(`${col(alias, 'ref_name')} = ?`);
+    out.params.push(filters.refName);
+  }
+  return out;
+}
+
+/**
  * Build filter clauses for knowledge_entries.
  * When no explicit type is requested, session-scoped types (WORKER_FINDING)
  * are excluded so they never add noise to normal searches.
  * @param explicitType - Type the caller asked for (disables default exclusion)
  * @param filters - Optional source-prefix / tags / module narrowing
  * @param alias - Table alias (e.g. 'ke') or undefined for bare columns
+ * @param options - SA4E-468 mode flag (includeWorkerFindings)
  */
 export function buildFilterSql(
   explicitType: string | undefined,
   filters: SearchFilters | undefined,
   alias?: string,
+  options?: SearchFilterOptions,
 ): FilterSql {
+  const includeWorker = options?.includeWorkerFindings ?? filters?.includeWorkerFindings ?? false;
   const out: FilterSql = { clauses: [], params: [] };
-  if (!explicitType && DEFAULT_EXCLUDED_TYPES.length > 0) {
+  const excluded = excludedTypes(includeWorker);
+  if (!explicitType && excluded.length > 0) {
     // NULL-safe: a bare NOT IN would also drop legacy rows with type = NULL.
     const typeCol = col(alias, 'type');
-    out.clauses.push(`(${typeCol} IS NULL OR ${typeCol} NOT IN (${DEFAULT_EXCLUDED_TYPES.map(() => '?').join(', ')}))`);
-    out.params.push(...DEFAULT_EXCLUDED_TYPES);
+    out.clauses.push(`(${typeCol} IS NULL OR ${typeCol} NOT IN (${excluded.map(() => '?').join(', ')}))`);
+    out.params.push(...excluded);
+  }
+  // SA4E-468 defense-in-depth: the flag is only safe with a session prefix.
+  if (includeWorker && !filters?.sourcePrefix) {
+    throw new Error('include_worker_findings requires source_prefix (e.g. "worker-findings/<sessionId>/")');
   }
   if (filters?.sourcePrefix) {
     out.clauses.push(`${col(alias, 'source')} LIKE ? ESCAPE '!'`);
@@ -99,5 +175,8 @@ export function buildFilterSql(
   }
   for (const tag of filters?.tags ?? []) tagClause(col(alias, 'tags'), tag, out);
   if (filters?.module) moduleClause(col(alias, 'tags'), filters.module, out);
+  const ref = buildRefFilterSql(filters, alias);
+  out.clauses.push(...ref.clauses);
+  out.params.push(...ref.params);
   return out;
 }

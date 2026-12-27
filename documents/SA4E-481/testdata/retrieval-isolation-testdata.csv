@@ -1,0 +1,9 @@
+test_case_id,caller_user,query_text,active_ref,expected_refs_returned,expected_forbidden_refs,expected_ref_fallback_used,expected_result,description
+PBT-06,user-owner,overlap-keyword,feature/R1,feature/R1,feature/R2,false,Zero cross-branch rows,Generated distinct refs never leak across queries
+IT-07,user-owner,isolation-token,feature/A,feature/A,feature/B|NULL,false,Exact branch hit,Pass 1 returns only feature/A entries
+IT-08,user-owner,shared-only-token,feature/A,NULL,feature/B,true,Explicit NULL fallback,Pass 2 falls back only to ref_name IS NULL
+IT-08,user-owner,archived-branch-token,feature/A,NULL,feature/A|feature/B,true,Archived treated as 0 hits,Archived active-ref rows trigger NULL fallback
+IT-09,user-owner,private-note-token,feature/A,,user-other-private-note,true,user_id isolation preserved,User B private note never returned in fallback
+IT-09,user-owner,shared-only-token,,NULL,feature/A|feature/B,false,Legacy caller compatible,Absent ref_name preserves legacy shared retrieval
+IT-10,user-owner,isolation-token,feature/A,feature/A,feature/B,false,Legacy/Hybrid/CRAG + idx_ke_project_ref,All 3 search paths propagate ref_name and use index
+E2E-API-01,user-owner,lifecycle-token,feature/A,feature/A,feature/B,false,Full HTTP ingest-search-finalize,End-to-end isolation before finalize and PROJECT visibility after

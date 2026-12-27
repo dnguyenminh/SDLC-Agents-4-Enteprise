@@ -5,8 +5,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { resolveWithinWorkspace } from '../../../shared/path-safety.js';
+import { symlinkEscape } from '../../../shared/real-path-containment.js';
 import { classifyFormat, normalizeExt } from '../ingest/FormatClassifier.js';
 import type { ConvertToolResolver } from '../ingest/ConvertToolResolver.js';
+import { readMultimodal } from './ingest-multimodal.js';
+import type { Provenance } from '../ingest/multimodal/models/MultimodalTypes.js';
 
 export function tierForType(type: string): string {
   switch (type) {
@@ -34,24 +37,38 @@ export function inferOwner(source?: string): string {
  * legacy branch uses, so `../` traversal and NUL bytes never escape the
  * workspace (the old cwd-relative fallback is closed). Returns null → callers
  * report file-not-found / rejection with their usual contract.
+ *
+ * SA4E-475 F-1 (site #3 — the READ path) — defence in depth: the file that is
+ * actually opened is re-checked against the EFFECTIVE root in REAL path form,
+ * so `fs.promises.readFile` can never follow a junction/symlink out of the
+ * boundary even if a caller skipped the gate. A missing file is NOT an escape:
+ * it keeps its "file not found" contract.
  */
 export function resolvePath(fp: string, workspace: string): string | null {
-  if (path.isAbsolute(fp)) return path.resolve(fp);
-  return resolveWithinWorkspace(workspace, fp);
+  const resolved = path.isAbsolute(fp) ? path.resolve(fp) : resolveWithinWorkspace(workspace, fp);
+  if (resolved === null) return null;
+  if (symlinkEscape(workspace, resolved) !== null) return null;
+  return resolved;
 }
 
 export interface IngestFileResponse {
-  status: 'ingested' | 'unconvertible';
+  status: 'ingested' | 'skipped' | 'unconvertible' | 'rejected';
   entries?: number;
   file?: string;
   reason?: string;
+  /** SA4E-473: machine-readable refusal code. */
+  code?: string;
+  /** SA4E-460: 'degraded' when the entry was stored but its chunks were not (fail closed, never silent). */
+  chunk_status?: 'degraded';
+  chunk_error?: string;
 }
 
 export function unconvertibleMessage(filePath: string, reason: string): string {
   return JSON.stringify({ status: 'unconvertible', file: filePath, reason } satisfies IngestFileResponse);
 }
 
-export type ReadOutcome = { ok: true; text: string } | { ok: false; response: string };
+/** provenance is set for extracted (multimodal) content only. */
+export type ReadOutcome = { ok: true; text: string; provenance?: Provenance } | { ok: false; response: string };
 
 /** Resolve + read file content (markdown/text/base64/converter), or an early-return response. */
 export async function readFileContent(
@@ -59,30 +76,24 @@ export async function readFileContent(
 ): Promise<ReadOutcome> {
   const format = classifyFormat({ filePath });
   const providedContent = a.content as string | undefined;
-  const contentBase64 = a.content_base64 as string | undefined;
-
+  // SA4E-473: inline draw.io XML is DESCRIBED, never stored raw.
+  const contentBase64 = (a.content_base64 as string | undefined) ?? (format === 'diagram' && providedContent ? Buffer.from(providedContent).toString('base64') : undefined);
   if (format === 'markdown' || format === 'text') {
     const text = contentBase64 ? Buffer.from(contentBase64, 'base64').toString('utf-8') : providedContent;
-    if (!text) {
-      const resolved = resolvePath(filePath, workspace);
-      if (resolved === null || !fs.existsSync(resolved)) {
-        // SEC-01: null (outside workspace — unreachable post-gate, defensive)
-        // and a missing file share the Format-1 not-found response.
-        return { ok: false, response: `Error: file not found — ${resolved ?? path.resolve(filePath)}` };
-      }
-      return { ok: true, text: await fs.promises.readFile(resolved, 'utf-8') };
-    }
-    return { ok: true, text };
-  } else if (contentBase64 && contentBase64.trim().length > 0) {
-    return { ok: true, text: Buffer.from(contentBase64, 'base64').toString('utf-8') };
-  } else if (providedContent && providedContent.trim().length > 0) {
-    return { ok: true, text: providedContent };
-  } else {
-    const resolved = resolvePath(filePath, workspace);
-    if (resolved === null || !fs.existsSync(resolved)) return { ok: false, response: unconvertibleMessage(filePath, 'no-tool') };
-    if (!resolver) return { ok: false, response: unconvertibleMessage(filePath, 'no-tool') };
-    const res = await resolver.resolve({ filePath: resolved, ext: normalizeExt(filePath) });
-    if (!res.ok) return { ok: false, response: unconvertibleMessage(filePath, res.reason) };
-    return { ok: true, text: res.markdown };
+    return text ? { ok: true, text } : readWorkspaceText(filePath, workspace);
   }
+  if (!contentBase64 && providedContent && providedContent.trim().length > 0) return { ok: true, text: providedContent };
+  const disk = resolvePath(filePath, workspace);
+  return readMultimodal({ filePath, ext: normalizeExt(filePath), diskPath: disk && fs.existsSync(disk) ? disk : undefined, contentBase64 }, resolver);
+}
+
+/** Markdown/text without inline content: read the workspace file. */
+async function readWorkspaceText(filePath: string, workspace: string): Promise<ReadOutcome> {
+  const resolved = resolvePath(filePath, workspace);
+  if (resolved === null || !fs.existsSync(resolved)) {
+    // SEC-01: null (outside workspace — unreachable post-gate, defensive)
+    // and a missing file share the Format-1 not-found response.
+    return { ok: false, response: `Error: file not found — ${resolved ?? path.resolve(filePath)}` };
+  }
+  return { ok: true, text: await fs.promises.readFile(resolved, 'utf-8') };
 }

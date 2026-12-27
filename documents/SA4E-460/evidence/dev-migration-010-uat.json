@@ -1,0 +1,152 @@
+{
+  "ticket": "SA4E-460",
+  "wave": "Wave 1 — C2 (migration 010)",
+  "phase": "DEV turn 5 — real apply on the UAT database",
+  "agent": "DEV",
+  "date": "2026-12-19",
+  "target_database": "sa4e_db_uat",
+  "prod_database": "sa4e_db",
+  "migration": {
+    "version": 10,
+    "name": "add_knowledge_chunk",
+    "statement_count": 24,
+    "checksum": "1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "command": "npm run db:uat:backup",
+      "exit_code": 0,
+      "result": "OK",
+      "backup_file": "backend/backups/sa4e_db_uat_2026-12-19-02-06-49.dump",
+      "backup_bytes": 3331930888,
+      "backup_toc_entries": 698,
+      "backup_container": "sa4e-postgres/pg_dump"
+    },
+    {
+      "step": 2,
+      "command": "npm run kb:chunk:migrate:plan",
+      "exit_code": 0,
+      "mode": "PLAN",
+      "target": "sa4e_db_uat",
+      "measured_database": "sa4e_db_uat",
+      "verdict": "ABSENT",
+      "boot_path_is_read_only": true,
+      "boot_scan_files": 381,
+      "reconciled": false,
+      "checksum": "1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26"
+    },
+    {
+      "step": 3,
+      "command": "npm run kb:chunk:migrate:apply",
+      "exit_code": 0,
+      "mode": "APPLY",
+      "measured_database": "sa4e_db_uat",
+      "verdict": "PASS",
+      "env": {
+        "KB_CHUNK_ALLOW_WRITE": "1",
+        "KB_CHUNK_BACKUP_VERIFIED": "1",
+        "KB_CHUNK_APPLIED_BY": "dev-agent",
+        "KB_CHUNK_BACKUP_REF": "sa4e_db_uat_2026-12-19-02-06-49.dump",
+        "KB_CHUNK_TARGET_DB": "sa4e_db_uat",
+        "KB_CHUNK_ALLOW_PROD": "UNSET"
+      },
+      "ledger": {
+        "version": 10,
+        "name": "add_knowledge_chunk",
+        "applied_at": "2026-12-18T19:15:03.967Z",
+        "applied_by": "dev-agent",
+        "backup_ref": "sa4e_db_uat_2026-12-19-02-06-49.dump",
+        "statement_count": 24,
+        "checksum": "1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26"
+      }
+    },
+    {
+      "step": 4,
+      "command": "npm run kb:chunk:migrate:verify",
+      "exit_code": 0,
+      "mode": "VERIFY",
+      "verdict": "PASS",
+      "reconciled": true,
+      "status": "healthy",
+      "http_status": 200,
+      "ledger_version": 10,
+      "live_version": 10,
+      "missing_tables": [],
+      "expected_checksum": "1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26",
+      "ledger_checksum": "1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26"
+    },
+    {
+      "step": 5,
+      "command": "SELECT version, name, applied_at, applied_by, backup_ref, statement_count, checksum FROM kb_schema_ledger",
+      "exit_code": 0,
+      "mode": "READ_ONLY",
+      "rows": [
+        {
+          "version": 10,
+          "name": "add_knowledge_chunk",
+          "applied_at": "2026-12-18T19:15:03.967Z",
+          "applied_by": "dev-agent",
+          "backup_ref": "sa4e_db_uat_2026-12-19-02-06-49.dump",
+          "statement_count": 24,
+          "checksum": "1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "command": "SELECT count(*) FROM knowledge_vectors / knowledge_entries (read-only, UAT)",
+      "exit_code": 0,
+      "mode": "READ_ONLY",
+      "invariant_a": {
+        "knowledge_vectors_before": 2835,
+        "knowledge_vectors_after": 2835,
+        "knowledge_vectors_changed": false,
+        "knowledge_entries_before": 34629,
+        "knowledge_entries_after": 34629,
+        "knowledge_entries_changed": false,
+        "memory_audit_before": 70991,
+        "memory_audit_after": 70991,
+        "memory_audit_changed": false
+      }
+    },
+    {
+      "step": 7,
+      "command": "SELECT count(*) FROM information_schema.tables WHERE table_name IN ('knowledge_chunk','knowledge_chunk_vector','knowledge_quarantine','kb_schema_ledger') / knowledge_vectors (read-only, prod)",
+      "exit_code": 0,
+      "mode": "READ_ONLY",
+      "prod": {
+        "db": "sa4e_db",
+        "chunk_tables_before": 0,
+        "chunk_tables_after": 0,
+        "knowledge_vectors_before": 0,
+        "knowledge_vectors_after": 0,
+        "knowledge_entries_before": 35231,
+        "knowledge_entries_after": 35231,
+        "memory_audit_before": 72773,
+        "memory_audit_after": 72773,
+        "zero_write": true
+      }
+    }
+  ],
+  "uat_after": {
+    "db": "sa4e_db_uat",
+    "chunk_tables": 4,
+    "knowledge_vectors": 2835,
+    "knowledge_entries": 34629,
+    "memory_audit": 70991
+  },
+  "forbidden_commands_not_used": [
+    "docker compose down -v",
+    "docker compose down --volumes",
+    "docker volume rm",
+    "docker volume prune",
+    "docker system prune",
+    "docker rm -f sa4e-postgres"
+  ],
+  "notes": [
+    "Every guard was satisfied on the first attempt — no refusal code was produced.",
+    "The apply ran one transaction: 24 DDL statements + the ledger row.",
+    "No write of any kind touched the prod database sa4e_db."
+  ]
+}

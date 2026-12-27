@@ -86,6 +86,11 @@ export interface SessionHostOptions {
    */
   readOnly?: boolean;
   /**
+   * SA4E-454 Part 1: access mode — 'read-only' strips write/edit tools,
+   * 'write' (default) allows all tools. Derived from strategy decision.
+   */
+  accessMode?: 'read-only' | 'write';
+  /**
    * SA4E-445: recursion depth of this tab (0 = user/coordinator tab, 1 = worker,
    * 2 = sub-worker, …). The loadout keeps peer_* tools while depth < MAX_PEER_DEPTH
    * so sub-agents can delegate further (recursive team), then stops.
@@ -112,7 +117,12 @@ export interface SessionHostOptions {
   onEngineResync?: (payload: EngineResumePayload) => void;
   /** SA4E-417 (Wave 6A): approval gate for staged patch writes (defaults fail-closed). */
   patchApprovalGate?: PatchApprovalGate;
-}
+  /** SA4E-454 1D-1: sink for the SDK auto-retry events → `chat:workingStatus`. */
+  onWorkingStatus?: (working: boolean, label: string) => void;
+  /** SA4E-454 m3 Bug #5: sink for the REAL `message_end` usage → live context gauge. */
+  onContextUsage?: (usedTokens: number, maxTokens?: number) => void;
+  /** SA4E-445 FIX #8: the current user chat input (for compaction anchoring). */
+  chatInput?: string;}
 
 /** SA4E-391 multimodal: one image attached to a user turn (pi-ai ImageContent). */
 /** The per-turn contracts (options + result) live in types-turn.ts. */
@@ -150,20 +160,25 @@ export interface SessionHost {
   getEnginePin?(): EngineSessionPin | undefined;
   /** SA4E-411 Wave 5 (Gap #5): stage -> approve -> apply/discard patch against /api/engine. */
   executeStagedPatch?(patchInput: StagedPatchInput, approvalGate: PatchApprovalGate): Promise<StagedPatchExecutionResult>;
-  /**
-   * Abort the in-flight AgentSession turn (user cancel / turn timeout).
-   * The SDK settles aborted runs with stopReason "aborted" — promptTurn
-   * resolves (never rejects), so the turn stays on the session path.
-   */
+  /** Abort the in-flight turn (the SDK settles aborted runs with "aborted"). */
   abort(): Promise<void>;
   dispose(): void;
-  /**
-   * SA4E-445 coordinator gate: while this tab awaits its spawned children,
-   * shrink the ACTIVE tool set (engine exploration + peer poll/discover) so the
-   * model cannot burn the turn polling or re-exploring; `false` restores the
-   * full loadout. Applied by the SDK on the next agent request; best-effort.
-   */
+  /** SA4E-445 coordinator gate: shrink/restore the ACTIVE tool set of the tab
+   * while it awaits its spawned children (best-effort, SDK-side). */
   setCoordinatorGate?(closed: boolean): void;
+  /** SA4E-454: lock/restore write & edit on the main session when accessMode === 'read-only'. */
+  setReadOnlyAccess?(readOnly: boolean): void;
+  /** SA4E-454 1D-2: session-scoped model switch (`setModel(..., {persist:false})`, never global). */
+  setModelId?(modelId: string): Promise<boolean>;
+  /**
+   * SA4E-454 dot 8.5 Muc 4 — the RESOLVED window of THIS host (`budget.nCtx`).
+   * The stream loop's FIRST source for the thinking-cap tier (the probe and
+   * the legacy engine window read undefined on the session-first path ⇒
+   * `(tier unknown)` + a 4.000c cut on a 32K coordinator, `dfbfb54d`).
+   */
+  getContextWindow?(): number;
+  /** SA4E-454 m3 Bug #6: `/compact` — Pi SDK `AgentSession.compact()` on this tab's live session. */
+  compact?(customInstructions?: string): Promise<{ summary?: string; tokensBefore?: number; tokensAfter?: number }>;
   /**
    * SA4E-445 PHẦN 9 (CC4) — the fail-open LLM of this host.
    *

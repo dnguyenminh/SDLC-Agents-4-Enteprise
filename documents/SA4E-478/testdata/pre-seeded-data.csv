@@ -1,0 +1,11 @@
+id,domain,source_id,priority,enabled,notes,created_at,created_by,updated_at,updated_by,description
+allow-001,example.com,example,100,true,Primary test domain,2026-12-22T00:00:00Z,test-admin,2026-12-22T00:00:00Z,test-admin,Main allowlisted domain for positive tests
+allow-002,docs.github.com,github,50,true,GitHub docs,2026-12-22T00:00:00Z,test-admin,2026-12-22T00:00:00Z,test-admin,Cross-domain redirect target
+allow-003,developer.mozilla.org,mdn,75,true,MDN web docs,2026-12-22T00:00:00Z,test-admin,2026-12-22T00:00:00Z,test-admin,Additional allowlisted domain
+allow-004,test.example.com,test-sub,10,true,Subdomain test,2026-12-22T00:00:00Z,test-admin,2026-12-22T00:00:00Z,test-admin,Subdomain with different priority
+allow-005,disabled.example.com,disabled,100,false,Disabled for testing,2026-12-22T00:00:00Z,test-admin,2026-12-22T00:00:00Z,test-admin,Disabled entry for negative tests
+allow-006,internal.example.com,internal,100,true,Internal domain for DNS tests,2026-12-22T00:00:00Z,test-admin,2026-12-22T00:00:00Z,test-admin,Domain that resolves to private IP (post-DNS block)
+allow-007,metadata.example.com,metadata,100,true,Metadata domain for DNS tests,2026-12-22T00:00:00Z,test-admin,2026-12-22T00:00:00Z,test-admin,Domain that resolves to 169.254.169.254
+allow-008,rebind.example.com,rebind,100,true,DNS rebinding test domain,2026-12-22T00:00:00Z,test-admin,2026-12-22T00:00:00Z,test-admin,Domain with changing DNS for rebinding test
+allow-009,evil.com,evil,100,false,Non-allowlisted domain,2026-12-22T00:00:00Z,test-admin,2026-12-22T00:00:00Z,test-admin,Explicitly non-allowlisted for negative tests
+allow-010,sub.example.com,sub-example,100,false,Subdomain not in allowlist,2026-12-22T00:00:00Z,test-admin,2026-12-22T00:00:00Z,test-admin,Subdomain of allowlisted domain but not explicitly allowlisted

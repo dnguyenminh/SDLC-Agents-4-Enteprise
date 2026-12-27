@@ -12,6 +12,7 @@ import type { AdminContext } from './context.js';
 import { getEffectiveConfig } from './config-effective.js';
 import { registerConfigLlmRoutes } from './config-llm.js';
 import { handleConfigPatch } from './config-patch.js';
+import { resetKbRag } from './config-kbrag.js';
 
 export function createConfigRoutes(ctx: AdminContext): Hono {
   const app = new Hono();
@@ -63,6 +64,7 @@ export function createConfigRoutes(ctx: AdminContext): Hono {
     if (!config[section]) return c.json({ error: `Section "${section}" not found` }, 404);
     const overridesExisted = !!ctx.configOverrides[section] && Object.keys(ctx.configOverrides[section]).length > 0;
     delete ctx.configOverrides[section];
+    if (section === 'kbRag') await resetKbRag(user.username);
     await recordAudit(user.userId, user.username, 'CONFIG_RESET', 'config', section, JSON.stringify({ section, overridesCleared: overridesExisted }));
     return c.json({ success: true, section, config: (await getEffectiveConfig(ctx))[section] });
   });
@@ -75,6 +77,7 @@ export function createConfigRoutes(ctx: AdminContext): Hono {
     if (permCheck.roleData && (permCheck.roleData as { readOnly?: boolean }).readOnly === true) return c.json({ error: 'Forbidden: CONFIG_EDIT is read-only for this user' }, 403);
     const sections = Object.keys(ctx.configOverrides);
     for (const key of Object.keys(ctx.configOverrides)) delete ctx.configOverrides[key];
+    await resetKbRag(user.username);
     await recordAudit(user.userId, user.username, 'CONFIG_RESET_ALL', 'config', undefined, JSON.stringify({ sectionsCleared: sections }));
     return c.json({ success: true, config: await getEffectiveConfig(ctx) });
   });

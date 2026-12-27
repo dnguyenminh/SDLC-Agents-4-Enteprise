@@ -1,12 +1,14 @@
 /**
  * SA4E-413 / SA4E-414 — Git revision discovery & repository/commit/snapshot bootstrap.
- * Uses execFileSync (shell:false) with a deterministic non-git workspace fallback.
+ * Git calls go through snapshot-git-runner (shell:false). The deterministic non-git
+ * fallback applies ONLY when git answered "not a repository", never on a timeout.
  */
 
-import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import * as path from 'node:path';
 import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
+import { runGit } from './snapshot-git-runner.js';
+import { computeRepoKey } from '../../shared/git-ref-normalizer.js';
 
 export interface GitRevisionInfo {
   commitSha: string;
@@ -27,16 +29,6 @@ export interface BootstrapResult {
   alreadyReady: boolean;
 }
 
-function runGit(workspace: string, args: string[]): string | null {
-  try {
-    return execFileSync('git', args, {
-      cwd: workspace, encoding: 'utf8', timeout: 3000, windowsHide: true,
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
-  } catch {
-    return null;
-  }
-}
 
 function fallbackRevision(workspace: string, fileFingerprints: string[]): GitRevisionInfo {
   const digest = createHash('sha256')
@@ -68,15 +60,30 @@ export function ensureGitRevision(workspace: string, fileFingerprints: string[] 
 async function upsertRepository(
   db: QueryDatabaseAdapter, projectId: string, displayName: string, originUrl: string | null,
 ): Promise<string> {
+  const repoKey = computeRepoKey(projectId, displayName, originUrl);
+  const byKey = await db.getAsync<{ id: string }>(
+    `SELECT id FROM repository WHERE project_id = ? AND repo_key = ?`, [projectId, repoKey],
+  ).catch(() => undefined);
+  if (byKey) return byKey.id;
   const row = await db.getAsync<{ id: string }>(
     `SELECT id FROM repository WHERE project_id = ? AND display_name = ?`, [projectId, displayName],
   );
-  if (row) return row.id;
+  if (row) {
+    await db.runAsync(`UPDATE repository SET repo_key = ? WHERE id = ? AND repo_key IS NULL`, [repoKey, row.id]).catch(() => undefined);
+    return row.id;
+  }
   const id = randomUUID();
-  await db.runAsync(
-    `INSERT INTO repository (id, project_id, origin_url, display_name) VALUES (?, ?, ?, ?)`,
-    [id, projectId, originUrl, displayName],
-  );
+  try {
+    await db.runAsync(
+      `INSERT INTO repository (id, project_id, origin_url, display_name, repo_key) VALUES (?, ?, ?, ?, ?)`,
+      [id, projectId, originUrl, displayName, repoKey],
+    );
+  } catch {
+    await db.runAsync(
+      `INSERT INTO repository (id, project_id, origin_url, display_name) VALUES (?, ?, ?, ?)`,
+      [id, projectId, originUrl, displayName],
+    );
+  }
   return id;
 }
 

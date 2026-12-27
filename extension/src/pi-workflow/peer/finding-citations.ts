@@ -112,6 +112,23 @@ function scannableText(text: string): string {
   return text.split('\n').filter((line) => !NON_CLAIM_LINE_RE.test(line)).join('\n');
 }
 
+/** String-literal regions of require('…') / import('…') calls (dot 8.2 Muc 3b). */
+function requireStringRegions(text: string): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const m of text.matchAll(/(?:require|import)\(\s*(['"])([\w@./-]+)\1/g)) {
+    const start = m.index! + m[0].indexOf(m[2]!);
+    out.push([start, start + m[2]!.length]);
+  }
+  return out;
+}
+
+/** A `<pkg>/package.json` INSIDE require/import is a module path, not a workspace file. */
+function isPackageJsonRequireSubpath(requires: Array<[number, number]>, f: string, idx: number): boolean {
+  if (!/^[\w@.-]+\/package\.json$/i.test(f)) return false;
+  if (/^\.{1,2}\//.test(f) || f.startsWith('/')) return false;
+  return requires.some(([a, b]) => idx >= a && idx < b);
+}
+
 /**
  * Every file/symbol a finding text cites (bounded, deduped).
  * @param text - Stored worker findings (or a recalled excerpt)
@@ -120,9 +137,14 @@ export function extractCitations(text: string): { files: string[]; symbols: stri
   const scan = scannableText(text);
   const files = new Set<string>();
   const symbols = new Set<string>();
+  // SA4E-454 dot 8.2 Muc 3b (Dogfood #3 F-04): `require('zod/package.json')`
+  // quotes a MODULE subpath — checking it as a workspace file fails the REAL
+  // finding. Workspace paths (./x, ../x, /x, extension/package.json as prose)
+  // are still extracted and verified.
+  const requires = requireStringRegions(scan);
   for (const m of scan.matchAll(FILE_RE)) {
     const f = cleanFile(m[1]!);
-    if (!f.includes('node_modules')) files.add(f);
+    if (!f.includes('node_modules') && !isPackageJsonRequireSubpath(requires, f, m.index ?? 0)) files.add(f);
   }
   const regions = literalRegions(scan);
   for (const m of scan.matchAll(BACKTICK_RE)) {

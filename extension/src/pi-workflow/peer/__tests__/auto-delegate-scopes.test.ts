@@ -99,13 +99,14 @@ describe('SA4E-445 — the scopes of the auto-delegation', () => {
     expect(r!.summary).toContain('extension/src/chat-panel');
   });
 
-  it('B1: spawned workers never carry skipPersona (role persona always sent)', async () => {
+  // SA4E-445 fix #5: workers inherit readOnly from the coordinator's accessMode (default 'write').
+  it.each([['read-only', true], ['write', false], [undefined, false]] as const)('B1: spawned workers never carry skipPersona; readOnly follows accessMode=%s', async (accessMode, readOnly) => {
     runtimeMocks.tabManager = { createTab: vi.fn() };
     runtimeMocks.spawn.mockResolvedValue({ details: { results: [] } });
-    await autoDelegateLargeTask('tab-1', 'review', undefined, 'blocking', ['a/src', 'b/src']);
+    await autoDelegateLargeTask('tab-1', 'review', undefined, 'blocking', ['a/src', 'b/src'], undefined, { accessMode });
     for (const w of firstRound()) {
       expect(w).not.toHaveProperty('skipPersona');
-      expect(w.readOnly).toBe(true);
+      expect(w.readOnly).toBe(readOnly);
     }
   });
 

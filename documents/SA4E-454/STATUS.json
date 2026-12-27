@@ -1,0 +1,679 @@
+{
+  "ticket": "SA4E-454",
+  "title": "[Extension] Harness v2 (Model-Agnostic Anti-Hallucination): Doer -> Checker -> Gate — Milestone 1 + 2 + Item 3",
+  "jiraStatus": "In Progress",
+  "currentPhase": "dot8725_done_429_rate_limit_exponential_backoff_plus_honest_verification_report_version_1.56.0_milestone3_blocked_by_user",
+  "lastUpdated": "2026-12-18T23:30:00.000Z",
+  "branch": "SA4E-454-m3",
+  "head": "xem git rev-parse refs/heads/SA4E-454-m3 (HEAD cua commit bookkeeping Dot 8)",
+  "version": {
+    "current": "1.56.0",
+    "note": "KHONG bump 1.57.0. 1.56.0 chua release (khong co tag v1.56.0; origin/main van 1.55.22). Spec RFC dong 8: giu nguyen 1.56.0 chua publish cong khai; 1.57.0 la nhan Production SAU Milestone 1-3 + chung nhan da model. Bump version = hanh dong release, chi chay khi user ra lenh.",
+    "unauthorizedBumpReverted": "85acc51f (10 file) da bi revert bang git reset --hard 6c93b9e2 — chua tung push, chi con trong reflog"
+  },
+  "phases": {
+    "milestone_1_window_scaling_policy": {
+      "status": "done",
+      "commit": "5cf86878",
+      "scope": "21 file (+1362/-289)",
+      "delivered": [
+        "window-scaling-policy.ts — bang 3.2 RFC byte-exact (10/17/31/40 · 30/35/60/80 · 4000/8000/14000/∞ · 8500/floor(nCtx*0.52)/h/h · compact-5/lean-12/standard/full; nCtx unknown/NaN <=0 => tier 16K)",
+        "3 setting sdlcAgents.harness.{autoDelegate,verificationMode,thinkingCapChars} — mac dinh auto/balanced/0, reader fail-open",
+        "delegation-intent-gate.ts — deterministic 0ms, regex VN+EN",
+        "noi policy o 5 call-site + tach loadout-{base,bridge,tool-pools}.ts + thinking-budget-{cap-window,coordinator}.ts (pure move)"
+      ],
+      "verification": "tsc 0/0 · targeted 53/53 · full vitest 813 file / 6287 pass + 6 skip / 0 fail · size 0 violation · mutation 4/4 KILLED (restore byte-exact, 0 residue)"
+    },
+    "backend_fix_relationship_kind": {
+      "status": "done",
+      "commit": "c10eebb0",
+      "scope": "30 file (+1869/-821)",
+      "rootCause": "relationships.kind CHECK constraint 6 gia tri vs parser emit 12 kind => full-index abort SQLITE_CONSTRAINT_CHECK (rc=275)",
+      "fix": "graph/relationship-kinds.ts (1 nguon 12 kind: TS union + SQL CHECK + normalizer) · normalize TRUOC INSERT · metadata.originalKind giu kind goc · indexFileGuarded per-file · ensure-relationship-kind.ts rebuild DB cu",
+      "verification": "IT SQLite 16/16 · upgrade DB that 56.8MB giu nguyen 49243 row · repro that runFullIndex 2.124s — 6644 file / 49830 rel / 0 constraint error · tsc 0 · size 0"
+    },
+    "milestone_2_anti_hallucination_gates": {
+      "status": "done",
+      "commit": "6c93b9e2",
+      "scope": "23 file (+1512/-18)",
+      "delivered": {
+        "H2_direct_mode_adversarial_checker": "direct-claim-extractor.ts (deterministic 0ms) + direct-turn-checker.ts (Checker headless fresh-context, KHONG nhan monologue cua Doer) + direct-checker-runtime.ts · wiring turn-visible-prompt.ts TRUOC sanitizeVisibleReport; skip => byte-identical; fail-open [SYSTEM-CHECK: independent checker unavailable]",
+        "H3_execution_proof_gate": "ledger tool enum += bash/run_command/execute_command, kind 'command-exec', command?/exitCode? OPTIONAL => ledger cu validate 100% · report-execution-proof-pass.ts + report-claim-antifp.ts => UNVERIFIED / CONTRADICTION",
+        "H4_line_coverage_gate": "report-coverage-proof-pass.ts + report-ledger-merge.ts — merge interval theo file, claim doc toan file doi >= 80% => [SYSTEM-CHECK PARTIAL-READ]",
+        "strict_mode_spot_checker": "delegation-strict-spotcheck.ts — chi verificationMode='strict', <=2 scope nhay cam, Checker sinh tu task goc",
+        "freshness_markers": "fix-marker-check.cjs +9 · fix-real-check-map.cjs +3 · verify-tier1-steps.ps1 +1 pattern targeted (gop dong, delta dong = 0)"
+      },
+      "verification": "4 file / 37 test PASS · mutation 4/4 KILLED + restore byte-exact + 0 residue · full vitest 817 file / 6324 pass + 6 skip / 0 fail · size 0 · dead-export 0 · fix-real 60/60 wired"
+    },
+    "item_3_thinking_budget_tier_notice": {
+      "status": "done",
+      "commit": "aa1584e7",
+      "scope": "6 file (+150/-14)",
+      "delivered": [
+        "window-scaling-policy.ts: them `WindowTierLabel` + `windowTierLabelForWindow()` dung TIER_16K/32K/64K chung (khong magic number moi); file 113 dong <=120",
+        "thinking-budget-cap-window.ts: re-export mong `thinkingTierLabel` (1 nguon su that)",
+        "thinking-budget-cap.ts: thread `nCtx` vao notice/continuation/loop/exhausted; tier 16K giu BYTE-EXACT; 32K/64K/128K+/unknown dung label that",
+        "stream-loop-continuation.ts / stream-loop-recovery.ts: truyen `input.nCtx` that cua turn",
+        "test moi: thinking-budget-notice-tier.test.ts (assert qua API + stream-handler path that; 16K byte-exact; tier >16K khong chua '(<= 16K)'/'small context')"
+      ],
+      "verification": "tsc 0 · targeted 6 file / 84 test PASS · full vitest 818 file / 6336 test / 0 FAIL · size 6 file: 0 violation · legacy 16K assertion khong doi (session-turn-stream-loop.test.ts:344, fixture round5:32)"
+    },
+    "canonical_gate_full": {
+      "status": "done",
+      "run": 53,
+      "gateFail": 0,
+      "version": "1.56.0",
+      "command": "pwsh -NoProfile -File scripts/uat/tier1/verify-tier1.ps1 -RepoRoot <worktree>  (KHONG -SkipBuild / -SkipFullVitest, version tu extension/package.json)",
+      "summary": "TSC_EXT=0 TSC_BACK=0 VITEST_TARGETED=0 VITEST_FULL=0 SIZE=0 PACKAGE=0 INSTALL=0 HASH=0 MARKER=0 FIX_MARKER=0 RESIDUE=0 DEAD=0 FIX_REAL=0",
+      "targetedVitest": "130 file / 899 test PASS",
+      "fullVitest": "818 file (817 pass + 1 skip) — 6336 test (6330 pass + 6 skip) / 0 FAIL",
+      "sizeViolations": "0 (443 file quet)",
+      "vsix": "extension/sdlc-agents-4-enterprise-1.56.0.vsix (677 file, 9.4 MB)",
+      "bundleSha256": "6D8D0406E687679B1A574D48E7151E74170FC56CA9B35C58983650DB38CB74E8 (22143219 B) — repo == installed byte-exact",
+      "markers": "17/17 + fix-marker 38/38 (repo + installed)",
+      "residue": 0,
+      "deadExport": 0,
+      "fixReal": "items=60 fully-wired=60 with-dead=0",
+      "log": "documents/SA4E-445/evidence/tier1/canonical-gate-run53.log",
+      "invalidRun": "documents/SA4E-445/evidence/tier1/canonical-gate-run51-INVALID-unauthorized-version-bump.log (GATE_FAIL=1 — chay sai version 1.57.0 + marker literal sai dau nhay)"
+    },
+    "dot2_m3_review_fixes_and_m1_remaining": {
+      "status": "done",
+      "commit": "c3a0f8db",
+      "scope": "27 file (+1087/-214) code + bookkeeping commit rieng (STATUS/RUN-LOG/evidence)",
+      "delivered": [
+        "fix review dot 1: note429TurnSuccess on turn success + fresh AbortController per turn (try/finally clear); retryLastPrompt doc tab.messages cua tab active (fallback lastUserPrompt) + 3 test cross-tab/reload",
+        "1B-C: nCtx>16384 && total>=0.8*historyBudget moi compact resolved-errors/thinking; <=16384 byte-exact; opts khong bi mutate",
+        "1B-D: nCtx>16384 giu tool array bat bien, chan tai hook tool_call; >2 reject lien tiep trong 1 turn => terminate (Hard Guardrail #1); <=16384 giu setActiveToolsByName byte-exact; wiring create-host -> loader + surface (budget.nCtx that)",
+        "1D-4a: skeleton-hard-cap.ts (24K/36K/48K tokens theo tier) ap min(static cap, floor(hardChars/4)); getSections(...,nCtx?) optional; cache keyed by cap; provider tach buildChecked + skeleton-provider-side.ts",
+        "1D-4b: resolveConcurrencyLimit doc that harness.cloudMaxConcurrency (default 3, local 2) + 429 pacing per callerTabId (concurrency 1 + stagger 2-5s, reset khi clean); runBlockingWorkers tach sang spawn-parallel-run.ts; leanMediumMode noi cho 16K<nCtx<=65K"
+      ],
+      "verification": "tsc 0 · full vitest 827 file / 6407 pass 0 fail · size-scan 26 file dot2: 0 violation · dead-export 0 · fix-marker 38/38 · mutation proof 7/7 KILLED (byte-exact restore, 0 residue, evidence/mutation-proof-m1.mjs+.log) · Canonical Gate FULL GATE_FAIL=0 (SIZE=0 tren 190 file, -Cutoff 2026-12-14T08:00:00; 9 file SIZE=9 da dinh chinh o dot 3 — xem note dot3) · vsix 1.56.0 repo==installed SHA-256 EB8FFF76... byte-exact",
+      "note": "Lần gate đầu (cutoff mac dinh) FAIL SIZE=9 — da DINH CHINH o dot 3: khong phai ca 9 deu ngoai diff; chi tiet trong RUN-LOG muc 'Ghi chu trung thuc ve size gate'; log luu tai evidence/tier1-gate-full.log"
+    },
+    "dot3_review_p0x2_p2_size_bookkeeping": {
+      "status": "done",
+      "scope": "8 file code (skeleton-hard-cap + test, session-tool-lock + test, spawn-concurrency, spawn-parallel-run, peer-parallel-429-midbatch.test.ts moi, chat-panel-provider 201->200 dong) + bookkeeping rieng (STATUS/RUN-LOG/evidence incl. mutation-proof-m1.mjs them M8)",
+      "delivered": [
+        "P0 #1: skeleton hard cap dung don vi CHARS theo spec RFC dong 80/141 — tiers 24_000/36_000/48_000 chars (6_000/9_000/12_000 tokens); test cap nho dung 8_000 < 6_000 tokens",
+        "P0 #2: Hard Guardrail #1 — reset counter tai agent_start (1 lan/prompt) thay vi turn_start (moi LLM round-trip, agent-loop.js:118); tool kept duoc phep reset streak ve 0; 3 assert moi (turn_start khong reset / agent_start reset / kept tool xen giua reset)",
+        "P2: mid-batch 429 stagger — noteWorkerResult429 goi NGAY khi worker loi 429 (truoc khi batch settle), worker con cho trong cung dot an stagger 2-5s ngay; batch clean moi resetPacingState; test moi voi fake timers",
+        "Size: chat-panel-provider.ts 201->200 dong (file duy nhat commit 1C d6677a23 day vuot 200 — xac minh bang git show + numstat)",
+        "Bookkeeping trung thuc: dinh chinh 9 file SIZE=9 (4 ngoai diff, 1 do 1C da fix, 4 co trong diff nhung da vi pham tu truoc d32828e8 -> backlog); them mutation M8 (revert 48K chars -> 192K)"
+      ],
+      "verification": "tsc 0 · targeted 4 file 28/28 PASS · size-scan 8 file 0 violation · mutation proof 8/8 KILLED byte-exact 0 residue (M5 bi kill boi 3 test P0 moi, M8 boi 2 test tier 48_000 chars; evidence/mutation-proof-m1-dot3.log) · Canonical Gate FULL GATE_FAIL=0 (SIZE=0 tren 192 file, full vitest 828 file / 6412 pass + 6 skip / 0 fail, -Cutoff 2026-12-14T08:00:00; log evidence/tier1-gate-full-dot3.log) · vsix 1.56.0 repo==installed SHA-256 AD767CDD... byte-exact",
+      "note": "Khong dung file Milestone 2 (direct-*, report-*, dispatch-*, turn-executor-run.ts, turn-report-sanitize.ts, turn-visible-prompt.ts, sa4e-454-harness-m2-*)"
+    },
+    "dot4_dogfood_contextwindow_cloud_fix": {
+      "status": "done",
+      "scope": "4 file code (openai-provider.ts + lifecycle test, strategy-decider.ts + harness-modes test) + bookkeeping rieng",
+      "bug": "Dogfood tren cloud OpenAI-compatible (nvidia https://integrate.api.nvidia.com/v1): isLocalServer() = apiBase !== DEFAULT_API_BASE danh dau moi cloud co base rieng la local => contextWindowTokens=0 + probe /models khong auth => getDetectedContextWindow() undefined => auto-delegation khong chay o cloud 128K+",
+      "delivered": [
+        "openai-provider.ts: constructor + detectContextWindow dung isLocalLlmBase(apiBase) — chi loopback/RFC1918/*.local/LAN la local (0 + probe), cloud FQDN khoi tao 128000; isLocalServer() GIU NGUYEN o health-check/isConfigured/resolveModel (isAvailable van ping GET /models kem Bearer)",
+        "strategy-decider.ts: mode auto voi nCtx undefined -> needsDelegationCheck(task) thay vi false cung (tuong thich legacy: khong task => false)",
+        "test moi: 3 test provider (nvidia base 128000 + khong fetch, localhost van 0+probe, health GET /models Bearer) + 2 test shouldAskStrategy (nCtx undefined + task coordination => true, Q&A => false)"
+      ],
+      "verification": "tsc 0 · targeted 8 suite openai-provider* + strategy-decider* 84/84 PASS · size-scan 4 file 0 violation (openai-provider.ts dung 200 dong) · Canonical Gate FULL GATE_FAIL=0 (full vitest 828 file / 6417 pass + 6 skip / 0 fail, SIZE=0, marker 17/17, fix-marker 38/38, residue 0; log evidence/tier1-gate-full-dot4.log) · vsix 1.56.0 repo==installed byte-exact · VSIX cho Antigravity IDE: extension\\sdlc-agents-4-enterprise-1.56.0.vsix SHA-256 DF291249A35727DC8A2A09806BACCE5FF33300F2D3142646B8FFCE9D3F00AFC8 (9.867.547 B)",
+      "note": "Cung ngay: SA4E-445 da fast-forward len d26520cd (update-ref, vi branch dang checkout o worktree Kiro co WIP); WIP 36 file cua worktree Kiro da backup len branch SA4E-445-wip (c63f3f95), khong mat code"
+    },
+    "dot5_uat_dogfood_partA_bugs_1_4": {
+      "status": "done",
+      "commit": "a18546f2",
+      "scope": "20 file code, pathspec rieng; bookkeeping rieng",
+      "bugs": "UAT dogfood that tren nvidia/nemotron-3-ultra-550b-a55b (ban 4afa4186): #1 zombie turn sau abort, #2 tab switch khong soft-archive, #3 nhan onProgress sai, #4 verifier budget",
+      "delivered": [
+        "delegation-abort-zombies.ts moi: finalizeRounds(ctx, rounds, onProgress) — notice di qua onProgress (khong onPlan, giu hop dong single-call cua auto-delegate-scopes.test.ts)",
+        "worker-budget.ts: hang so verifier 20 tool calls / 240_000 ms (env override cho test)",
+        "test moi: sa4e-454-m3-chat-tabs-soft-archive.test.ts + cac test abort/label/budget"
+      ],
+      "verification": "tsc 0 · size 0 violation · wide vitest 380/380 · Canonical Gate FULL GATE_FAIL=0 (6.431 test pass) · vsix 1.56.0 SHA-256 B929701B632267A1173AD63EF3D648BF0F8B96C6FE50B67A1918B72D4B43F4FA repo==installed byte-exact"
+    },
+    "dot6_uat_dogfood_partB_bugs_5_6": {
+      "status": "done",
+      "scope": "code Part B (xem git show) + bookkeeping rieng (STATUS/RUN-LOG/evidence dot6)",
+      "bugs": "#5 context usage chi cap nhat sau ca turn + worker tab luon 0; #6 lenh /compact bi gui thang cho LLM",
+      "delivered": [
+        "Bug #5: context-usage-tracker per-tab liveTokens/liveMaxTokens + updateFromLiveUsage; turn-context-usage.ts moi (message_end usage that -> onContextUsage sau moi buoc LLM) -> turn-pump-session -> turn-executor* -> types/create-host-surface -> adapter-session-turn-host contextUsageSink phat tab:contextUpdate dung tabId; worker qua session-gateway + types-session + peer-approval liveContextSink -> peer:context -> peer-inbound-bridge; context-compaction khong reset 0 khi history rong co liveTokens; counted-flags per-tab; context-usage.ts tach shared+initial (200 dong); webview tooltip hien dong so that 31,714 / 128,000 tokens; chat-tabsync giu breakdown khi payload realtime khong co",
+        "Bug #6: index.html them section Commands voi /compact; SessionHost.compact? goi Pi SDK AgentSession.compact(); registry.getSessionHost chi doc cache; message-handler/compact-command.ts chan /compact truoc LLM (workingStatus -> host.compact, fallback SessionCompactor, cap nhat tracker + tab:contextUpdate + in block ket qua + tat spinner moi nhanh); message-handler.ts refactor mong (handlers-common/simple/tab-io + user-message) de dat 200 dong/20 SLOC",
+        "3 test suite moi: sa4e-454-m3-context-usage / sa4e-454-m3-live-usage / sa4e-454-m3-webview-bugs"
+      ],
+      "verification": "tsc 0 · size-scan 28 file 0 violation · targeted 11 suite 80/80 PASS · wide peer+session-host+chat-panel 1186/1187 (1 flake da biet peer-worker-loadout, PASS khi chay rieng) · UI Design Gate: 2 file webview da sua deu score 1.0 PASS 0 issue (runId run_1797285106733_ne4kzloi + run_1797285106725_vn65re9t), ca thu muc 32 findings deu o CSS legacy khong dung => 0 finding moi vs baseline HEAD · Canonical Gate FULL GATE_FAIL=0 (targeted 899/899; full vitest 6.453 pass + 6 skip / 0 fail; SIZE 0 tren 233 file; marker 17/17 + 38/38; residue 0; dead 0; fix-real 60/60; log evidence/tier1-gate-full-dot6.log) · vsix 1.56.0 SHA-256 64C5F572589D6972B449035A9282AC971599B6D826B39744507084BEFBFB3C22 (9.869.679 B) repo==installed byte-exact"
+    },
+    "dot7_review_fixes_3_wiring_holes": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, theo lenh user)",
+      "fixes": [
+        "P1 Bug #5 dut day: recordLiveContextUpdate(tracker,msg) trong context-usage-shared.ts, goi trong ChatPanelProvider.sendToWebview truoc webviewSink — live tab:contextUpdate (khong breakdown, tokenCount>0) nuoi tracker, tab:switch/onTurnComplete khong ghi de 31,714 ve 1,875",
+        "P1 Bug #4 tran 20 tool calls Verifier Turn 1 tren 128K: isVerifier truyen create-host-surface -> turn-executor -> turn-executor-state -> turn-executor-guard; guardOptions dat maxToolCalls=verifierBudgetLimits().maxTools (20) khi isVerifier && !synthesis; Doer khong bi cap cung; synthesis van report-only",
+        "P1 tab trong / Clear Chat = 0: countTurnMessages khong count steering khi messages.length===0; CountedFlags.clearTab/clearAll + ContextUsageTracker.clearAll; clearHistoryCase (chat:clearHistory/startFresh) reset tracker+flags + phat tab:contextUpdate tokenCount 0; tabCloseCase xoa tracker/flags tab dong; clearProviderChatHistory (Clear All) clearAll + gauge 0 tung tab",
+        "P3: chat-context-usage.js tooltip color -> var(--vscode-descriptionForeground)"
+      ],
+      "tests": "sa4e-454-m3-review-fixes.test.ts (6 case: live->tracker qua sendToWebview that, breakdown khong ghi de, empty-tab=0, clearHistory reset 0, tab:close xoa tracker) + sa4e-454-m3-verifier-cap.test.ts (3 case guardOptions) · test cu chat-panel-provider-clear-history.test.ts cap nhat expectation (gauge msgs sau notify)",
+      "verification": "tsc 0 · size-scan 17 file 0 violation (provider van 200 dong) · targeted 12 suite PASS · Canonical Gate FULL tai repo chinh kiro GATE_FAIL=0 (log evidence/tier1-gate-full-dot7.log)"
+    },
+    "dot8_uat_dogfood_2_muc1_5": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, theo lenh user)",
+      "scope": "M1 sanitizer heading-anchor + M2 recall tiers/pool-3 + M3 peer context sink + M4 MAX_TABS 24 archived popover + M5 P0 restore SA4E-390 AC6 Model Picker popup (3061986b regression) — 21 file code pathspec + bookkeeping rieng",
+      "muc5": "chat-model.js khoi phuc dung ban 8b1f8dd0 (200 dong): #model-btn mo S.modelPicker (createPopup/setModels/open), fallback #model-dropdown; S.buildPickerModels/setModel(persistToTab)/applyTabModel(explicit:false)/seedActiveTabModel; explicit:true khi user chon; chat-inbox.js luu S.currentProvider truoc buildPickerModels; ChatHtmlBuilder.ts+index.html+harness: model-picker-popup.js TRUOC chat-model.js; handlers-simple.ts khoi phuc nhanh explicit===true -> updatePeerTabModel fail-open; test jsdom sa4e-454-dot8-model-picker.test.ts (8 test)",
+      "verification": "tsc 0 · size-scan 16 file 0 violation · targeted 17 file/107 PASS · full vitest rieng 843 file: 8 fail deu timeout-5000ms flake (chay rieng/solo 8/8 PASS, 0 assertion fail) log evidence/full-vitest-dot8-muc5.log · design gate run_1797312074425_zl70766t score 0.5/32 = baseline (0 finding o file moi sua) · Canonical Gate FULL GATE_FAIL=0 HASH_EXIT=0 log evidence/tier1-gate-full-dot8.log · vsix 1.56.0 SHA-256 DC59E8666C49591BE9C3DF857D5CD1BADD318CD889C8A0156C7C37DA50EC2BDF (9.839.305 B) repo==installed byte-exact",
+      "commits": "code 251c99f993e56057b772e03729040be6a6d44010 + bookkeeping cf59496b1dc006eb5b4d278596fd699031f1a89a; update-ref refs/heads/SA4E-454-m3 cf59496b1dc006eb5b4d278596fd699031f1a89a",
+      "note": "Khong bump version 1.56.0, khong push/tag/merge/publish, khong dung file Milestone 2, khong commit file auto-generated, khong git add -A"
+    },
+    "dot81_capsfix_context_label_subagent_rail": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh)",
+      "scope": "3 muc: M1 (P1) capsFor trù trùng overhead truoc Profile A 16K + M2 (P0) UX context-usage nhin thay o moi trang thai + M3 thay tab-bar archived bang Left Subagent Rail master-detail — 14 file .ts code/test pathspec + 7 webview file (js/css/html)",
+      "muc1": "worker-findings-recall-entry.ts capsFor: overhead = label+80 (cu la +64), even KHONG tru overhead lan 2 (cong thuc even = max(60, floor((maxChars - (rows-1)*2 - 240)/rows))); test dot81-caps (Profile A 16K 17 entries bodyCap>=150 khong tut ve 13; Profile C 128K full body 0 LLM call)",
+      "muc2": "ChatHtmlBuilder+index.html them #context-usage-label canh arc gauge; chat-core ref + S.fmtCompactTokens; chat-context-usage updateContextIcon cap nhat label '35.1K / 128K (27%)' + class safe/warning/critical/full; chat-tabsync handleContextUpdate: derive conversation = pct-mcp-steering tu breakdown cu khi live khong co breakdown, rail item luon duoc cap nhat ke ca background tab, sidebar nhan tab.breakdown; chat-sidebar re-render popup Context Details live khi mo context-mode; context-compaction isStaleZeroRecount (0 messages + no liveTokens + total 0 => KHONG gui 0 ghi de, chi Clear Chat gui 0)",
+      "muc3": "MAX_TABS=10 chi dem root tabs (isRootTab = !parentTabId && !archived); lastViewedByRoot + click root ve child cuoi; renderTabBar chi root; closeTab archive ca children; goc bo #tab-archived-btn + popover (ChatHtmlBuilder/chat-core/chat-tabs/chat-tabs-ui/chat.css); forward round/isVerifier tu backend (tab-types/spawn-parallel-setup/spawn-async-prepare/webview-tab-manager) vao chat:createTab + persist (chat-tabs/chat-tabsync); subagentStatus pending->running->done/failed/cancelled realtime (chat-peer-ui/chat-tabroute); module moi chat-subagent-rail.js (Rail 220px min180/max260 resize, tu an khi 0 subagent, header Subagents (done/total), pinned ★ Coordinator, 4 pills All/Running/Done/Failed, Round 1 Doers/Round 2 Verifiers/Round N, item status dot + meta token/tools/unread, click switch, collapsed 32px badge); <aside id=subagent-rail> + <div id=subagent-back-bar>; CSS 100% var(--vscode-*) + media 31.25rem; dang ky script ca SCRIPTS lan index.html",
+      "tests": "moi: sa4e-454-dot81-caps (2), sa4e-454-dot81-context-label (4), sa4e-454-dot81-subagent-rail (7) · viet lai theo hanh vi moi: sa4e-454-dot8-tabbar (5 — root-only bar, cap 10 root, lastViewedByRoot, closeTab children, khong con archived btn), sa4e-454-m3-chat-tabs-soft-archive (3 — worker khong capped/khong archived, rail fields) · cap nhat sa4e-454-m3-review-fixes (a) theo isStaleZeroRecount · harness them rail ids + chat-subagent-rail.js/chat-peer-ui.js/chat-sidebar.js",
+      "verification": "tsc 0 · size-scan 14 file 0 violation · targeted 16 file / 95 PASS · design gate run_1797334631975_d5bjaxz8 score 0.5/32 = baseline run_1797320398821_gkfwznr3 (0 finding moi, 0 finding resolved — so bang message key) · Canonical Gate FULL GATE_FAIL=0 (log documents/SA4E-454/evidence/tier1-gate-full-dot81.log) · vsix 1.56.0 + Antigravity deploy byte-exact (xem RUN-LOG)",
+      "note": "Khong bump version 1.56.0, khong push/tag/merge/publish, khong dung file Milestone 2, khong commit file auto-generated (tier1 logs/gates-latest.json/.sdlc-checksums.json), khong git add -A"
+    },
+    "dot82_harness_p1_dogfood3_fixes": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep commit dot 8.1)",
+      "scope": "3 loi Harness P1 Dogfood #3: M1 verifier brief FINDINGS:N khong citation + M2 answer-loop BORDER_CHARS thieu '|:' + M3 sanitizer precision (VN example/require subpath/absence/table-row split) — 13 file code+test pathspec (+480/-59)",
+      "muc1": "delegation-quote-matched-spec.ts: doer reply chi dung khi isVerifiableReply && hasFileLineCitation; khong citation => fallback quoteMatchedFindingsBrief (verified-findings.json); verifier da xong hop le (spec.verifier && isVerifiableReply, ca FINDINGS: 0 refuted) => undefined, khong Vong 3; chi fallback khi Verifier chet",
+      "muc2": "assistant-repetition-monitor.ts BORDER_CHARS them '|' + ':' — bang Markdown 5/6/8 cot khong con bi answer-loop cat oan (11.459 chars bao cao con song); loop that foo|/abc|/.\\n\\n van trip",
+      "muc3": "3a: EXAMPLE_INTRO_RE + nhu'/chang han/kiểu nhu (khong \\b sau dau), hasExampleListIntro (list backtick cung menh de), hasAbsenceMention (thieu/vang <=36 chars), source-matcher-anchors isExampleSpan dung CHUNG bo rule; 3b: finding-citations bo qua <pkg>/package.json trong require/import; 3c: moi hang TABLE = 1 ScopeBlock rieng o 3 pass (confirmed-scope scopeBlocks + report-sanitize markerBlockEnd + missing-citations handleMissingTableRow) — hang bia chet, hang that song, heading ancestor van ha cap (AC-450-5/6 giu nguyen)",
+      "tests": "moi: sa4e-454-dot82-verifier-brief (5) + sa4e-454-dot82-sanitizer-precision (5) + sa4e-454-dot82-table-separator (4); tach assistant-repetition-monitor-thresholds.test.ts (file giam 235->189 dong); part18 lost-reply test cap nhat theo contract moi (a1815582) — targeted 15 file 101/101 PASS",
+      "verification": "tsc 0 · size-scan 13 file 0 violation · dead-export 0 · Mutation Proof 4/4 KILLED byte-exact restore (evidence/mutation-proof-dot82.log) · full vitest 850 file 6528 pass 0 fail · Canonical Gate FULL GATE_FAIL=0 (evidence/tier1-gate-full-dot82.log) · vsix 1.56.0 SHA-256 9F9B90484E63ED14763151936969C2435745AFA6F6E9D3295FB4A825275D5ED9, bundle 77D57935BD36032D10B82BA47A37D298BFA75B793FDC3AC0FB2D38A609BDDA14 repo==kiro==Antigravity byte-exact (39/39 chat files diff=0)",
+      "followups": "2 regression do fix dot 8.2 — (1) part18 JJ32 lost-reply: test seed workspace + verified findings (a1815582); (2) Y6 followup-g: hasExampleIntro loose 'sample' match sample.test.ts nuot anchor => them EXAMPLE_INTRO_STRICT_RE cho list+anchor pass (87aa191c)",
+      "incident": "session khac lam viec song song cung tree (SA4E-459/475/476) da xoa dot 8.2 chua commit + ghi de out/extension.js (11KB) + node_modules vitest tam mat; da lam lai toan bo edit va commit ngay aa750d28 sau khi test xanh",
+      "note": "Khong bump 1.56.0, khong push/tag/merge, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, khong git add -A"
+    },
+    "dot83_multi_provider_settings_and_model_picker": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.2)",
+      "scope": "4 muc: M1 mo khoa PROVIDER_REGISTRY (bo enum 7 provider + hardcode 6 provider, isValidProvider = getProviderDef, saveApiKey llmSecretKey) + M2 khôi phục Multi-Provider Table (SettingsPanel b5440b68 + settings-panel-html.ts giữ #peer-depth-section + globalState + seed Profile #1 + đồng bộ 2 chiều + modal apiKey + provider-table label/hasApiKey/Active/Set Active) + M3 fix Chat Model Picker (getStaticModels [] không fallback anthropic + connected-providers-models.ts tổng hợp mọi provider kết nối + popup group label + composite key + Ctrl+A openSettings) + M4 chuyển provider thật (model-switch.ts setActiveProfile/sync llm.provider+model/invalidate/setLlmProvider + evictSessionHost bắt buộc + config-change evict + bridge baseUrl fallback getProviderDef) — 29 file .ts touched size 0 violation",
+      "commits": "a6d36062 (M1) + ce431b34 (M3 host) + 61d857fd (M3.3 webview + M4) + 8588bcbd (M2) — pathspec tường minh, không git add -A",
+      "tests": "mới: sa4e-454-dot83-settings (9) + model-picker (4) + model-picker-popup (3) + provider-switch (7) = 23 PASS; regression 8 suite cũ 94/94; test cũ cập nhật contract (chat-models + served-window HM7: fallback anthropic → [])",
+      "verification": "tsc 0 · size-scan 29 file 0 violation · design gate settings run_1797377371387_615umbhp 14 findings settings.css TẤT CẢ pre-existing (đối chiếu git 8588bcbd~1) = 0 finding mới; chat giữ baseline dot81 run_1797334631975_d5bjaxz8 0.5/32 (đợt này không đổi CSS/HTML chat) · Canonical Gate FULL xem evidence/tier1-gate-full-dot83.log",
+      "note": "Version 1.56.0 giữ nguyên, không push/tag/merge/publish, không đụng scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, không nới lỏng rule SA4E-450"
+    },
+    "dot831_independent_review_8_fixes": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.3)",
+      "scope": "8 loi P0/P1 independent review dot 8.3 — 22 file commit 033eec68 (+1303/-206): (1) edit-provider-modal ReferenceError apiKeyInput + '●' overwrite secret + slug id + apiKey chi khi go; llm-probe explicit empty fallback; Ops resolve key profile->flat. (2) connected-providers resolve day du baseUrl+apiKey truoc fetch + configuredModel chi active + dedupe profile-vs-flat + anthropic local gateway fetch that + tach connected-providers-fetch.ts. (3) model-switch chosenModel thang + chi evict khi that su doi + guard tabId + handlers-simple het race + settings-provider-sync chi ghi baseUrl key DANG KY (llmBaseUrl fallback) + sync profile key->flat + config-change guard. (4) __providerMeta label + escapeHtml that (het XSS) + deleteProfile sync + command refreshChatModels",
+      "commit": "033eec68",
+      "tests": "moi: sa4e-454-dot83-connected-models (4) + model-switch (6) + webview-ui (5, jsdom that) = 15 PASS; provider-switch cap nhat contract (7); targeted 11 file 59/59 PASS; kem 3 test dot83 chua commit + leftover dot83 (popup null-guard, settings.css)",
+      "verification": "tsc 0 · size-scan 16 file 0 violation · design gate settings run_1797380191431_tkhhy2he 13 findings all pre-existing (0 moi), chat run_1797380191997_exernyg9 0.5/32 = baseline dot81 (0 moi) · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot83.log (run dot 8.3.1)",
+      "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450, bo qua prompts.golden.test.ts.snap (auto-gen)"
+    },
+    "dot8725_429_backoff_honest_report": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.24)",
+      "scope": "Live session 28c9e0e1: checker (verifier) chết vì 429 nhưng coordinator vẫn giao báo cáo headline '29 đã xác thực 100%' dù 0 verifier confirm. User chốt làm CẢ 3 fix theo tinh thần shoot-and-forget (giảm lỗi + tự retry + không hỏi user+vô). Chẩn đoán: 17 worker → provider 429 → doer lẫn verifier chết; verifier recreate chỉ cách 30s CỐ ĐỊNH → va lại cửa sổ rate-limit → cạn budget → UNVERIFIED — commit 3ee186e9 (3 file)",
+      "fixes": [
+        "delegation-budgeted-rounds.ts (Fix 1+2): delay recreate 429 → exponential backoff rateLimitBackoffMs(n)=30s*2^(n-1) cap 180s (RATE_LIMIT_BACKOFF_MAX_MS); streak vòng 429 liên tiếp tăng, vòng sạch RESET (pace429Recreate); n=1 giữ đúng RECREATE_RATE_LIMIT_DELAY_MS=30s → contract dot88 nguyên vẹn",
+        "coordinator-language.ts (Fix 3): closing directive VI+EN — bảng [HOST-VERIFIED STRUCTURED FINDINGS] chỉ là HOST-SOURCE-CHECKED; verify ĐỘC LẬP là checker vòng sau; scope checker CHẾT/UNVERIFIED thì KHÔNG ghi 'đã xác thực 100%', ghi 'host-checked, verify độc lập THẤT BẠI/chưa xong'"
+      ],
+      "tests": "mới sa4e-454-dot8725-rate-limit-honesty (backoff 30/60/120/180 + reset streak + directive trung thực); dot88 + dot851 giữ nguyên PASS",
+      "verification": "tsc 0 · size 0/3 · regression dot8725+dot88+dot851 16 PASS / 3 file · peer __tests__ 775 PASS / 106 file · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 902 file 6788 pass 0 fail, fix-real 60/60 · VSIX 1.56.0 SHA-256 6E90144206E843985F836522910BF017DCB2EA586A0581043D76C711E1C713D8, bundle 77D2808638564AE67DEA010561B57D28A1C5BABB1C05F36116391D110202969D repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8724_submit_finding_quote_cap": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.23)",
+      "scope": "submit_finding het reject vong lap (user live: worker quote vung code 16+ dòng > 400 chars bi chan lap lai). Nang STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS 400 -> 2000. Finding da verify luu KB khong bi cat (trace: verified-findings.json ghi JSON.stringify nguyen van, khong slice/truncat) nen nang limit an toàn — commit 71e55263 (3 file)",
+      "fixes": [
+        "models/structured-finding.ts: STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS 400 => 2000 (~40-60 dòng); Zod + TypeBox tool schema + reject-hint deu interpolate CUNG hang nay => khong drift",
+        "test r25 + part18 N1 dung hang (drift-proof): MAXQ+1 reject + message '≤ MAXQ characters' + '(got MAXQ+1)'"
+      ],
+      "tests": "regression r25 + part18-submit + 12factors-16k 25 PASS / 3 file",
+      "verification": "tsc 0 · size 0/2 · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 901 file 6784 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 C7168C0F9385B7E559777E378E8A7690425BEB6C8F457E5FFB36F02E84108F63, bundle F082DE88F96B0A97847303738C0BC18B9DE39198913147C11932ED3DEBA3049E repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8723_sidebar_two_line_title": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.22)",
+      "scope": "Sidebar phải hiện tab LABEL + tab ID thành 2 dòng WRAP (user: 'hiện tab label và tab id thành 2 dòng và cho chảy xuống dòng dưới khi dài hơn chiều rộng, dễ đọc'). Trước .oc-sb-title nowrap+ellipsis => '/sm-agent phối hợp team…' cắt, id ẩn — commit 67dff0fa (2 file)",
+      "fixes": [
+        "chat-sidebar.js updateSidebarTitle: render <span class=sb-tab-name>label</span> + <span class=sb-tab-id>#id</span> (2 dòng; id click-to-copy giữ nguyên)",
+        "chat.css .oc-sb-title: white-space:normal + overflow-wrap:anywhere + word-break:break-word + overflow:visible + text-overflow:clip (wrap thay ellipsis); .sb-tab-name display:block; .sb-tab-id display:block + margin-top + width:fit-content"
+      ],
+      "tests": "Design Gate 0.5/32 = baseline, 0 finding chat-sidebar.js; regression chat-panel 318 PASS / 50 file",
+      "verification": "tsc 0 · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh, SIZE=0 webview IIFE không size-scan): 901 file 6784 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 6FA4B0FF7634D929C4EFF108C42145768D97368C4186C682C91B7621F30A24AD, bundle D502D104…82E1 không đổi (chỉ webview) — repo==kiro==Antigravity byte-exact 40/40",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8722_16k_fair_full_mcp": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.21)",
+      "scope": "model 16K CÔNG BẰNG với model context lớn (user yêu cầu). Gate 8.7.20 làm 16K worker chỉ 2 tool => bất công. Bỏ gate !compactProfile => MỌI peer worker (kể cả leaf 16K) nhận FULL MCP set; vừa cửa sổ nhờ compact description (8.7.21) + schema-token proportional cap — commit 38b07b54 (2 file)",
+      "fixes": [
+        "loadout-tool-pools.ts filterBridgeTools: if (flags.isPeerWorker) return true TRƯỚC leaf restriction => full MCP set cho mọi peer worker kể cả 16K; leaf KHÔNG-peer vẫn 2 tool"
+      ],
+      "tests": "update dot819 (isPeerWorker+compact=true => FULL); regression session-host + dot819 319 PASS / 47 file",
+      "verification": "tsc 0 · size 0/2 · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 901 file 6784 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 0767DEEEF5C562F6E2E304DBD80584A67111263753E5F378EB1A2CED91926A84, bundle D502D1049925018FF4102F90FF48497F6B741C4FB4AA5582E0F3612CFEF982E1 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8721_compact_mcp_descriptions": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.20)",
+      "scope": "compact MCP tool description để tiết kiệm context cho model nhỏ (user yêu cầu). MOI loadout-compact.ts compactMcpToolDescriptions(tools, smallWindow): truncate description <=140 + slimSchema bỏ nested prose giữ call surface; wire loadout resolveHostTools theo compactProfile — commit 18a6cee7 (3 file)",
+      "fixes": [
+        "loadout-compact.ts (MOI): compactMcpToolDescriptions — smallWindow truncate description <=140 chars (word boundary + …) + slimSchema bỏ MỌI nested 'description' (token sink) giữ type/required/enum/properties/items/minLength/default; !smallWindow trả nguyên",
+        "loadout.ts resolveHostTools: bridgeTools = compactMcpToolDescriptions(filterBridgeTools(...), shape.compactProfile) — cửa sổ <=16K nhận description compact, cửa sổ lớn giữ nguyên"
+      ],
+      "tests": "moi sa4e-454-dot821-compact-mcp-descriptions 3 PASS; regression session-host 315 PASS / 46 file",
+      "verification": "tsc 0 · size-scan 0/3 · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 901 file 6784 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 C7440E8519175A879996C5F017D4F80A45043D9FCE24D6306B3DE6FD525765EC, bundle B5D123F945D4CEA65400A94C1E7E669A9F1F19A032399945B7482D96C313B1BF repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8720_protect_16k_full_mcp": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.19)",
+      "scope": "bảo vệ model 16K khi worker mang full MCP set (user hỏi '16k ảnh hưởng thế nào'). Rủi ro 8.7.19: peer worker 16K mang full set => proportional cap cắt nhưng vẫn nhiều schema hơn leaf-2-tool cũ. Fix: full set CHỈ khi isPeerWorker && !compactProfile; compact/16K quay về leaf 2-tool — commit e2ff0dbc (2 file)",
+      "fixes": [
+        "loadout-tool-pools.ts filterBridgeTools: if (flags.isPeerWorker && !flags.compactProfile) return true — full set chỉ cho worker >=32K; compact/16K giữ leaf 2-tool (code_search+mem_search)"
+      ],
+      "tests": "update dot819 (isPeerWorker+compact=false full; +compact=true 2 tool); regression session-host + dot819 316 PASS / 46 file",
+      "verification": "tsc 0 · size 0/2 · Canonical Gate FULL GATE_FAIL=0 (6781 pass / 900 file; log tier1-gate-full-dot8720.log, bundle 6E8DB083…F2E6A); deploy nhập chung VSIX 8.7.21",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8719_worker_full_mcp": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.18)",
+      "scope": "Worker dùng FULL MCP set (user decision sau khi quan sát session ed4290e4 không agent nào ingest MCP tool dù code-intel Connected). Trước: leaf review worker chỉ giữ 2 bridge tool (LEAF_WORKER_BRIDGE_TOOLS code_search+mem_search) => không gọi được find_tools/execute_dynamic_tool/code-intel/jira — commit ff365cf4 (3 file)",
+      "fixes": [
+        "loadout-tool-pools.ts filterBridgeTools: if (flags.isPeerWorker) return true TRƯỚC leaf restriction => MỌI peer worker (kể cả leaf) giữ FULL bridge set; leaf KHÔNG-peer vẫn giữ 2 tool như cũ",
+        "loadout.ts schemaCapFor(budget, leafWorker, isPeerWorker): peer worker dùng PROPORTIONAL cap (như non-leaf) vì giữ full set (cap legacy leaf cắt full set về rỗng trên cửa sổ nhỏ); buildFinalLoadout nhận isPeerWorker + call site truyền shape.isPeerWorker",
+        "Bridge wire sẵn qua session-gateway.ts:87 (req.mcpBridge ?? ctx.mcpBridge) — worker nhận bridge từ gateway context"
+      ],
+      "tests": "moi sa4e-454-dot819-worker-full-mcp 3 PASS (isPeerWorker full set; leaf non-peer 2 tool; non-peer non-leaf big window full); regression session-host + peer 1082 PASS (wave6 flake solo PASS)",
+      "verification": "tsc 0 · size-scan 0/3 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 900 file 6780 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 CCA9863C18030CF655456FF3D32B9D4402C5CA4D3D9D4351A21262C66CC97029, bundle 028DA4EC6AB5EA70021C107B76C227F1B8BADF62E9C38A8434E73708616C6944 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8718_vendor_scope_selection": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.17)",
+      "scope": "loại vendor/minified khỏi SCOPE SELECTION (không chỉ prefetch) — user session ed4290e4: coordinator vẫn giao scope '#files=…chart.min.js'/'3d-force-graph.min.js' => doer đốt budget FINDINGS:0. CODE_EXT bắt .js => isScopeCodeFile true => min vào plan; 8.7.13 chỉ lọc prefetch — commit 67d2756c (3 file)",
+      "fixes": [
+        "delegation-scope-files.ts: VENDOR_FILE_RE + isVendorFile NGUỒN DUY NHẤT; isScopeCodeFile = CODE_EXT && !declaration && !vendor => plan/estimate/split/listScopeCodeFiles/rootScopeCodeFiles/countScopeCodeFiles đều loại min/bundle",
+        "worker-scope-prefetch-list.ts: import + re-export VENDOR_FILE_RE từ delegation-scope-files (một nguồn, giữ import path cũ)"
+      ],
+      "tests": "dot813 +2 (isVendorFile/isScopeCodeFile reject min+bundle accept source+declaration; listScopeCodeFiles không trả min); regression peer __tests__ 771 PASS / 105 file",
+      "verification": "tsc 0 · size-scan 0/3 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 899 file 6777 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 70A33DB77CE60EAC521707F2C8DB7890AC840FFD92AB51EB0E112FBF9A6EE1B5, bundle 75B003FEF3DD5F8400F1F74E2C2C95D99F840C657641FDC35E76D7259394CD86 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8717_follow_until_terminal": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.16)",
+      "scope": "Coordinator FOLLOW worker đến khi terminal — death budget theo LOẠI death (user: 'coordinator phải follow với worker cho đến khi các worker cung cấp kết quả … sau 14 lần coordinator tự tổng hợp báo cáo luôn, kết quả có chất lượng không?' + 'Đồng ý'). Gốc rễ: MAX_CONSECUTIVE_DEATHS_PER_SCOPE=2 áp cho MỌI death kể cả transient => scope chết 2 lần rate-limit là bỏ GAP => báo cáo trên khoảng trống — commit fa2b3f09 (3 file)",
+      "fixes": [
+        "constants.ts: MAX_TRANSIENT_DEATHS_PER_SCOPE=5 (death transient 429/timeout/network được follow tới 5 lần recreate, bounded bởi delegation budget 30 phút); MAX_DELEGATION_ROUNDS 3=>6 (đủ chỗ follow scope transient); MAX_CONSECUTIVE_DEATHS_PER_SCOPE=2 giữ cho death DETERMINISTIC (circuit-breaker/overflow/unknown)",
+        "delegation-round-policy.ts recreateSpec: transientDeath = isTransientText(res.error) => maxDeaths = MAX_TRANSIENT_DEATHS_PER_SCOPE else MAX_CONSECUTIVE_DEATHS_PER_SCOPE; ctx.maxDeathsPerScope override giữ nguyên"
+      ],
+      "tests": "moi sa4e-454-dot817-follow-until-terminal 5 PASS (transient budget > deterministic; transient follow tới 5 rồi abandon; deterministic abandon ở 2; nextRoundSpecs recreate transient-dead (4<5) nhưng không deterministic (2>=2); MAX_DELEGATION_ROUNDS>=6); regression peer+pi-workflow 2618 PASS (3 flake wall-clock solo 40/40 PASS)",
+      "verification": "tsc 0 · size-scan 0/3 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 899 file 6775 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 7B62B36516BE8C44BAFE949996DC207554E082DE4110480868721DCBDD3E5D25, bundle D5C23B3D9065241CB4850543E42DECE68253296DCA975FBE3E81038FB3F61463 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8716_rail_archived_visible": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.15)",
+      "scope": "Left Subagent Rail hiển thị ĐẦY ĐỦ team — user screenshot 'coordinator spawn nhiều doer nhưng rail chỉ 2' (live session b590b3de: 14/14 worker trả peer-reply nhưng 10 tab bị archive => rail chỉ hiện 4) — commit 0277683b (2 file)",
+      "fixes": [
+        "chat-subagent-rail.js subagentTabs: bỏ filter !t.archived — tab đã settle STAY VISIBLE với status done/failed/cancelled (subagentStatus set ở chat-peer-ui trước khi archive); header (done/total) + filter pills giữ list đọc được",
+        "roundKey: chỉ tab.isVerifier => Round 2 Verifiers (bỏ 'round === 2' — recreated DOER round 2 không còn bị dán nhãn Verifiers, về nhóm Round 1 Doers)"
+      ],
+      "tests": "moi sa4e-454-dot816-rail-archived-visible 5 PASS (archived done status-done + header 1/1; archived failed status-failed; recreated doer => Round 1 Doers; real verifier => Round 2 Verifiers; running count 1/2); regression rail 31 PASS / 6 file",
+      "verification": "tsc 0 · Design Gate 0.5/32 = baseline dot 8.7.4, 0 finding subagent-rail (justified) · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): 898 file 6770 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 4AB9DE6263BFDFC9AFBED014E35391DA764835D2115FA02F004D61A4407B0C6C, bundle 1C3E9768…C9FD0 không đổi từ 8.7.15 (chỉ webview JS) — repo==kiro==Antigravity byte-exact 40/40 chat files",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8715_compaction_full_depth": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.14)",
+      "scope": "Compaction digest ĐẦY ĐỦ như OpenCode (user paste mẫu 162.1K in / 6.9K out). Khung 9-bucket SA4E đã giống OpenCode nhưng bị 4 cap thu hẹp: depthRule chỉ nCtx>16384 mới COMPLETE (nCtxDetected undefined => rơi 3 dòng/section => UI worker 128K digest 0.8K); MAX_DIGEST_OUTPUT_TOKENS=600; 8 dòng/section; FILES READ 12 — commit ea028a00 (3 file)",
+      "fixes": [
+        "worker-compaction-digest-sections.ts: knownBig = nCtx === undefined || nCtx > 16384 (UNKNOWN window => fail-open sang COMPLETE; chỉ window NHỎ ĐÃ BIẾT ≤16384 giữ cap 3 dòng — leaf budget không đổi); Decisions + Important Context khi knownBig => 'at most 24 lines — keep every conclusion/fact, drop none'; FILES READ slice 12 => 24",
+        "worker-compaction-llm.ts: MAX_DIGEST_OUTPUT_TOKENS 600 => 2000 (~8K chars; timeout 60s vẫn bound)"
+      ],
+      "tests": "moi sa4e-454-dot815-digest-full-depth 5 PASS (unknown => COMPLETE; 128000 => COMPLETE + 24-line; 16384 giữ cap; FILES READ 24; MAX=2000); regression peer __tests__ 763 PASS / 104 file (flake solo-pass)",
+      "verification": "tsc 0 · size-scan 0/3 violation · Canonical Gate FULL GATE_FAIL=0 (lan 2; lan 1 GATE_FAIL=1: AC-13 test cu assert budget 600 => cap nhat 2000; SIZE=1 outputLines@32 => gate-fix f068e312 tach knownBigRules): full vitest 897 file 6765 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 9654DD145EF9953488A23E1406CE238315B214626D8B1409E26C429DA5AFC688, bundle 1C3E9768869C0BA3B029983C7E3ACC3378BDFC9E11F44E7906BA4CB14A6C9FD0 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8714_llm_call_level_retry": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.13)",
+      "scope": "Retry chuyển xuống TẦNG LLM CALL (chỉ dẫn user, align OpenCode): recover = CONTINUE turn, KHÔNG chạy lại từ đầu — hết '429 lác đác' + deep-compaction ×8 do mất tiến trình — commit 3663305d + gate-fix ce53db9f (7 file, xóa 1)",
+      "fixes": [
+        "MỚI peer-transient-policy.ts — LEAF (không import peer graph, hết cycle executor→policy): isTransientText/parseRetryAfterSec/peer429DelayMs/hằng PEER_* (dot 8.7.11)/transientTagOf/transientExhaustedError",
+        "session-gateway-executor.ts promptTurn catch: transient => retryTransientPrompt — CÙNG host.promptTurn retry TẠI CHỖ (SDK giữ history step đã xong => recover = TIẾP TỤC); notice qua onThinking + debugLog; stop/cancel giữa các lần => WORKER_*; cạn 10 => transientExhaustedError (stats 8.7.13); non-transient vẫn self-heal như cũ",
+        "dispatch-turn.ts: revert về runTurnWithWatchdog (outer whole-turn retry XÓA); XÓA peer-429-retry.ts (policy chuyển leaf, runTurnWith429Retry thay bởi retryTransientPrompt)"
+      ],
+      "tests": "moi sa4e-454-dot814-llm-call-retry 5 PASS (retry tại chỗ 3 calls; cạn 10/10 => RATE_LIMITED stats 11 calls; timeout 2 calls; STOPPED => WORKER_* ngay 1 call; non-transient self-heal rethrow) — unhandled-rejection fix (capture settled trước advance); peer-429-retry.test còn policy math; dot810 giữ isTransientText + decider; regression peer 758 PASS / 103 file (flake solo-pass)",
+      "verification": "tsc 0 · Canonical Gate FULL GATE_FAIL=0 (lan 2; lan 1 SIZE=2 — runTurn@21 + retryTransientPrompt@27 => gate-fix ce53db9f thu gon comment + tach transientGap): full vitest 896 file 6760 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 D76199EC8D14DB1CFDE0381785751D6253C4FF0CAA90CF99FB64CF6812A02317, bundle F2412A10FF595B6F238BFBDA187FE1E3E2A8A84E9964B0F4FA36F1BE0B6A485F repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8713_retry_stats_vendor_scope": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.12)",
+      "scope": "(A) PEER_003 kèm thống kê retry '(retried N/M times, waited ~Xs)' — notice retry trước đây trộn trong thinking (8 khối 1/10→10/10, 429 lác đác suốt session) không đếm được; (B) loại vendor/minified (*.min.js/*.bundle.*) khỏi scope file list — UI worker vẽ nhầm 3d-force-graph.min.js (1 dòng, 1.3MB) => 1 compaction => INCOMPLETE SYNTHESIS — commit fab3ab2a (3 file)",
+      "fixes": [
+        "peer-429-retry.ts: totalWaitedMs theo dõi + tag mang thống kê khi cạn retries (đếm per-TASK: các lần chạy lại toàn bộ turn thất bại liên tiếp; reset khi task hoàn thành; KHÔNG phải tổng 429 session / per-LLM-call — OpenCode retry tầng HTTP giữ progress => dot 8.7.14 đề xuất chuyển retry xuống tầng LLM call trong session host worker)",
+        "worker-scope-prefetch-list.ts: VENDOR_FILE_RE /\\.(min|bundle)\\.(js|mjs|cjs|css)$/i (export) — loại khỏi cả BATCH (#files=) lẫn DIRECTORY scope, trước khi chia tsFiles/otherFiles"
+      ],
+      "tests": "moi sa4e-454-dot813-vendor-scope 3 PASS (regex; directory scope không còn *.min.js; batch #files= cũng loại); regression peer __tests__ 760 PASS / 102 file",
+      "verification": "tsc 0 · size-scan test TS 0 violation · Canonical Gate FULL GATE_FAIL=0 (lan 2; lan 1 SIZE=1 — runTurnWith429Retry 25 SLOC sau khi them stats => gate-fix 569338c1 tach retryOrFail/exhaustedError/tagOf, ham chinh ~9 SLOC): full vitest 895 file 6761 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 92E52227BE9158A241BCDE55C1B48E88528FF5B29094B863B3EAE9B06331CBFE, bundle 332C35CAA818F98954F9B5DEC9431592E51DC50B5FD0BB15897428C20E747631 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8712_auto_resume_coordinator": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.11)",
+      "scope": "AUTO-RESUME coordinator — worker trả kết quả về mà main đã chết (timeout/429) thì cửa sổ main tự chạy tiếp thay vì đóng băng. Live session d1f5e6c7: coordinator FAILED 'Request timed out.' 18:30:39, workers trả kết quả 18:48→19:19, findings hydrate nhưng không ai tổng hợp => main đóng băng ~50 phút — commit 8d791165 (2 file)",
+      "fixes": [
+        "chat-peer-activity.js: findResumableErrorTs(tab) — quét từ cuối bỏ qua agent-link/peer-reply-hydrated; entry 'thật' đầu là error => turn chết, không có turn live mới (assistant/tool/thinking sau error => không resume); lastUserTextOf(tab) — prompt mới nhất của CHÍNH tab đó; maybeAutoResume(tab) sau MỖI hydrate — tab ACTIVE only, chưa resume error này, cap 3/tab; notice '⏳ Coordinator đã dừng giữa chừng… tự động tiếp tục (lần k/3)…' + setInputText(lastUser) + sendMessage qua đường gửi thật; turn resume thấy findings đã hydrate + worker_findings_recall => synthesis chạy tiếp"
+      ],
+      "tests": "moi sa4e-454-dot812-auto-resume 5 PASS (resume 1 lần + notice; không resume 2 lần cùng error; dừng sau 3; không resume khi turn live sau error; không resume tab background); Design Gate 0.5/32 = baseline, 0 finding chat-peer-activity.js (justified); size-scan test TS 0 (webview IIFE 313 dòng — quy ước webview khác src TS, size-gate không quét webview assets)",
+      "verification": "tsc 0 · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 894 file 6758 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 32548B3CC62DCF6787D74AD7DA84091F08342F9FA2A1140841A9E881C4E30970 (chua ca 8.7.11+8.7.12), bundle B45859AE660F86E4D4FB6EB903D055E88A437CCDF609B6F32E653D870A2DE3C0 khong doi giua 2 gate (8.7.12 chi webview JS) — repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8711_align_opencode_retries": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.10)",
+      "scope": "Align OpenCode retry policy — 10 retries thay vì 3/2/2 (user: 'ít quá'). Đã tra cứu policy thật của OpenCode (anomalyco/opencode branch dev, packages/core/src/model-retry.ts): model call chính 10 retries, exponential 2s cap 10s/gap (~84s, jittered), Retry-After tôn trọng (cap 15 phút); Timeout riêng 3; Unreachable riêng cap 30s/gap tối đa 1 giờ; certificate failure không retry; one-shot 3 retries — commit 73cc8a8c (7 file)",
+      "fixes": [
+        "peer-429-retry.ts: PEER_MAX_429_RETRIES 3=>10; PEER_429_BASE_DELAY_MS 5000=>2000; PEER_429_MAX_DELAY_MS 60000=>10000 (cap 10s/gap => tổng ~84-104s); RETRY_AFTER_MAX_PEER=60000 mới — server Retry-After tôn trọng trọn vẹn đến 60s",
+        "strategy-decider.ts: DECIDER_429_RETRIES 2=>10",
+        "adapter-session-429.ts: MAX_429_RETRIES 2=>10; COOLDOWN_429_MS 30000=>10000 (10 retries x 10s ≈ 100s; Retry-After vẫn thắng); fallback chain vẫn chạy sau 10 retries"
+      ],
+      "tests": "test cập nhật theo công mới (1d2-detect: delayMs COOLDOWN_429_MS, MAX_429_RETRIES 10; 1d2-handler: pre-hits loop MAX+1; peer-429-retry: Retry-After cap RETRY_AFTER_MAX_PEER; dot89-decider: exhausted 11 calls); regression adapter + peer 830 PASS / 113 file (peer-stop-watchdog flake đã biết — solo 10/10 PASS)",
+      "verification": "tsc 0 · size-scan 0/6 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 893 file 6753 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · bundle tại gate B45859AE…3DE3C0 (8.7.12 chỉ webview nên bundle không đổi); deploy chung VSIX 32548B3C…0970 với dot 8.7.12",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot8710_transient_retry_family": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.9)",
+      "scope": "Mở rộng WAIT+retry ra TOÀN BỘ lỗi transient ngoài 429 — TIMEOUT (timeout/timed out/ETIMEDOUT/ECONNABORTED/408/504/Gateway Timeout) + NETWORK (ECONNRESET/ECONNREFUSED/ENOTFOUND/EPIPE/socket hang up/fetch failed/terminated) + GATEWAY 5XX (502/503); KHÔNG retry: AbortError/Aborted (user cancel/watchdog), 401/403, 400/422, context overflow — commit d59c1cb6 (7 file)",
+      "fixes": [
+        "peer-429-retry.ts: isTransientText (TRANSIENT_PATTERN + isAbortText guard — abort KHÔNG bao giờ retry); runTurnWith429Retry dùng isTransientText — tag 429 vẫn RATE_LIMITED (caller pacing phụ thuộc), tag còn lại TRANSIENT_ERROR; notifyWaiting generic. Pacing caller (noteWorkerResult429) vẫn chỉ 429 — timeout không pace (đúng)",
+        "strategy-decider.ts: askDeciderWith429Retry => askDeciderWithTransientRetry (isTransientText) — decider chịu cả timeout/network/5xx trước khi fail-open DIRECT",
+        "Category TRANSIENT_ERROR mới (types + ALL_CATEGORIES + summary + retryGuidance 'RETRY AFTER WAITING') — coordinator thấy nguyên nhân thật thay vì UNKNOWN. Hằng PEER_* giữ tên (API ổn định)"
+      ],
+      "tests": "moi sa4e-454-dot810-transient-retry 6 PASS (isTransientText timeout/ETIMEDOUT/ECONNRESET/ECONNREFUSED/503/504/socket-hang-up/429 true, Aborted/AbortError/401/boom false; retry TIMEOUT 3 calls thanh cong; 503 exhausted => TRANSIENT_ERROR tag; Aborted rethrow ngay 1 call; decider retry 2 timeout roi delegate — fake timers); regression peer __tests__ 757 PASS / 101 file",
+      "verification": "tsc 0 · size-scan 0/7 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 893 file 6753 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 39D5EEA8DEC835A763C4943C40F09FAB287C6ECF8408AE7184AEC60F60307BA0, bundle 667B7BA74908AE43A154DDA8E6CCC90EFA765C1C52C2CA3F9B07D880FFF0CCA0 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot879_decider_429_retry_visible_notice": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.8)",
+      "scope": "Chẩn đoán session mới không response (d1f5e6c7, 17:49, nemotron cloud): decider là LLM call ĐẦU TIÊN của turn — 429 => catch => fail-open DIRECT ngay => 0 subagent, coordinator tự làm cả review; chuỗi cooldown 429 im lặng hoàn toàn (webview DROP eventType retry, 17 phút trắng chat) — commit d4d47c33 (4 file)",
+      "fixes": [
+        "strategy-decider.ts: askDeciderWith429Retry — is429Text (reuse spawn-concurrency, nhận cả tag RATE_LIMITED) + peer429DelayMs (reuse peer-429-retry dot 8.7.7, backoff 5-25s + Retry-After) + DECIDER_429_RETRIES=2; non-429 fail-open ngay (không block turn); hết retries vẫn fail-open DIRECT như cũ. Dot 8.7.6 (empty-reply retry 4096) giữ nguyên, đi qua wrapper này",
+        "chat-stream.js: handleStreamChunk thêm eventType 'retry' — parse JSON {attempt,maxAttempts,delayMs,error,success} => appendBlock notice '⏳ Rate limited (429) — chờ 30s rồi thử lại (lần 1/2)…' / '⛔ … thất bại' vào transcript; flush answerEntry sau notice. Trước đây webview DROP eventType này => cooldown vô hình. Cùng phục vụ self-correction retry (KSA-233)"
+      ],
+      "tests": "moi 6 PASS (sa4e-454-dot89-decider-429-retry 3: 429x2 thanh cong => delegate 3 calls, 429 mai => direct 3 calls, non-429 => direct 1 call — fake timers; sa4e-454-dot89-retry-notice 3: notice ⏳ 30s lan 1/2, notice ⛔ that bai, JSON hong khong throw); regression peer + rail 772 PASS / 104 file",
+      "verification": "tsc 0 · size-scan 0/1 violation · Design Gate 0.5/32 = baseline dot 8.7.4, 0 finding trong chat-stream.js (justified) · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 892 file 6747 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 8D97E6E4E6B81F4884A0B1B4C085274CB898A65196E00330EA1B517600C88DA0, bundle 6335EB1FED8B55DB94DE9BC39F8E9F3F2DB481246AC8B6D69EA672222184B6B9 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot878_reactivate_after_429_rail_cancel": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.7)",
+      "scope": "(A) Coordinator RE-ACTIVATE subagent tab sau 429 — recreate khong con spawn ngay trong rate-limit window; (B) nut CANCEL subagent tren rail cho user (truoc day toolbar Stop chi cancel tab ACTIVE) — commit de4cf8f5 (5 file)",
+      "fixes": [
+        "delegation-budgeted-rounds.ts: roundHadRateLimitDeath(round) (is429Text reuse tu spawn-concurrency, nhan ca raw 429 lan tag RATE_LIMITED) + RECREATE_RATE_LIMIT_DELAY_MS=30s — round co worker chet 429 va con recreate spec => round loop sleep 30s cho rate-limit window reset truoc khi spawn lai + onProgress '⏳ Rate limit (429) — chờ 30s...' (chat khong blind); round sach khong cho. Ket hop dot 8.7.7 => chi rate-limit storm that su moi cham recreate + cooldown",
+        "chat-subagent-rail.js: tab RUNNING co nut ⏹ inline trong name row (span role=button, margin-left:auto; e.stopPropagation KHONG switch tab) postMessage chat:cancelStream tabId do; updateSubagentRailItem dong bo nut theo status (running=>co, settle=>remove)",
+        "chat.css: .subagent-cancel + hover errorForeground — toan var() tokens khong hardcode. Handler chat:cancelStream co san (markPeerCancelled + engine.cancel) => worker settle CANCELLED, coordinator thay 'worker was cancelled by user'"
+      ],
+      "tests": "moi 8 PASS (sa4e-454-dot88-recreate-429-cooldown 4: roundHadRateLimitDeath raw/tagged/khac/fulfilled, sleep 30000 giua 429 round va recreate round, khong sleep round sach, khong sleep khi het recreate spec; sa4e-454-dot88-rail-cancel 4: running co ⏹ pending khong, click postMessage dung tabId + khong switch, nut bien mat khi settle, isolation cross-root); regression peer + rail 766 PASS / 102 file",
+      "verification": "tsc 0 · size-scan 0/3 violation · Design Gate design_gate_run (static, extension/webview-assets/chat) 0.5/32 = baseline dot 8.7.4 chinh xac (22 low + 10 medium + 0 high) — 0 finding moi, FAIL vs 0.8 la debt pre-existing da chap nhan tu dot 8.7.4 (justified) · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 890 file 6741 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 FB91B1598B690DB5D7FCF2A4C21D01DB167A8896C23BB956D85294CF17266D57, bundle C39DA25FA16B61FCDDFC50838D0D59D51C1265151D11B01BE7BBC3557C0D8ED3 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua file dong bang; CHUA push/tag/publish"
+    },
+    "dot877_peer_429_wait_retry": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.6)",
+      "scope": "hotfix 429 PHAI co co che WAIT + retry — worker khong con chet ngay. Live session 01a2843d (nemotron-3-ultra-550b): 8 worker spawn cung luc -> cloud 429 Too Many Requests -> 10 worker fail PEER_003/UNKNOWN. Pacing caller (spawn-concurrency 1D-4b) chi spaced spawn ke tiep; worker bi hit van chet o lan goi model dau — commit a58155a8 (7 file)",
+      "fixes": [
+        "MOI peer-429-retry.ts: runTurnWith429Retry(ctx) boc runTurnWithWatchdog — gap 429 (is429Text reuse tu spawn-concurrency) thi WAIT + retry turn voi jittered exponential backoff (base 5s * 2^attempt + jitter 0-5s, cap 60s, ton trong Retry-After) thay vi chet; jitter chong fan-out re-collide; wait poll chunk 250ms ton trong stop/cancel; notifyWaiting day '[provider rate limit (429) — waiting Xs before retry N/3]' len transcript + debugLog; sau PEER_MAX_429_RETRIES=3 throw 'RATE_LIMITED: <msg>'. peer429DelayMs + parseRetryAfterSec pure (parser LOCAL — khong import adapter-session-429 vi adapter-session-turn-host import nguoc peer/runtime). Seam injectable (maxRetries/delayMs/sleep)",
+        "dispatch-turn.ts runTurn: runTurnWithWatchdog -> runTurnWith429Retry (1 dong + comment, call-site duy nhat cua watchdog)",
+        "Category RATE_LIMITED moi (failure-category-types/summary/retry + ALL_CATEGORIES): cut retry => coordinator thay 'provider rate limit (429) — the worker waited and retried with backoff' + retryGuidance 'RETRY AFTER WAITING' thay vi 'unclassified failure'; msg tagged van chua '429' nen caller-side pacing (noteWorkerResult429) van fire"
+      ],
+      "tests": "moi sa4e-454-peer-429-retry 7 PASS (peer429DelayMs Retry-After/exponential+jitter/cap; parseRetryAfterSec; runTurnWith429Retry retry-then-success 3 calls, exhausted -> RATE_LIMITED maxRetries=2, non-429 rethrow 1 call) — mockImplementation + counter local (mockRejectedValue/mockReset Vitest 4 khong dang tin); regression peer __tests__ + __tests__/peer 891 PASS / 117 file",
+      "verification": "tsc 0 · size-scan 0/7 violation · Canonical Gate FULL GATE_FAIL=0 (lan 2; lan 1 GATE_FAIL=1 KHONG lien quan dot 8.7.7 — TSC_BACK loi o backend/src/test-minimal.test.ts file scratch UNTRACKED khong import vitest, da xoa no + backend/test-simple.test.ts, backend tsc=0 sau khi xoa): full vitest 888 file 6733 pass 0 fail (887+1 file, 6726+7 test), PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 02134712ACDFFE36AFFFC8459085F3D2816AB9C74F26E9EA56C440AD3556FE76, bundle 1A8F8D695FCA7B92A0F1E6003B87EA1B599ED91FC62E961935DA9B66220924C1 repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sua REASONING_HEADROOM_TOKENS / spawn-concurrency / file dong bang; CHUA push/tag/publish"
+    },
+    "dot876_hotfix_strategy_decider_budget": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.5)",
+      "scope": "hotfix StrategyDecider cạn max_tokens (1224) trên reasoning model cloud (nemotron-3-ultra-550b) => trả rỗng & fail-open Direct Mode (0 subagent) — live session 01a2843d — commit 38b58d9e (3 file)",
+      "fixes": [
+        "strategy-decider.ts: LARGE_WINDOW_THRESHOLD=32768 + LARGE_WINDOW_DECISION_MAX_TOKENS=4096; initialDecisionMaxTokens(provider) — getContextWindow?.()>32768 (cloud) => 4096 ngay lần 1, ngược lại withReasoningHeadroom(200)=1224; askDecider truyền disableThinking:true (local tắt <think> ~400ms, cloud bỏ qua an toàn); decideStrategy — reply rỗng && initialBudget<4096 => retry đúng 1 lần với 4096 + debugLog (reply có chữ unparseable vẫn 1 lần như cũ). KHÔNG sửa REASONING_HEADROOM_TOKENS",
+        "openai-provider.ts chat(): type choices[0] thêm finish_reason? + message.reasoning_content?; !content => debugLog empty content (finish_reason/reasoning_len/max_tokens) trước khi trả ''",
+        "strategy-decider-budget.test.ts +3: cloud 128000 => maxTokens 4096 + disableThinking + 4 specialist roles; '' ở 1224 rồi JSON ở 4096 => retry 1 lần + delegate; local 16384 => disableThinking + maxTokens 1224 lần 1"
+      ],
+      "tests": "strategy-decider-budget 5 PASS (2 cũ + 3 mới); targeted 84 PASS / 9 file (strategy-decider + role-diversity + openai-provider chat/disable-thinking/lifecycle/local-host + dot81-subagent-rail + subagent-rail-runs); peer+session-host 1049 PASS / 142 file",
+      "verification": "tsc 0 · size-scan 0/3 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 887 file 6726 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 8C28E04FF05A9B79B2F2ADDBA74F6FFA8D501A4FABE18868D22641ADA72C99C0, bundle 17ECDA569C0575D3717853899BE347940475AB3470C0C35F84B33F26A513212D repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sửa REASONING_HEADROOM_TOKENS / file đóng băng; CHUA push/tag/publish"
+    },
+    "dot875_followup_rail_isolation_role_diversity": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.4 UI Polish)",
+      "scope": "follow-up UI Polish #1 — (1) cô lập Left Subagent Rail theo Root Tab active + (2) đa dạng hóa Role khi Review — commit a8bf7109 (8 file)",
+      "fixes": [
+        "Phần 1 chat-subagent-rail.js: activeRootTabId() + subagentTabs() lọc theo root active (mở Chat 2 trống => rail tự ẩn, không hiện worker Tab 1) + coordinatorTab() ưu tiên activeRootTabId + updateSubagentRailItem() chặn xuyên tab; dot81-subagent-rail case 36-45 rewrite theo isolation",
+        "Phần 2A role-keywords.ts: bỏ modules/services/engine khỏi dev-agent.scopeHints; thêm domain hints specialist (sa +di/bootstrap/pi-workflow/rag/knowledge, ta +server/proxy/tool-router/connection, security +admin/policy/rbac/acl, ui +chat-panel/webview-assets/panels/sidebar); ui-agent avoid +backend; không thêm GENERIC_SCOPE_TOKENS vào specialist",
+        "Phần 2B role-affinity.ts: NON_PROD_FALLBACK_ROLES={qa,ba,sm}; generic prod scope (maxDomainHits===0) chia đều prodEligible thay vì dev-agent ăn hết; pickAmongBest cân bằng tải trước; roleAffinity/scoreRoleForScope giữ nguyên",
+        "Phần 2C adapter-workspace-shape.ts: describeWorkspaceShape enrich — <dir>/src kèm specialist subdirs trong ngoặc + UI siblings (extension/webview-assets, extension/svelte), cap <=360 ký tự",
+        "Phần 2D strategy-decider-prompt.ts: buildSystemPrompt thêm câu UI/Webview=>ui-agent, API/Routes/MCP=>ta-agent, review luôn 3-4 specialist; ROLE_SCOPE_MATCHING_RULE giữ nguyên (golden snapshot updated)"
+      ],
+      "tests": "moi 4 PASS (sa4e-454-role-diversity: modules/pega=>sa, 4 role xuất hiện, qa chỉ e2e/*, routes=>ta chat-panel+webview-assets=>ui, ui không backend/*, 4 role chia đều, describeWorkspaceShape <=360 + hints); regression targeted 108 PASS / 11 file + peer/session-host 1044 PASS (wave6 flake solo PASS) + prompts.golden 9 PASS sau snapshot update",
+      "verification": "tsc 0 · size-scan 0 violation (test mới 73 dòng) · Design Gate không bắt buộc (không sửa .html/.css/.svelte/.tsx) · Canonical Gate FULL GATE_FAIL=0 (lan 2; lan 1 SIZE=1 dot81 case 36 26 SLOC -> gate-fix c21b8341 tách 2 it blocks): full vitest 887 file 6723 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 F68AE372DCB4F43CC03F12638E68121F4F115606F751083446D3C46B273AF9C3, bundle BADFDA97E1D54A7AB6240B85C99EB89FE44DD71EF0764B6687EC10774CB973ED repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG sửa file đóng băng; CHUA push/tag/publish"
+    },
+    "dot874_uipolish_subagent_rail": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.3)",
+      "scope": "UI Polish — Left Subagent Rail gom nhóm theo từng Lần chat (Thời gian + Prompt) → Round → Subagent — commit 6bb4ad73 (9 file)",
+      "fixes": [
+        "chat-tabs.js createTabFromHost: gắn metadata run/scope — turnIndex, runKey=(parentTabId||root)::turnIndex, runTimestamp, runPrompt (bỏ /sm-agent, ~36 ký tự + …, fallback parent.name), runPromptFull (<=160), scopeLabel (phần sau →, bỏ #files=), scopeFull, createdAt",
+        "chat-tabsync.js handleTabsUpdated + sanitizeTabsForSave giữ runKey/runTimestamp/runPrompt/runPromptFull/scopeLabel/scopeFull/createdAt qua Reload; tab cũ fallback runKey=root::0 + runPrompt='Lần chat trước'",
+        "chat-subagent-runs.js (MỚI 117 dòng): Run tier — runKeyOf, fmtRunTime (HH:mm/dd-MM HH:mm), computeRuns (sort runTimestamp giảm dần), isRunOpen (toggle user thắng; filter auto-open; mặc định mở run mới nhất), buildRunContainer (head + body giữ DOM node khi display:none)",
+        "chat-subagent-rail.js: renderSubagentRail gom Run→Round (round open key = runKey::roundKey per-run); buildItem thêm subagent-scope (ellipsis) + title đủ role→scope→giờ; filter ẩn run 0 match + tự mở run có match; updateSubagentRailItem in-place giữ nguyên",
+        "chat.css: .subagent-run/.subagent-run-head/.subagent-run-body/.subagent-scope — 100% var(--vscode-*), không hardcode màu; nạp chat-subagent-runs.js trước rail ở index.html + ChatHtmlBuilder.ts + chat-webview-harness.ts"
+      ],
+      "tests": "moi 6 PASS (sa4e-454-subagent-rail-runs: 2 turn => 2 run, 19:05 trên+mở, 14:44 dưới+thu gọn giữ DOM, Round không trộn, click mở + toggle Round per-run, filter Failed, scopeLabel gọn + title đủ, legacy tab sạch, persist sau reload); regression chat-panel 312 PASS + smoke 12 PASS",
+      "verification": "tsc 0 · size-scan 0 violation · Design Gate static extension/webview-assets/chat runId run_1797510838698_mcjjy22m score 0.5/32 issues = BASELINE dot 8.5 (0 finding mới, CSS 100% var(--vscode-*)) · Canonical Gate FULL GATE_FAIL=0 (lan 2; lan 1 flake peer-stop-watchdog solo PASS): full vitest 886 file 6718 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 7012055774EE69F091DB7954B2D6467040D9BCF48287D98ABA40853B7441F14F, bundle 5BF7CE052EEAD13AB325E27619E0B4FD5F9158DE584F53B2CF27E2280D2017FB repo==kiro==Antigravity byte-exact (40/40 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG đụng extension/src/pi-workflow/**, backend/**, documents/SA4E-445/**, file đóng băng; CHUA push/tag/publish"
+    },
+    "dot873_128k_report_guards": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.2)",
+      "scope": "va 3 loi P0/P1 bao cáo lộ ra ở lượt nghiệm thu Cloud 128K (22907abf, nvidia/nemotron-3-ultra) — commit c93e24ca (5 file)",
+      "fixes": [
+        "P0 report-block-downgrade.ancestorVerdicts: khởi tạo level từ cấp heading của lines[from] (truoc let level=7) — anh em cùng cấp (### F-08 trên ### F-09) không bao giờ bị coi là cha => hết lây chéo lý do (5 cặp live F-08/F-09..F-33/F-34); cha thật (##/#) vẫn hạ theo SA4E-450 S4",
+        "P0 report-confirmed-pass.blockText: giữ from=block.start khi heading CO file:line (CITE_LINE_RE) de verifyFinding nhin thay file + symbol + line bounds (truoc cat bo heading => cited=[] => quét SCAN_BUDGET=1500 => ha oan 10/12 lỗi thật); heading nhóm thuần vẫn from=block.start+1 (SA4E-450 S3 pure prose không fail)",
+        "P1 verified-findings-table.maxVerifiedFindingsForWindow(nCtx): <=16K=>12 (byte-exact 12factors-16k), >16K=>min(60,max(12,floor(usable/1500))) (32K=>18, 64K=>38, 128K=>60); delegation-blocking.runRounds dùng callerNCtx (bus.deps?.registry?.getEntry ?? gateway context) => buildVerifiedFindingsTable theo cửa sổ — 128K hien toan bộ lỗi thật (cắt 25/37 trước => Coordinator tự chế F-13..F-37)"
+      ],
+      "tests": "moi 6 PASS (sa4e-454-dot873-128k-report-guards: Muc 1 sibling F-08 survives + F-09 downgraded + cha ## vẫn hạ; Muc 2 heading-cited finding-title giữ [CONFIRMED] regression-proof + citation giả vẫn hạ + group heading không fail; Muc 3 maxVerifiedFindingsForWindow 12/18/60 + table cap 60 đủ 30 dòng default cắt 12); regression targeted 88 PASS / 11 file + peer/session-host 1042 PASS + __tests__ 1852 PASS",
+      "verification": "tsc 0 · size-scan 0/5 violation · Canonical Gate FULL GATE_FAIL=0 (lan 1 xanh): full vitest 885 file 6712 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 97532B40F76A00AC8F1A2AAFC8F5A0AF0EAC6443424C717C34EA5C09185AE7D3, bundle 9B5CDE3E3CB9A95075284346507A001EBF037415369A60F5E2D1A1D58ED291E7 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen (RC, KHONG bump); KHONG dung file dong bang; KHONG noi long SA4E-450 (heading nhóm không file:line + pure prose vẫn không fail; citation sai vẫn hạ [UNVERIFIED]); CHUA push/tag/publish"
+    },
+    "dot872_rc_polish": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7.1)",
+      "scope": "va 3 hạt sạn P2 cuối trước Go-Live RC 1.56.0 (phiên 1ce0fbc2 PASS 0 P0/0 P1) — commit 12c28033 (8 file)",
+      "fixes": [
+        "Muc 1 Dedup finding trùng vị trí Doer vs Verifier: confirmedByTabIds (optional) + sameFindingLocation (cùng file/role + dải dòng giao nhau hoặc lệch <=2) + matchesWorkerTab; appendVerifiedFinding merge TẠI CHỖ giữ id canonical F-01 (Verifier R2 xác nhận Doer R1 không append F-02 ma) + bump round/verifiedAt; verifiedFindingsCount + acceptedFindings dùng matchesWorkerTab (cả Doer lẫn Verifier tính đúng, EE2 worker khác giữ nguyên); submit-finding-verify nhận canonical stored record",
+        "Muc 2 Không giáng GAP cho scope sạch (FINDINGS: 0) đã đọc file thật chỉ vì nhắc phụ file khác: ledgerError — declared===0 && ledger.some(found) && unread => undefined; declared===0 && !some(found) => vẫn GAP no files read; declared>0/null + unread => vẫn GAP cited files (SA4E-450/anti-hallucination giữ strict)",
+        "Muc 3 Fallback detectedNCtx/p.budget.nCtx cho isCompactCoordinatorHost: create-host-context truyền {...opts, nCtxDetected: detectedNCtx}; host-resources helper isCompactCoordinator(p) — cửa sổ 17,664/32,768 khai báo qua catalog (chưa probe) vẫn kích hoạt compact prompt"
+      ],
+      "tests": "moi 6 PASS (sa4e-454-dot872-polish-guards: Muc 1 dedup F-01 round 2 confirmedByTabIds + count=1 cho cả 2 + EE2 + 2 lỗi xa giữ F-01/F-02; Muc 2 clean scope undefined + 2 regression GAP; Muc 3 catalog window 17664/32768 slim, 128000 full); regression targeted 74 PASS / 14 file + peer/session-host 1040 PASS (2 flake solo PASS)",
+      "verification": "tsc 0 · size-scan 0/8 violation · Canonical Gate FULL GATE_FAIL=0: full vitest 884 file 6706 pass 0 fail, PHAND-18 count 0, fix-real 60/60 (lane 1 regression that part18-fix-f -> gate-fix 3ca055bf; lane 2 flake aa1-aa7 timeout solo PASS) · VSIX 1.56.0 SHA-256 F37062EF30890A871D95836D4659D9ABEB24DF5A905A768231C1CF21A67EBEE2, bundle CFB8D594CB4CC35766E5EEE8D3C95D8284C4B0704DB6B3D80D0D678FB18AFB5E repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen (RC, KHONG bump); KHONG dung file dong bang; KHONG noi long SA4E-450/anti-hallucination; CHUA push/tag/publish — cho Go-Live RC 1.56.0"
+    },
+    "dot871_rc_p0_guards": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.7)",
+      "scope": "va 3 loi P0 song con tu luong nghiem thu RC 1.56.0 (live 6d14a4b6 / 01a28209) — commit f127cb55 (12 file)",
+      "fixes": [
+        "P0 #1 Chấm dứt tự rơi về Bonsai-8B sau Reload Window: handleSetModel nhánh passive TUYET DONG khong goi onSetModel (chi setCurrentModel RAM khi model that khong auto); applyTabModel early return khi !tab.model && currentModel==='auto'; ChatModelManager.keepConfiguredSelected giu configuredModelId selected + push entry (khong roi ve models[0])",
+        "P0 #2 Xoa vách đá 16,384 cho Coordinator prompt + tool schemas (tỷ lệ liên tục trên usable): shouldUseCompactCoordinatorPrompt(usable<=28_500) + proportionalToolSchemaCap min(25% static, 22% usable); coordinator-compact-policy.isCompactCoordinatorHost (chi GOI file dong bang) wire resolvePromptParts + hostPreamble + buildHostResourceLoader (COORDINATOR_16K_PREAMBLE + slim prompt + suppressHeavy + dot 8.6 ceiling) — n_ctx 17_664 tu ~16_300 xuong ~4-5K static (0 loi 400); loadout.schemaCapFor non-leaf; <=16K byte-exact, >=64K full",
+        "P0 #3 Luon giao fallback-coordinator-report khi Coordinator chết 400/SessionPromptError sau khi workers hoàn tất: deliverFallbackAfterWorkers tai dùng deliverFallbackCoordinatorReport — emitToken+emitComplete+persist delivered-report.json, return true; undefined => rơi tiếp emitBudgetError/emitSessionPromptError",
+        "Cap nhat test sa4e-445 pillar3 (c5)/(g) theo contract moi (32K compact, 64K full — spec mandate Mục 2.1)"
+      ],
+      "tests": "moi 6 PASS (sa4e-454-dot871-p0-guards: P0#1 0 onSetModel + sendModels giu qwen-text + webview 0 message; P0#2 shouldUseCompact 17664/32768 true 128000 false + resolvePromptParts slim + cap <=3200; P0#3 400 exhausted + autoDelegation => emitToken+emitComplete+delivered-report.json); regression targeted 143 PASS / 27 file + coordinator-prompt 31 PASS solo",
+      "verification": "tsc 0 · size-scan 0/9 violation · Canonical Gate FULL GATE_FAIL=0: full vitest 883 file 6700 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 BB111B673E97DA9FAFB033504D369F418B00E6842F32A1ACC9A69757C888E06B, bundle 9618A18C4033E78FF92F3859353FC676B66E0353360821FDB7B6EC5011D606A7 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen (RC, KHONG bump); KHONG dung file dong bang (small-tier-coordinator-prompt/role-guidance-data/findings-directive/scorecard); KHONG noi long SA4E-450; CHUA push/tag/publish — cho kiem chung + luot 1 Cloud 128K+"
+    },
+    "dot87_rc_freeze": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.6)",
+      "scope": "CHOT RC 1.56.0 & Feature Freeze — commit 69369ab0 (7 file)",
+      "fixes": [
+        "Muc 1 FIX 0/6 khi context-compaction UI: publishCompactionEnd + emitCompactionBlock phat CAP start/end CUNG 1 id (truoc chi phat 'end' — tool-live-events doi 'end' thanh toolCallUpdate, updateToolCall khong tim thay block cung id nen bo qua 100%); forwardCompactionEvents goi onWorkingStatus(false,'') khi compaction_end du aborted (het treo nhan 'Dang nen ngu canh...')",
+        "Muc 2 Integration Smoke Test 15s Production Readiness: 2 file chay xuyen code production THAT — Flow 1 compaction_end -> forwardToolLiveEvent -> routeStreamEvent => block completed 'Compaction · 24.8K in' + gauge sut ngay; Flow 2 read 1-181 -> headroom 80% -> runWorkerWorkLoop compact() -> compaction_end mo epoch + cap start/end -> resume re-doc 98-130 = 0 trip; Flow 3 3 parallel gate denials 1 turn guard khong trip + sanitizeReport that (cat meta-preamble, giu 'chua dua vao [CONFIRMED]', REFUTED note #658913, severity LOW-not-HIGH); Flow 4 batch #files lock; Flow 5 createWebviewTabManager model qwen-text + maxTokens 32768",
+        "Fix kem SA4E-450 (khong noi long): isNegatedVerdictLine + marker pass bo qua dong PHU DINH thuan ('chua dua vao [CONFIRMED]') — claim that khong-citation van downgrade; dot852-recovery Case A cap nhat theo cap start/end"
+      ],
+      "tests": "moi 6 PASS (smoke 4 + fidelity 2, <15s); regression __tests__+peer+session-host+chat-panel+pi-agent 3825 PASS (2 flake moi truong solo PASS)",
+      "verification": "tsc 0 · size-scan 0/6 violation · Canonical Gate FULL GATE_FAIL=0: full vitest 882 file 6694 pass 0 fail, PHAND-18 count 0, fix-real 60/60 (lan 1 SIZE=1 dot852-recovery 22 dong -> gate-fix 752dce64) · VSIX 1.56.0 SHA-256 B8F60E8A7C45B7CA4384D8D9164A42A1ED9D2B964B1A2D8B07276FD74F95B35E, bundle F86A93120E4DB888C6F862634C4343DE526426FB208590A13DD2E66CC6AFBE60 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen (RC, KHONG bump 1.57.0); KHONG dung file dong bang; KHONG noi long SA4E-450; CHUA push/tag/publish — cho duyet RC + 2 luong nghiem thu thuc te (Cloud 128K+ & Local 32K)"
+    },
+    "dot86_harness_hardening": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.5.2)",
+      "scope": "5 fix tu live dogfood 15eb370a (qwen-text 32K) — commit 6364de6d (25 file)",
+      "fixes": [
+        "P0 Compaction-aware Circuit Breaker: compaction_end mo NEW context epoch (liveContextTokens = estimatedTokensAfter, reset read counters, markCompactedReads moi ledger file-read earn 1 recovery read); consumeEvictedRead TRUOC moi bo dem; compactAndResume cung mo epoch — replay 01a280f4 = 0 trip, cung 1 epoch van trip",
+        "P0 proportionalStaticFilesBudget(usable, base, schema) = floor(usable*0.42) - base - schema: static-files-ceiling tran AGENTS.md (security lines truoc) + skeleton (du < 1200 thi bo) cho non-worker nCtx>16K — 32K 16.5K -> ~11.4K; proportionalCompactionSettings tru static (keepRecent 32K 4.221 -> 2.496); maxOutputTokens [800, 3.5K] theo dynamic; gate do static that vao holder lazy; <=16K + worker byte-exact (identity passthrough)",
+        "P0 Parallel gate-block dedup: assistantTurnSeq + lastPolicyFailTurnByTool — nhieu parallel denial CUNG 1 assistant turn chi +1 fail; retry khac turn van tinh (trip dung turn 3); isDeniedToolResult (sandbox world-denial) KHONG phải policy — S4 contract giu nguyen; message gate moi huong dan worker_findings_recall",
+        "P1 scope-batch-guard.ts: batch #files= lock — chi batch files + test-sibling + 2 dependency distinct; file thu 3 BLOCKED BATCH_SCOPE_LIMIT; non-batch/coordinator no-op",
+        "P2 Worker model label: host gui model that trong chat:createTab (resolver getLlmModelConfig); webview fallback parent -> S.currentModel; #model-btn hien dung tab.model"
+      ],
+      "tests": "moi 19 PASS (dot86-compaction-breaker 4 + dot86-coordinator-gate-budget 10 + dot86-batch-scope-ux 5 jsdom); regression peer 730, session-host 311 (+4 flake solo PASS), pi-agent+chat-panel 950, S4 sandbox contract nguyen van",
+      "verification": "tsc 0 · size-scan 0/24 violation · Canonical Gate FULL GATE_FAIL=0: full vitest 880 file 6688 pass 0 fail, PHAND-18 count 0, fix-real 60/60 · VSIX 1.56.0 SHA-256 BD0C1C18C334C2A5F2A3140F03CE9BBAC94B0881F4770183D62B7F24B906D4E3, bundle D3C8F08A9E24DC1717570CD3D7BE2DBC14B80EBBF229BC2BFE8C60652DA1C24B repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG dung file dong bang; KHONG noi long SA4E-450; khong hardcode ten model/moc 16K-32K"
+    },
+    "dot852_audit_fixes": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.5.1)",
+      "scope": "va 4 loi audit dot 8.5/8.5.1 — commit 4663ce4a (7 file)",
+      "fixes": [
+        "P0 Nhanh A/B bi continuationBlocked chan chet: armDot85Recovery return TRUE ca Nhanh B; continuationBlocked(state, sessionCtx, recovered) — recovered bo qua !shouldContinueWork (tra false cho ca TOKEN_HEADROOM lẫn aborted) + khong tang checkpoints; compactAndResume + onToolEvent emit block context-compaction sau compact (user thay the giua 2 turn)",
+        "P1 claimedSeverityOf ho **Severity:** bold + heading parenthetical (HIGH — ...) + emoji; heading line map File/F-xx BEN DUOI (citationBelow <=4 dong)",
+        "P1 refutedBanner dung scopeFamilyRows (het nham verifier scope khac: #658938 GAP khong nhan thay #658935 REFUTED)",
+        "P2 negation window 32 chars, 1-3 tu, khong \\b (tieng Viet dau) — 'chưa đưa vào [CONFIRMED]' giu tag; khang dinh khong anchor van demote"
+      ],
+      "tests": "moi 10 PASS (dot852-recovery 4 tich hop runWorkerWorkLoop thuc te + dot852-fidelity 6 replay dfbfb54d nguyen van); regression peer 730, hm1 53",
+      "verification": "tsc 0 · size-scan OK (worker-work-loop-run 197 dòng) · Canonical Gate FULL GATE_FAIL=0: full vitest 877 file 6669 pass 0 fail, PHAND-18 count 0, SIZE=0, fix-real 60/60 · VSIX 1.56.0 SHA-256 0AEB955C77FF8425A181C118D5B4241F52A8FC1B75DA9CA5F8AB1758DB98041D, bundle AA35BFAFA620DCD15892E66BB6AA227574FB86D2F3D022C392A6C0F8F9E0DE88 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG dung file dong bang; KHONG noi long SA4E-450"
+    },
+    "dot851_fidelity_guards": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.5)",
+      "scope": "bo sung chong ao giac & trung thuc bao cao sau dot 8.5 (live dfbfb54d) — commit ea953a21 (13 file)",
+      "fixes": [
+        "Muc 1 leaf prompt: 'Read-only = NO edits; ALWAYS submit_finding every verified defect (LOW/MEDIUM too)' trong PREAMBLE + buildLeafWorkerSystemPrompt (0/8 Doer submit vi 'read-only' bi hieu lam cam; Golden Bug LOW bi bo); gom cau autonomy de giu 2 budget pin: prompt <=600, leaf static <=8400",
+        "Muc 2A closing directives VI/EN: +3 quy tac fidelity (giu nguyen severity bang HOST-VERIFIED / khong dua REFUTED vao confirmed / khong mo dau bang cau meta EN) giu 1 dong + moi cum assert cu",
+        "Muc 2B report-refuted-findings.ts: refutedKbIds ca 2 round cua scope family REFUTED (scopeFamilyRows + scopeStatus); dong ngoai section Refuted trich #id thuoc family => [SYSTEM-CHECK: REFUTED by verifier] + downgradeBlock/Ancestors; DENIAL_RE + idempotent",
+        "Muc 2C report-severity-fidelity.ts: rank LOW=1/MEDIUM=2/HIGH=3/CRITICAL=4; claimedRank > maxVerifiedRank (tren TAT CA record cua file) => [SYSTEM-CHECK: verified severity is LOW, not HIGH]; idempotent",
+        "Muc 3 report-meta-preamble.ts: cat meta-preamble EN (3 dieu kien CUC CHET: heading sau + pre-block 1-2 dong <=220 chars khong citation + khop opener); khop => cat tu heading; khong => byte-exact; wire vao sanitizeReport dau tien",
+        "Ngon ngu: demoteUnanchoredVerdict guard NEGATION (not/never/chua/khong truoc [CONFIRMED]) — cau phu dinh khong bien thanh [UNVERIFIED]"
+      ],
+      "tests": "moi 16 PASS (dot851-fidelity-guards 8 + dot851-severity-preamble 8); cap nhat m3-live-usage (header Compaction in/out moi) + dot841-gateway-switch (dot 8.5 giu capture) + dot85-workloop-recovery (import module moi); regression sanitizer 65 + 12factors/lens/ac/bb1-bb2/coordinator-polish 79",
+      "verification": "tsc 0 · size-scan moi .ts OK (chat-tabroute .js debt co san ngoai gate) · Canonical Gate FULL GATE_FAIL=0: full vitest 875 file 6659 pass 0 fail, PHAND-18 count 0, SIZE=0, fix-real 60/60 · VSIX 1.56.0 SHA-256 72CFD40BD5381D9BDA08D2236429B88BFB126EAB66C2F97E59703E4AE572F41A, bundle 6565BF2D7D8A3E77D714D2B8636938A829AB6B72F0986F0C28D4A14B5C6D11D2 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen; KHONG dung file dong bang (role-guidance-data, small-tier-coordinator-prompt, findings-directive, scripts/scorecard); KHONG noi long SA4E-450; KHONG hardcode ten model"
+    },
+    "dot85_real_deep_compaction": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.4.1)",
+      "scope": "Real Deep Compaction (>=80% usable -> compact THAT -> shrink -> CONTINUE) + 3 fix live dfbfb54d + 4 polish UX — commit 7a75ffd8 (46 file)",
+      "fixes": [
+        "P0 proportionalCompactionSettings (reserveTokens = nCtx - 80% usable; keepRecentTokens = clamp(1.5K, 15% usable, 12K)) + proportionalCompactionMaxOutputTokens (8% usable [1K,4K]); configureProportionalCompactionInMemory cho tier > 16K (16K giu disable byte-exact)",
+        "P0 80% HIGH-WATER: worker-compaction-trip — cut turn < 80% usable tren nCtx > 16384 khong con la compaction trip (het sinh rac placeholder + khoa tool o 35%); nCtx undefined/<=16K giu HM1 byte-exact",
+        "P0 deep-compaction-extension.ts tren hook CHINH THUC session_before_compact: serialize toan bo prep, fold >80% nCtx, compactLlm maxTokens proportional + disableThinking + 60s FAIL-OPEN; 7 muc chuan, isPlaceholderBullet loc 100% dong mau (giu '(none)'), fileOps vao Relevant Files; turn-pump-compaction: block 'Compaction · in/out' + onContextUsage(estimatedTokensAfter) DONG HO HET NGAY; /compact cung header + summary",
+        "P0 thinking cap PER STEP: WorkerThinkingCap.resetStep + toolEventWithStepReset tai moi tool START (het cong don 10.132c cat 9/11 worker); PeerSessionTurnExecutor.compact() forward; nhanh A: headroom + nCtx>16K + cycles<2 + host.compact => compact THAT, tokensAfter<65% => GIU TOOLS MO prompt 'Resume from Next Move'; nhanh B: aborted < 80% => 1 luot tiep tool MO; nCtx undefined/<=16K giu hanh vi cu",
+        "P1 SessionHost.getContextWindow() (budget.nCtx) uu tien trong turnLoopInput — het (tier unknown) + cat thinking 4.000c tren 32K",
+        "P1 recall: idsFromQuery (#658910 trong query => chi recall entry do, het trung 49.5K chars); refutedBanner [STATUS: REFUTED by verifier #id] tren entry Round 1 bi bac (het hoi sinh finding bac)",
+        "P1 sanitizer: trySubsectionRescue — marker bullet trong '### Lỗi' co - File: path:line verify tren dia => re-check toan subsection + anchor inline thay vi ha cap oan F-01; SA4E-450 giu 100% (ghost file/line ngoai file/khong citation van ha cap); negation (chua/khong/not CONFIRMED) khong bien thanh [UNVERIFIED]",
+        "P2 UX: tab con THUA KE parentTab.maxTokens/model (het '0 / 128K' + nham Bonsai-8B); S.currentMaxTokens duoc gan; fmtCompactTokens '0 / —'; stream estimate ~1tok/4chars throttle 400ms + snap; toast giu .visible 96-97%; same-tab switch giu capture voi model moi (force)"
+      ],
+      "tests": "moi 25 PASS (dot85 deep-compaction 7 + workloop-recovery 5 + window-recall 3 + sanitize-window 4 + ux 6); cap nhat dot841-gateway-switch (dot 8.5 same-provider giu capture voi model moi); regression peer+session-host 998 (3 flake solo PASS), HM1/HM6/450/451/chat16k 65+31, dot83/84/841 khong regression",
+      "verification": "tsc 0 · size-scan moi .ts OK (5 .js webview debt co san ngoai gate) · design gate chat run_1797451333057_bglk2ixz 0.5/32 baseline 0 moi · Canonical Gate FULL lan 3 (sau 2 gate fix 3032ed49 + cd452538) GATE_FAIL=0: full vitest 873 file 6643 pass 0 fail, PHAND-18 count 0, SIZE=0, fix-real 60/60 · VSIX 1.56.0 SHA-256 368073AE610C6F15C0F40FE25B37A1E6E22AB9E1EB91AB7B07B54A090563E9E3, bundle B7CF875031CC045B673D0C145F35AC7E90CF1C2E1D85D2D63529AB6E4C84BDD7 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish; KHONG nho long SA4E-450; KHONG hardcode ten model; adapter-core.ts (501 debt) khong dung; 5 file .js webview (tabs/tabsync/tabroute/context-usage) la debt co san ngoai pham vi gate SIZE"
+    },
+    "dot841_dogfood_p0p1p2_fixes": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.4)",
+      "scope": "va 7 loi P0/P1/P2 tu 2 luot dogfood live (11:40 & 11:52) — commit f7024e81 (29 file) + size fix 7bf54637",
+      "fixes": [
+        "P0 max_tokens=1: modelForSession clone {contextWindow: budget.nCtx, maxTokens: resolveModelMaxTokens} vao createAgentSession (khong mutate registry); applySmallContextMaxTokensFloor bo gate >32768; payload guard dang ky moi nCtx (het vach da)",
+        "P0 served window: parseParallelArg + servedCtxFromArgs (--ctx-size/-c chia --parallel/-np) dung chung openai-model-detect + chat-models-gateway (GatewayModelEntry.status.args fallback) — 65536+parallel2 => 32768; HM7 giu; meta.n_ctx thang",
+        "P0 stale capture: setProviderContext(context, {force}) — coordinator host force=!isPeerWorker ghi de capture, worker giu first-winner; applyExplicitModelSwitch LUON reset gateway + reset probe (probeStateOf/resetContextProbeState — adapter-core 501 dong FROZEN) + syncOpenTabModel setModelId vao host cache (het Bonsai-8B keo dai 13/13 subagent)",
+        "P0 prompt poisoning: xoa vi du path that trong verifier brief (WaitForText.ts) => chi thi trung tinh 'EXACT full workspace-relative path verbatim'",
+        "P0 overflow self-heal: preservedAutoDelegation qua retry (giu summary 7.759 chars + re-lock setCoordinatorGate(true)); preflightProjectContext cap total static ve min(85% nCtx, staticBudget) (17.664: 13.034 -> <=9.941)",
+        "P1 false VERIFIED: verifiersSilentOnVerdicts (surviving=0 moi body doc duoc) => khong VERIFIED, ve QUOTE-MATCHED/UNVERIFIED; co [CONFIRMED] that => van VERIFIED",
+        "P2 UI: context toast bien mat khi ratio < 0.95; tab.toolCount SSOT + Math.max (worker background het '· 0 tools')"
+      ],
+      "tests": "moi 25 PASS (dot841 window-ctx 9 + gateway-switch 4 + verifier-retry 5 + overflow-retry 1 + status-ui 6); chat16k test chia 3 file 9 PASS; regression HM7+mcp 171, part18-status+1d1 33, dot83 13, dot84 17, peer 708, gateway/pipeline/rail 52",
+      "verification": "tsc 0 · size-scan 0 violation moi (runtime 203->198, probe helper tach, runSessionTurn 21->20) · design gate chat run_1797412666339_20r49upt 0.5/32 baseline 0 moi · Canonical Gate FULL (lan 2 sau size fix 7bf54637) GATE_FAIL=0: full vitest 868 file 6618 pass 0 fail, PHAND-18 count 0, SIZE=0, fix-real 60/60 · VSIX 1.56.0 SHA-256 BAC5E4A7FC4B7C52A290362FA4BFF996AC6193DBB4B76F63FC8B25B6082129D1, bundle 3FC9AF7E24BCA819AD676883EAD698A7A1D5FA8A7D2A069EF4632CA99A9A5AFC repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong noi long rule SA4E-450, khong hardcode ten model; adapter-core.ts (501 dong debt FROZEN) khong dung — probe guard dat trong pi-adapter-context-probe.ts; 3 file .js webview-assets (debt) giu nguyen ngoai gate SIZE"
+    },
+    "dot84_proportional_budget_and_scope_rail": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.3.2)",
+      "scope": "ngan sach ti le lien tuc (SSOT proportional-budget, xoa vach da 16K/32K) + fix Verifier OUT_OF_SCOPE bare-filename + Left Rail Coordinator gauge + fallback report NO REPORT rows — commit baca4f35 (25 file, +660/-127)",
+      "fixes": [
+        "proportional-budget.ts (101 dong): clamp + usableFromNCtx + 6 cong thuc lien tuc theo usable — baseAgents 12% [1K,8K], skeleton coord 14% [0,12K] / worker 8% floor 1.2K, thinking 9%/12% x [1.6K,4K]/[2K,6K] tok cross 55%/60% maxOutputTokens x4 chars, headroom reserve 15% [3K,8K] <=85%, recall 30%x3.5 [6K,36K]; KHONG hardcode model/16384/32768; staticBudget 0.70 SA4E-355 giu nguyen",
+        "gate-context-files XOA nhanh !tierSmall + host-resources applyBaseAgentsCap chay moi tier + computeMaxBaseAgentsTokens min(remaining, propCap) — 32K coordinator het phình AGENTS.md 28K chars (68% cua so)",
+        "create-host-gate resolveSkeletonBudget = min(remainingStatic, propSkeletonCap); verifier giu 0; XOA WORKER_SKELETON_MAX_WINDOW=16384 + isWorkerLean",
+        "exploreThinkingSink/exploreThinkingHitCap/dispatch cap luot dau: BO condition nCtx>16384, dung proportionalThinkingCapChars moi nCtx (16K van 8000 chars); WorkerLoopSessionContext + maxOutputTokens?",
+        "recall tiers 16K/32K/>32K -> proportionalRecallChars (MAX 32000->36000); guardOptions tokenHeadroomRatio = proportionalHeadroomRatio(usable) (het cat non 62% cua so tren 32K+; guard default 0.70 giu cho test)",
+        "scope-decision.resolveBareScopePath + tool-feedback-extension: bare filename ton tai trong scope -> rewrite <scope>/<file> thay vi chan OUT_OF_SCOPE; ../ + missing van chan; delegation-verifier-spec: block [HOST-VERIFIED FINDINGS] full-path dau brief + chi thị dung full path",
+        "chat-subagent-rail.js: root tab cap nhat .subagent-meta coordinator in-place (khong return som); fallback-coordinator-sections.scopeSection + unreportedRuns: dong NO REPORT cho run chet khong co entry index (het thut dong Verifier #4)",
+        "adapter SessionTurnCtx.getModelContextWindow (engine-guarded) fallback nCtx stream loop — het 'tier unknown' L8 recovery; adapter-core.ts (501 dong size debt) KHONG dung — guard dat o wiring (deviation ghi chu RUN-LOG)"
+      ],
+      "tests": "moi: sa4e-454-dot84-proportional-budget (10) + sa4e-454-dot84-scope-and-rail (7) = 17 PASS; cap nhat sa4e-454-dot8-recall-tiers (pin so cu -> contract cong thuc, ghi ro trong commit); regression 84/84 + 707/708 (1 flake solo PASS) + 353+21 + 51/51",
+      "verification": "tsc 0 · size-scan 24 file 0 violation moi (guardOptions 25->20 SLOC, sessionTurnCtx 21->20, 4 file ve <=200) · design gate chat run_1797392116621_kfadnzb1 0.5/32 baseline 0 moi · Canonical Gate FULL (sau cleanup 3cfa5204) GATE_FAIL=0: full vitest 861 file 6595 pass 0 fail, PHAND-18 count 0, SIZE=0, dead=0, fix-real 60/60 · VSIX 1.56.0 SHA-256 3339F91DB3774333D81B92118138B9B82A1394C7890BF6E71FBB1C2AB65C605C, bundle 0B9E9FA9844EADBF399E159D12CEA3019EF0A8AFB1F1CA69DF3787F2B3DEBE17 repo==kiro==Antigravity byte-exact (39/39 chat files)",
+      "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, khong noi long rule SA4E-450; debt co san adapter-core.ts (501) + chat-subagent-rail.js (295, .js ngoai gate SIZE) giu nguyen — khong toi fix core file"
+    },
+    "dot832_workspace_shadow_and_model_pin": {
+      "status": "done",
+      "workdir": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise (repo chinh, noi tiep dot 8.3.1)",
+      "scope": "fix 404 chuyen provider tren workspace co .vscode/settings.json + chan silent model hijack + đồng bộ Connected/Active — commit f7599188 (14 file, +517/-93)",
+      "fixes": [
+        "write-llm-setting.ts: ghi Global + mirror Workspace/WorkspaceFolder khi co override (chong workspace-shadow) — dung o model-switch/settings-provider-sync/model-config/SettingsMessageHandler/LlmSettingsHandler; ProviderConfigService.updateConfig (522 dong size debt) GIU NGUYEN, caller llm.* route qua writeLlmSetting",
+        "model-switch flat pick: dong bo activeProfileId (profile khop -> setActiveProfile, khong co -> clear) + chi evict/setLlmProvider khi provider/profile THAT SU doi",
+        "model-resolution resolveModelForProvider: model tuong minh thieu -> throw PI_MODEL_UNRESOLVED ten model+provider (KHONG doi models[0] gay 404); chi pickDefault khi ''/'auto'",
+        "edit-provider-modal lastTestedKey + Save gui lastTestStatus connected khi test OK khop bo; ProfileSettingsHandler keepConnectedStatus; connected-providers local profile khong can Test 2 lan",
+        "P2: syncIfActive/deleteProfile truyen {secrets,profileId}; probeProfile + LlmTestService.testProfile truyen profileId (nut 🔄 doc sdlcAgents.<profileId>ApiKey)"
+      ],
+      "tests": "moi: sa4e-454-dot832-workspace-shadow-and-model-pin (7) + sa4e-454-dot832-handler-status (5) = 12 PASS; targeted 11 file 83/83 PASS",
+      "verification": "tsc 0 · size-scan 13 file 0 violation · design gate settings run_1797382038193_vlj9ikqf 13 (pre-existing, 0 moi) + chat run_1797382038775_2oafwvud 0.5/32 baseline · Canonical Gate FULL + VSIX + Antigravity xem evidence/tier1-gate-full-dot832.log",
+      "note": "Version 1.56.0 giu nguyen, khong push/tag/merge/publish, khong dung scripts/scorecard/** + small-tier-coordinator-prompt.ts + role-guidance-data.ts, KHONG sua .vscode/settings.json cua user (fix co che trong code), khong noi long rule SA4E-450"
+    },
+    "milestone_3_multi_model_certification": {
+      "status": "blocked_by_user",
+      "blocker": "can user cau hinh provider/key + chon model (Profile C — cloud 128K+). KHONG tu chay live E2E.",
+      "note": "SAU M3 moi xong xu ly version 1.57.0 (bump + changelog + regen checksums + tag + push + publish VSIX) — theo lenh user"
+    }
+  },
+  "gitState": {
+    "branch": "SA4E-454-m3",
+    "commits": [
+      "31b2f681 feat(SA4E-454): Milestone 1B - Prefix Cache A/B/C",
+      "d6677a23 feat(SA4E-454): Milestone 1C -- UX Context Notice",
+      "6349eefe feat(SA4E-454): Milestone 1D - 429 Resilience + Spinner Unstuck + Skeleton Cap + Cloud Pacing",
+      "4195d206 fix(SA4E-454): Milestone 1 audit fixes",
+      "2d2eb4c6 SA4E-454 dot 1 (review DAT)",
+      "c3a0f8db SA4E-454 dot 2: review fixes + 1B-C + 1B-D + 1D-4a + 1D-4b (27 file code)",
+      "a18546f2 SA4E-454 dot 5 (UAT dogfood 4 UX/runtime bugs: zombie abort + soft-archive + onProgress labels + verifier budget)",
+      "3f7d435a SA4E-454 dot 6: Bug #5 live context usage realtime per-tab + Bug #6 /compact command (pathspec, khong git add -A)",
+      "<bookkeeping> STATUS.json + RUN-LOG.md + evidence/ (dot5+dot6, code tach rieng bookkeeping)"
+    ],
+    "pushed": false,
+    "tagged": false,
+    "mergedToMain": false,
+    "vsixPublished": false
+  },
+  "constraintsHonored": {
+    "noPushTagMergePublish": true,
+    "noGitAddAll": true,
+    "noScorecardTouch": "scripts/scorecard/** + documents/SA4E-445/scorecards/scorecard-r0-baseline.json / r1.json / r2.json KHONG bi dung (chi gates-latest.json regenerate)",
+    "noTestWeakening": "khong ha/skip/nhoi assertion test cu",
+    "sizeGate": "0 violation (443 file)",
+    "noMermaid": true
+  },
+  "kb": "entry 658321 (M1 + backend fix) · 658323 (M2 H2/H3/H4 patterns) · 658324 (procedure bump version + Canonical Gate FULL, DA DINH CHINH quy tac 0: bump version chi khi user ra lenh) · 658317 (item 3 implementation summary)",
+  "next": "DUNG — dot 8.4.1 da xong (7 loi P0/P1/P2 dogfood live: max_tokens=1 het vi contextWindow sync + payload floor moi cua so; served window 32768 dung voi --parallel; stale capture ket thuc — doi model chuyen den TAT CA subagent; verifier brief trung tinh khong vi du path; overflow retry giu [AUTO-DELEGATION] + re-lock gate; false VERIFIED chan boi verdict cards; toast + toolCount UI sua). Con lai Milestone 3 (multi-model certification) blocked boi user (provider/key + model Profile C); bump 1.57.0 chi khi user ra lenh release. USER CAN Reload Window roi dogfood qwen-text 32K sach: coordinator khong chet 'Let', header 32.8K, subagent chay dung model, verifier khong OUT_OF_SCOPE vi vi du, fallback report khong mat Verifier entry, toast/toolCount dung."
+}

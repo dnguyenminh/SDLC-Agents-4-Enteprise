@@ -14,6 +14,7 @@ import { loadConfig } from '../../../config/index.js';
 import { DatabaseManager } from '../../../database/DatabaseManager.js';
 import { getDbAdapter } from '../../../admin/db/core.js';
 import { hashUserAgent } from '../../utils/ua.js';
+import { getSharedToolPolicyStore, type ToolPolicyStore } from '../../tool-policy/ToolPolicyStore.js';
 
 export interface AdminContext {
   logger: Logger;
@@ -28,7 +29,10 @@ export interface AdminContext {
   /** SA4E-215: Ensure project is registered before accessing protected admin routes. */
   ensureProjectRegistered: (c: any) => Promise<string | Response>;
   mcpServerLogs: Record<string, any[]>;
+  /** @deprecated SA4E-483: Use `toolPolicyStore` instead. */
   toolToggles: Record<string, Record<string, boolean>>;
+  /** SA4E-483: Persistent centralized MCP tool policy store. */
+  toolPolicyStore: ToolPolicyStore;
   configOverrides: Record<string, Record<string, any>>;
   RESTART_REQUIRED_KEYS: Record<string, string[]>;
   kbLinks: Record<string, any[]>;
@@ -95,15 +99,13 @@ export function createAdminContext(logger: Logger, registry?: any): AdminContext
     return loadConfig().projectId;
   };
 
-  /** SA4E-215: Ensure project is registered before accessing protected admin routes.
-   *  Returns the projectId string if OK, or a Response if blocked.
-   *  Callers should skip this check for routes that don't need project scope. */
+  /** SA4E-215: Ensure project is registered before accessing protected admin routes. */
   const ensureProjectRegistered = async (c: any): Promise<string | Response> => {
     const headerProjectId = c.req.header('X-Project-Id');
     const queryProjectId = c.req.query('projectId');
     const configProjectId = loadConfig().projectId;
     const projectId = headerProjectId || queryProjectId || configProjectId;
-    if (!projectId || projectId === 'default') return ''; // Empty string = skip guard (backward compat)
+    if (!projectId || projectId === 'default') return '';
     try {
       const adapter = getDbAdapter();
       const row = await adapter.getAsync<{ project_id: string }>(
@@ -111,7 +113,6 @@ export function createAdminContext(logger: Logger, registry?: any): AdminContext
         [projectId]
       );
       if (row) return projectId;
-      // SA4E-375: Server-side auto-upsert project on first access to avoid PROJECT_NOT_REGISTERED
       const workspaceRoot = c.req.header('X-Workspace-Root') || '';
       const displayName = workspaceRoot ? workspaceRoot.split(/[\\/]/).pop() || projectId : projectId;
       try {
@@ -126,7 +127,6 @@ export function createAdminContext(logger: Logger, registry?: any): AdminContext
         );
         logger.info({ projectId, displayName, workspaceRoot }, '[ensureProjectRegistered] auto-upserted project');
       } catch (upsertErr: any) {
-        // Non-fatal: log and continue; subsequent requests may succeed
         logger.warn({ err: upsertErr, projectId }, '[ensureProjectRegistered] auto-upsert failed, proceeding');
       }
       return projectId;
@@ -136,8 +136,8 @@ export function createAdminContext(logger: Logger, registry?: any): AdminContext
     }
   };
 
-  // SA4E-50: Wire DatabaseManager with pre-resolved adapters
-  const db = DatabaseManager.createDefault(getDbAdapter(), getDbAdapter());
+  const adapter = getDbAdapter();
+  const db = DatabaseManager.createDefault(adapter, adapter);
 
   return {
     logger,
@@ -151,11 +151,13 @@ export function createAdminContext(logger: Logger, registry?: any): AdminContext
     ensureProjectRegistered,
     mcpServerLogs: {},
     toolToggles: {},
+    toolPolicyStore: getSharedToolPolicyStore(adapter),
     configOverrides: {},
     RESTART_REQUIRED_KEYS: {
       server: ['port', 'host'],
       embedding: ['model', 'dimensions'],
       llm: ['provider', 'baseUrl'],
+      kbRag: ['rerankerModelId'],
     },
     kbLinks: {},
     kbTags: {},

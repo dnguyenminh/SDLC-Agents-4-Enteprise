@@ -14,17 +14,25 @@
   var tabAddBtn = S.tabAddBtn;
 
   // SA4E-445: SOFT-close model — a closed tab keeps its messages (archived)
-  // and can be reopened via a nav link. Only visible (non-archived) tabs count
-  // toward MAX_TABS and render in the tab bar.
+  // and can be reopened via a nav link.
+  // SA4E-454 dot 8.1 Muc 3: master-detail — the TAB BAR shows ROOT tabs only;
+  // subagent (worker) tabs live in the Left Subagent Rail. MAX_TABS therefore
+  // counts root tabs (`!parentTabId && !archived`) only.
   S.isTabVisible = function (tab) { return !!tab && !tab.archived; };
+  S.isRootTab = function (tab) { return !!tab && !tab.parentTabId && !tab.archived; };
   S.visibleTabCount = function () {
     var n = 0;
-    for (var i = 0; i < S.tabs.length; i++) { if (!S.tabs[i].archived) n++; }
+    for (var i = 0; i < S.tabs.length; i++) { if (S.isRootTab(S.tabs[i])) n++; }
     return n;
   };
   S.firstVisibleTabId = function () {
-    for (var i = 0; i < S.tabs.length; i++) { if (!S.tabs[i].archived) return S.tabs[i].id; }
+    for (var i = 0; i < S.tabs.length; i++) { if (S.isRootTab(S.tabs[i])) return S.tabs[i].id; }
     return null;
+  };
+  S.rootTabIds = function () {
+    var out = [];
+    for (var i = 0; i < S.tabs.length; i++) { if (S.isRootTab(S.tabs[i])) out.push(S.tabs[i].id); }
+    return out;
   };
 
   S.createNewTab = function () {
@@ -34,7 +42,11 @@
     // user's model choice carries over consistently instead of resetting to a
     // server-routed default they can't see.
     var inheritedModel = (S.currentModel && S.currentModel !== "auto") ? S.currentModel : undefined;
-    var newTab = { id: crypto.randomUUID(), name: "Chat " + S.tabCounter, messages: [], tokenCount: 0, maxTokens: 128000, model: inheritedModel };
+    // SA4E-454 dot 8.5 Muc 7: inherit the REAL window (the active tab's, else
+    // the last contextUpdate's) — the hard `128000` default lied "0 / 128K".
+    var active = S.getTab(S.activeTabId);
+    var inheritedMax = (active && active.maxTokens) || S.currentMaxTokens || 0;
+    var newTab = { id: crypto.randomUUID(), name: "Chat " + S.tabCounter, messages: [], tokenCount: 0, maxTokens: inheritedMax, model: inheritedModel };
     S.tabs.push(newTab);
     S.switchToTab(newTab.id);
     S.renderTabBar();
@@ -46,27 +58,103 @@
   };
 
 /**
+ * SA4E-454 UI Polish — the run/scope metadata helpers of `createTabFromHost`.
+ * A subagent tab is grouped in the rail by the CHAT TURN that spawned it, so it
+ * carries the turn's prompt + time + the assigned scope (see chat-subagent-runs).
+ */
+/** Strip a leading slash-command (`/sm-agent`, `/qa`) from a prompt. */
+function stripCommandPrefix(text) {
+  return String(text == null ? "" : text).replace(/^\s*\/[a-z][a-z0-9-]*\s*/i, "").trim();
+}
+/** The prompt truncated to `max` chars (+ `…`), "" when there is nothing. */
+function shortPrompt(text, max) {
+  var t = stripCommandPrefix(text);
+  if (!t) return "";
+  return t.length > max ? t.substring(0, max) + "…" : t;
+}
+/** The readable scope (the part after `→`, the `#files=…` list removed). */
+function scopeLabelOf(payload) {
+  var raw = String(payload.title || payload.scope || "");
+  if (!raw) return "";
+  var after = raw.indexOf("→") >= 0 ? raw.slice(raw.indexOf("→") + 1).trim() : raw.trim();
+  return after.replace(/#files=.*$/, "").trim();
+}
+/** The 1-based ordinal of the latest user message of a parent tab (0 = none). */
+function latestUserTurn(parentMsgs) {
+  var idx = -1;
+  for (var i = parentMsgs.length - 1; i >= 0; i--) {
+    if (parentMsgs[i] && parentMsgs[i].role === "user") { idx = i; break; }
+  }
+  if (idx < 0) return 0;
+  var n = 0;
+  for (var j = 0; j <= idx; j++) {
+    if (parentMsgs[j] && parentMsgs[j].role === "user") n++;
+  }
+  return n;
+}
+
+/**
  * SA4E-445 — create a tab on behalf of the EXTENSION (peer_spawn_tab with
  * headless:false). The tab id is generated host-side so the peer registry and
  * the webview agree on it. Does NOT switch focus (workers run in background).
+ */
+/**
+ * SA4E-454 m3 Bug #2 — soft-archive the OLDEST finished worker tab of the
+ * same parent (tabs are in creation order). History is kept (archived tabs
+ * stay reachable via the "⚡ child →" nav link). Returns the archived tab
+ * id, or null when every sibling worker is still running / active.
  */
 S.createTabFromHost = function (msg) {
   var payload = (msg && msg.payload) || {};
   var tabId = payload.tabId;
   if (tabId && S.getTab(tabId)) return;
-  if (S.visibleTabCount() >= S.MAX_TABS) return;
   var parentTabId = payload.parentTabId || null;
+  // SA4E-454 dot 8.1 Muc 3: MAX_TABS counts ROOT tabs only — worker tabs are
+  // never capped (they live in the subagent rail, not the tab bar). Only a
+  // parent-less host tab is refused at the cap.
+  if (!parentTabId && S.visibleTabCount() >= S.MAX_TABS) return;
   var parentTab = parentTabId ? S.getTab(parentTabId) : null;
   var title = String(payload.title || payload.name || payload.role || "Worker").substring(0, 30);
+  // SA4E-454 UI Polish: the run (chat-turn) metadata + the assigned scope.
+  var parentMsgs = (parentTab && parentTab.messages) || [];
+  var turnIndex = latestUserTurn(parentMsgs);
+  var lastUser = null;
+  for (var mi = parentMsgs.length - 1; mi >= 0; mi--) {
+    if (parentMsgs[mi] && parentMsgs[mi].role === "user") { lastUser = parentMsgs[mi]; break; }
+  }
+  var runKey = (parentTabId || "root") + "::" + turnIndex;
+  var runTimestamp = payload.runTimestamp || (lastUser && lastUser.timestamp) || new Date().toISOString();
+  var runPrompt = shortPrompt(lastUser && lastUser.content, 36) || (parentTab && parentTab.name) || "Lần chat";
+  var runPromptFull = shortPrompt(lastUser && lastUser.content, 160) || runPrompt;
   var newTab = {
     id: tabId || crypto.randomUUID(),
     name: title,
     messages: [],
     tokenCount: 0,
-    maxTokens: payload.maxTokens || S.currentMaxTokens || 128000,
-    model: payload.model,
+    // SA4E-454 dot 8.5 Muc 7: a spawned tab INHERITS the parent's window+model
+    // (the hard 128000 default showed "0 / 128K" + a WRONG model name).
+    // SA4E-454 dot 8.6 Muc 5: an empty model falls back to the ACTIVE model
+    // (never the stale default label — the worker tab showed Bonsai-8B while
+    // the worker really ran qwen-text).
+    maxTokens: payload.maxTokens || (parentTab && parentTab.maxTokens) || S.currentMaxTokens || 0,
+    model: payload.model || (parentTab && parentTab.model)
+      || (S.currentModel && S.currentModel !== "auto" ? S.currentModel : undefined),
     // SA4E-445: parent (caller) tab id — enables the "back to parent" link.
-    parentTabId: parentTabId
+    parentTabId: parentTabId,
+    // SA4E-454 dot 8.1 Muc 3: subagent-rail fields (forwarded from the host).
+    role: payload.role,
+    round: typeof payload.round === "number" ? payload.round : undefined,
+    isVerifier: payload.isVerifier === true,
+    subagentStatus: "pending",
+    toolCount: 0,
+    // SA4E-454 UI Polish: the run (chat-turn) grouping + the scope label.
+    runKey: runKey,
+    runTimestamp: runTimestamp,
+    runPrompt: runPrompt,
+    runPromptFull: runPromptFull,
+    scopeLabel: scopeLabelOf(payload),
+    scopeFull: String(payload.title || payload.scope || ""),
+    createdAt: new Date().toISOString()
   };
   S.tabs.push(newTab);
 
@@ -105,6 +193,19 @@ S.closeTabFromHost = function (tabId) {
 };
 
   S.switchToTab = function (tabId) {
+    if (!tabId) {
+      console.warn('[switchToTab] No tabId provided');
+      return;
+    }
+    var tab = S.getTab(tabId);
+    if (!tab) {
+      console.warn('[switchToTab] Tab not found: ' + tabId + ' — staying on current tab');
+      // Optionally: show toast or postMessage chat:workingStatus with error
+      if (S.vscode) {
+        S.vscode.postMessage({ type: 'chat:workingStatus', payload: { working: false, label: 'Tab not found: ' + tabId } });
+      }
+      return;
+    }
     if (tabId === S.activeTabId) return;
     // Save current tab state
     var current = S.getTab(S.activeTabId);
@@ -113,7 +214,15 @@ S.closeTabFromHost = function (tabId) {
     }
 
     S.activeTabId = tabId;
-    var tab = S.getTab(tabId);
+    // SA4E-454 dot 8.1 Muc 3: master-detail — remember the last viewed child
+    // of each root so clicking the root in the bar returns there.
+    if (tab && tab.parentTabId) {
+      S.lastViewedByRoot[tab.parentTabId] = tab.id;
+    }
+    // SA4E-454 dot 8.1 Muc 3: back bar is visible exactly while a subagent
+    // tab is the active one (rail module renders it, loaded after this file).
+    if (S.updateSubagentBackBar) S.updateSubagentBackBar(tab);
+    if (S.renderJobsBanner) S.renderJobsBanner();
     // SA4E-369 AC4: focusing a tab acknowledges its peer activity — badge clears.
     if (tab && tab.peerUnread) {
       tab.peerUnread = 0;
@@ -151,6 +260,9 @@ S.closeTabFromHost = function (tabId) {
     if (tab) {
       // Update context icon for this tab
       S.updateContextIcon(tab.tokenCount, tab.maxTokens, tab.breakdown);
+      // SA4E-454 1C: re-evaluate the Context Notice for the tab being shown
+      // (its own maxTokens + modelId, not the previously viewed tab's).
+      if (S.updateContextNotice) S.updateContextNotice(tab.maxTokens || 0, tab.id, tab.modelId || tab.model);
       S.lastThreshold = "safe"; // Reset to avoid false pulse
       if (S.updateSidebarTitle) S.updateSidebarTitle(tab.name, tab.id);
       // SA4E-411: a subagent tab is read-only (disable input + send).
@@ -161,6 +273,11 @@ S.closeTabFromHost = function (tabId) {
       if (S.applyTabModel) S.applyTabModel(tab);
     }
     S.renderTabBar();
+    // SA4E-454 dot 8: keep the active tab visible inside the scrollable bar.
+    var activeTabEl = tabBar.querySelector('.tab-item[data-tab-id="' + tabId + '"]');
+    if (activeTabEl && typeof activeTabEl.scrollIntoView === "function") {
+      activeTabEl.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
     if (S.refreshWorkingBar) S.refreshWorkingBar();
     vscode.postMessage({ type: "tab:switch", payload: { tabId: tabId } });
   };
@@ -170,7 +287,11 @@ S.closeTabFromHost = function (tabId) {
     var tab = S.getTab(tabId);
     if (!tab || tab.archived) return;
     tab.archived = true; // SOFT close — keep messages; reopenable via nav link
-
+    // SA4E-454 dot 8.1 Muc 3: closing a ROOT tab archives its subagents too
+    // (they stay reachable through the rail history / nav links).
+    for (var i = 0; i < S.tabs.length; i++) {
+      if (S.tabs[i].parentTabId === tabId) S.tabs[i].archived = true;
+    }
     if (tabId === S.activeTabId) {
       S.activeTabId = null;
       var next = S.firstVisibleTabId();
@@ -245,10 +366,11 @@ S.closeTabFromHost = function (tabId) {
       existingTabs[i].remove();
     }
 
-    // Create tab elements (archived/soft-closed tabs are hidden from the bar)
+    // Create tab elements — SA4E-454 dot 8.1 Muc 3: ROOT tabs only
+    // (subagent tabs render in the Left Subagent Rail, not here).
     for (var t = 0; t < S.tabs.length; t++) {
       var tab = S.tabs[t];
-      if (tab.archived) continue;
+      if (!S.isRootTab(tab)) continue;
       var el = document.createElement("button");
       el.className = "tab-item" + (tab.id === S.activeTabId ? " active" : "");
       el.setAttribute("data-tab-id", tab.id);
@@ -297,7 +419,10 @@ S.closeTabFromHost = function (tabId) {
 
     // Update add button state
     tabAddBtn.disabled = S.visibleTabCount() >= S.MAX_TABS;
-    tabAddBtn.title = S.visibleTabCount() >= S.MAX_TABS ? "Maximum 10 tabs" : "New conversation (Ctrl+Shift+T)";
+    tabAddBtn.title = S.visibleTabCount() >= S.MAX_TABS ? "Maximum " + S.MAX_TABS + " tabs" : "New conversation (Ctrl+Shift+T)";
+
+    // SA4E-454 dot 8.1 Muc 3: the Left Subagent Rail re-renders with the bar.
+    if (S.renderSubagentRail) S.renderSubagentRail();
 
     // Bind events
     S.bindTabEvents();

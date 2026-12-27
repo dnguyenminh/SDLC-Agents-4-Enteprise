@@ -78,23 +78,13 @@ function createMockChatStore() {
   return {
     messages,
     dispatch(action: Record<string, unknown>) {
-      switch (action.type) {
-        case 'STREAM_START':
-          messages.push({
-            id: action.messageId as string, role: 'assistant',
-            agentId: action.agentId as string, content: '', status: 'streaming',
-          });
-          break;
-        case 'STREAM_TOKEN': {
-          const msg = messages.find((m) => m.id === action.messageId);
-          if (msg) msg.content += action.token as string;
-          break;
-        }
-        case 'STREAM_ERROR': {
-          const msg = messages.find((m) => m.id === action.messageId);
-          if (msg) { msg.status = 'error'; msg.error = action.error as MockMessage['error']; }
-          break;
-        }
+      const msg = messages.find((m) => m.id === action.messageId);
+      if (action.type === 'STREAM_START') {
+        messages.push({ id: action.messageId as string, role: 'assistant', agentId: action.agentId as string, content: '', status: 'streaming' });
+      } else if (action.type === 'STREAM_TOKEN' && msg) {
+        msg.content += action.token as string;
+      } else if (action.type === 'STREAM_ERROR' && msg) {
+        msg.status = 'error'; msg.error = action.error as MockMessage['error'];
       }
     },
   };

@@ -1,0 +1,182 @@
+<mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <!-- External Systems -->
+    <mxCell id="ext_gen" value="Generation Service\n(SA4E-462)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;dashed=1;" vertex="1" parent="1">
+      <mxGeometry x="50" y="50" width="180" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="ext_retrieval" value="Hybrid Retrieval\n(SA4E-461)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;dashed=1;" vertex="1" parent="1">
+      <mxGeometry x="50" y="200" width="180" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="ext_mcp" value="MCP Client\n(mem_outcome, mem_promote)" style="shape=hexagon;whiteSpace=wrap;html=1;fillColor=#E0F2F1;strokeColor=#00695C;fontSize=11;dashed=1;" vertex="1" parent="1">
+      <mxGeometry x="50" y="350" width="180" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="ext_admin" value="Admin UI / CLI" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=11;dashed=1;" vertex="1" parent="1">
+      <mxGeometry x="50" y="500" width="180" height="80" as="geometry" />
+    </mxCell>
+    <!-- Quality Module (NEW) -->
+    <mxCell id="quality_module" value="quality/ (NEW MODULE)" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;fontSize=12;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="300" y="50" width="450" height="400" as="geometry" />
+    </mxCell>
+    <mxCell id="citation_recorder" value="CitationRecorder" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="quality_module">
+      <mxGeometry x="320" y="100" width="160" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="quality_scorer" value="QualityScorer" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="quality_module">
+      <mxGeometry x="320" y="200" width="160" height="90" as="geometry" />
+    </mxCell>
+    <mxCell id="metrics_service" value="LoopMetricsService" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="quality_module">
+      <mxGeometry x="320" y="330" width="160" height="70" as="geometry" />
+    </mxCell>
+    <!-- Evolution Module (EXTENDED) -->
+    <mxCell id="evolution_module" value="evolution/ (EXTENDED)" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=12;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="800" y="50" width="450" height="300" as="geometry" />
+    </mxCell>
+    <mxCell id="composite_scorer" value="CompositeScorer" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="evolution_module">
+      <mxGeometry x="820" y="100" width="160" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="quality_factor" value="QualityFactorStrategy\n(NEW)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="evolution_module">
+      <mxGeometry x="820" y="200" width="160" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="outcome_strategy" value="OutcomeStrategy" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="evolution_module">
+      <mxGeometry x="1020" y="100" width="160" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="temporal_strategy" value="TemporalStrategy" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="evolution_module">
+      <mxGeometry x="1020" y="200" width="160" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="confidence_strategy" value="ConfidenceStrategy" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="evolution_module">
+      <mxGeometry x="1020" y="300" width="160" height="70" as="geometry" />
+    </mxCell>
+    <!-- Promotion Module (EXTENDED) -->
+    <mxCell id="promotion_module" value="promotion/ (EXTENDED)" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=12;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="800" y="400" width="450" height="250" as="geometry" />
+    </mxCell>
+    <mxCell id="promo_scanner" value="PromotionScanner\n(scan-queue.ts)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="promotion_module">
+      <mxGeometry x="820" y="450" width="180" height="90" as="geometry" />
+    </mxCell>
+    <mxCell id="promo_rules" value="PromotionRules\n(rules.ts)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="promotion_module">
+      <mxGeometry x="1030" y="450" width="160" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="promo_review" value="PromotionReview\n(review.ts)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="promotion_module">
+      <mxGeometry x="1030" y="550" width="160" height="70" as="geometry" />
+    </mxCell>
+    <!-- Admin Module (EXTENDED) -->
+    <mxCell id="admin_module" value="admin/ (EXTENDED)" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=12;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="300" y="500" width="450" height="150" as="geometry" />
+    </mxCell>
+    <mxCell id="kb_admin" value="KBAdminService\n(EXTENDED: PII masking)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="admin_module">
+      <mxGeometry x="320" y="550" width="180" height="70" as="geometry" />
+    </mxCell>
+    <!-- Masking Module (REUSED) -->
+    <mxCell id="masking_module" value="masking/ (REUSED)" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=12;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="1300" y="50" width="300" height="400" as="geometry" />
+    </mxCell>
+    <mxCell id="pii_detector" value="PiiDetector" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="masking_module">
+      <mxGeometry x="1320" y="100" width="120" height="60" as="geometry" />
+    </mxCell>
+    <mxCell id="cred_detector" value="CredentialDetector" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="masking_module">
+      <mxGeometry x="1320" y="180" width="120" height="60" as="geometry" />
+    </mxCell>
+    <mxCell id="content_masker" value="ContentMasker" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="masking_module">
+      <mxGeometry x="1320" y="260" width="120" height="60" as="geometry" />
+    </mxCell>
+    <!-- Database -->
+    <mxCell id="db" value="Database\n(SQLite / PostgreSQL)" style="shape=cylinder;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#616161;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1300" y="500" width="300" height="150" as="geometry" />
+    </mxCell>
+    <mxCell id="ke_table" value="knowledge_entries" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="db">
+      <mxGeometry x="1320" y="520" width="120" height="30" as="geometry" />
+    </mxCell>
+    <mxCell id="cit_table" value="citations" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;fontSize=10;" vertex="1" parent="db">
+      <mxGeometry x="1320" y="555" width="120" height="30" as="geometry" />
+    </mxCell>
+    <mxCell id="qs_table" value="quality_scores" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;fontSize=10;" vertex="1" parent="db">
+      <mxGeometry x="1450" y="520" width="120" height="30" as="geometry" />
+    </mxCell>
+    <mxCell id="pq_table" value="kb_promotion_queue" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=10;" vertex="1" parent="db">
+      <mxGeometry x="1450" y="555" width="120" height="30" as="geometry" />
+    </mxCell>
+    <mxCell id="re_table" value="retrieval_evidence" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="db">
+      <mxGeometry x="1320" y="590" width="120" height="30" as="geometry" />
+    </mxCell>
+    <!-- Edges -->
+    <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="answer + evidenceIds" edge="1" parent="1" source="ext_gen" target="citation_recorder">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="answer + citations + signals" edge="1" parent="1" source="ext_gen" target="quality_scorer">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="writes citations" edge="1" parent="1" source="citation_recorder" target="cit_table">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="writes quality_scores" edge="1" parent="1" source="quality_scorer" target="qs_table">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="updates denorm. quality_score" edge="1" parent="1" source="quality_scorer" target="ke_table">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="reads metrics" edge="1" parent="1" source="metrics_service" target="db">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="reads quality_score" edge="1" parent="1" source="composite_scorer" target="ke_table">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="uses strategies" edge="1" parent="1" source="composite_scorer" target="quality_factor">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="uses strategies" edge="1" parent="1" source="composite_scorer" target="outcome_strategy">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="quality.updated event" edge="1" parent="1" source="quality_scorer" target="composite_scorer">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="scans candidates" edge="1" parent="1" source="promo_scanner" target="ke_table">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="evaluates criteria" edge="1" parent="1" source="promo_scanner" target="promo_rules">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="writes queue" edge="1" parent="1" source="promo_scanner" target="pq_table">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" value="reads queue" edge="1" parent="1" source="kb_admin" target="pq_table">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" value="approve: updates scope" edge="1" parent="1" source="kb_admin" target="ke_table">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" value="reject: sets cooldown" edge="1" parent="1" source="kb_admin" target="pq_table">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;endArrow=block;" value="masks context" edge="1" parent="1" source="citation_recorder" target="content_masker">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;endArrow=block;" value="masks dimensions" edge="1" parent="1" source="quality_scorer" target="content_masker">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;endArrow=block;" value="masks reason" edge="1" parent="1" source="promo_scanner" target="content_masker">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;endArrow=block;" value="masks comment" edge="1" parent="1" source="kb_admin" target="content_masker">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#00695C;strokeWidth=2;endArrow=block;" value="outcome feedback" edge="1" parent="1" source="ext_mcp" target="quality_scorer">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#00695C;strokeWidth=2;endArrow=block;" value="trigger scan" edge="1" parent="1" source="ext_mcp" target="promo_scanner">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" value="admin review" edge="1" parent="1" source="ext_admin" target="kb_admin">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" value="metrics query" edge="1" parent="1" source="ext_admin" target="metrics_service">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" value="populates evidence" edge="1" parent="1" source="ext_retrieval" target="re_table">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="looks up evidence" edge="1" parent="1" source="citation_recorder" target="re_table">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

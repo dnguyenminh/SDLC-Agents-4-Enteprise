@@ -80,6 +80,9 @@ secrets/*
 /backend/.env.production
 !/backend/.env.production.example
 
+# UAT env template is tracked; the generated/real backend/.env.uat stays ignored
+!/backend/.env.uat.example
+
 # MCP request scratch file (SA4E-241 HTTP JSON-RPC body-from-file)
 documents/**/.mcp-req.json
 
@@ -109,8 +112,12 @@ extension/src/__tests__/.tmp-wrapper-server/
 documents/**/*.docx
 documents/*/*-embedded.md
 
-# code-intel runtime cache (machine-local, regenerated)
+# code-intel runtime cache (machine-local, regenerated — also in nested worktrees)
 .code-intel/models-cache/
+**/.code-intel/models-cache/
+# Runtime logs & chat economizer telemetry (auto-generated per machine/session)
+.code-intel/peer-worker-debug.log
+.pi/economizer/
 
 # design-gate runtime store/cache (SA4E-393; machine-local audit records)
 .code-intel/design-gate/

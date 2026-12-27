@@ -13,12 +13,19 @@ import { z } from 'zod';
 /** ONE entry of the ledger (one finished tool call). */
 export const LedgerEntrySchema = z.object({
   id: z.string(),
-  tool: z.enum(['read', 'read_code_block', 'grep', 'find', 'code_search', 'ls']),
-  kind: z.enum(['file-read', 'symbol-search', 'file-list']),
+  // SA4E-454 M2 (H3): the TERMINAL tools join the enum — a `command-exec`
+  // entry proves what the model REALLY ran. Optional fields only ⇒ every old
+  // entry still validates (100% backward compatible).
+  tool: z.enum(['read', 'read_code_block', 'grep', 'find', 'code_search', 'ls', 'bash', 'run_command', 'execute_command']),
+  kind: z.enum(['file-read', 'symbol-search', 'file-list', 'command-exec']),
   args: z.record(z.string(), z.unknown()),
   file: z.string().optional(),
   lineStart: z.number().optional(),
   lineEnd: z.number().optional(),
+  // SA4E-454 M2 (H3): the REAL command string + the REAL exit code (when the
+  // host can see one — an unknown code stays UNDEFINED, never fabricated).
+  command: z.string().optional(),
+  exitCode: z.number().optional(),
   symbols: z.array(z.string()).default([]),
   found: z.boolean(),
   contentHash: z.string().optional(),

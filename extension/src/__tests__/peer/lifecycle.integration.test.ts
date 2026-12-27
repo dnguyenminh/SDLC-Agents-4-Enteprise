@@ -47,25 +47,28 @@ describe('SA4E-369 S-01 — wiring → harness I-8 cleanup (acceptance 1)', () =
   beforeEach(() => { resetPeerRuntime(); unbinds = []; });
   afterEach(() => { for (const u of unbinds) u(); resetPeerRuntime(); });
 
-  it('AC-S01a: tab close → registry empty + queued task cancelled (PEER_009) + thread dropped + guards released + host evicted', async () => {
-    const h = makeHarness();
+  /** Seeds a completed A→B agent turn (guard chain + rate + thread all exist). */
+  async function seedCompletedTurn(h: ReturnType<typeof makeHarness>) {
     h.registry.register(TAB_A, metaFor(TAB_A));
     h.registry.register(TAB_B, metaFor(TAB_B));
     await h.bus.send(TAB_A, TAB_B, 'hello', 'async', 'agent');
-    await flushTurn(); // the turn completes → guard chain + rate + thread exist
+    await flushTurn();
+  }
+
+  it('AC-S01a: tab close → registry empty + queued task cancelled (PEER_009) + thread dropped + guards released + host evicted', async () => {
+    const h = makeHarness();
+    await seedCompletedTurn(h);
     expect(h.registry.size).toBe(2);
     const pair = normalizedPairKey(TAB_A, TAB_B);
     expect(h.guards.pairState(pair)).toBeDefined();
     expect(h.guards.rateWindow(TAB_B).length).toBe(1);
     expect(h.threads.snapshot(pair)).toHaveLength(2);
-
     const source = makeSource();
     unbinds.push(
       source.onTabCreated((tab) => h.registry.register(tab.id, metaFor(tab.id))),
       source.onTabClosed((tabId) => h.bus.handleTabClosed(tabId)),
     );
     source.emitClosed(TAB_B); // the close event now ACTUALLY does its I-8 duty
-
     // I-8 single cleanup point — every subsystem touched:
     expect(h.registry.size).toBe(1); // TAB_B deregistered
     expect(h.guards.pairState(pair)).toBeUndefined(); // guard chain released
@@ -88,12 +91,8 @@ describe('SA4E-369 S-01 — wiring → harness I-8 cleanup (acceptance 1)', () =
     const h = makeHarness();
     h.registry.register(TAB_A, metaFor(TAB_A));
     h.registry.register(TAB_B, metaFor(TAB_B));
-    for (let i = 0; i < 5; i++) {
-      const verdict = h.guards.evaluate(TAB_A, TAB_B, 'agent');
-      if (verdict.pass) verdict.commit();
-    }
+    for (let i = 0; i < 5; i++) { const v = h.guards.evaluate(TAB_A, TAB_B, 'agent'); if (v.pass) v.commit(); }
     await expect(h.bus.send(TAB_A, TAB_B, 'locked?', 'async', 'agent')).rejects.toMatchObject({ code: 'PEER_004' });
-
     const source = makeSource();
     const binding = wirePeerTabLifecycle(source, {
       close: (tabId) => h.bus.handleTabClosed(tabId),
@@ -101,7 +100,6 @@ describe('SA4E-369 S-01 — wiring → harness I-8 cleanup (acceptance 1)', () =
     });
     binding.notifyUserActivity(TAB_A); // the user typed a message in TAB_A
     unbinds.push(() => binding.dispose());
-
     // BR-9: the chain was RESET — the pair passes the ping-pong guard again.
     const verdict = h.guards.evaluate(TAB_A, TAB_B, 'agent');
     expect(verdict.pass).toBe(true);

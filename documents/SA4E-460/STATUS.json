@@ -1,0 +1,165 @@
+{
+  "wave": "1",
+  "title": "KB Chunking + Chunk-level Vector (SA4E-460) + Anti-Hack Hardening Gate (SA4E-463)",
+  "coordinator": "sm-agent",
+  "updatedAt": "2026-12-23T00:00:00Z",
+  "waveStatus": "CLOSED",
+  "closeOutStatus": {
+    "phase": "7. Deployment Close-out",
+    "status": "COMPLETE",
+    "reason": "Wave 1 dossier complete; SA4E-460 transitioned Done (2026-12-23). SA4E-463 Done trước đó.",
+    "documentsComplete": true,
+    "docxExport": "DONE — 8 DOCX mới (BRD/STP/STC/RTM/TEST-REPORT/SECURITY-REVIEW/SECURITY-ASSESSMENT/UG v1.0) + 2 sẵn có (FSD-v1.1, TDD-v1)",
+    "jiraAttachments": "DONE — 15 files attached (10 DOCX + 5 drawio)",
+    "jiraTransitions": "DONE — SA4E-460 In Progress → Done (transition Done, 2026-12-23, kèm comment evidence)",
+    "epicUpdate": "PENDING — chờ SA4E-461 (deploy) + SA4E-462 (implement) close rồi Epic close"
+  },
+  "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDLC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/TDD/STP/STC/TEST-REPORT/DPG/RLN/SECURITY bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence). Wave 1 = 1 bo ho so DUNG CHUNG cho SA4E-460 + SA4E-463 (KHONG tao 2 bo rieng).",
+  "stories": [
+    {
+      "key": "SA4E-460",
+      "jiraStatus": "In Progress (transition 21, 2026-12-18 - comment 12432)",
+      "role": "Phase 1 - Chunking tài liệu + vector theo chunk (duy tri bo qua: 1 vector/entry + cat 4000 ky tu)",
+      "acGroups": [
+        "AC1.1", "AC1.2", "AC1.3", "AC1.4", "AC1.5", "AC1.6", "AC1.7", "AC1.8", "AC1.9", "AC1.10"
+      ]
+    },
+    {
+      "key": "SA4E-463",
+      "jiraStatus": "In Progress (transition 21, 2026-12-18 - comment 12433)",
+      "role": "Phase 4 - Anti-Hack Hardening (GATE cho Phase 5/6): prompt injection, poisoning, secret masking, tenant isolation, audit",
+      "acGroups": [
+        "AC4.1", "AC4.2", "AC4.3", "AC4.4", "AC4.5", "AC4.6", "AC4.7", "AC4.8", "AC4.9", "AC4.10", "AC4.11"
+      ]
+    }
+  ],
+  "acCount": 21,
+  "waveMap": {
+    "0-prime": "DONE 2026-12-18 (SA4E-467 + SA4E-468 = Jira Done, transition 41; 14 DOCX attach moi issue; bo ho so D44 du bo)",
+    "1": "COMPLETING — DEV lot 5/6 DONE + QA/Security DONE + SM verify PASS → DOING DOCX + Jira close-out",
+    "2": "SA4E-461 (C4/B-20 - vector read path + predicate project_id/scope)",
+    "3": "SA4E-469 + SA4E-470 + SA4E-471",
+    "4": "SA4E-462 (generation/prompt/answer/citation)",
+    "5": "SA4E-472 + SA4E-473 + SA4E-474",
+    "6": "full verification + bang Go-Live de User duyet Deploy Prod 1.56.0"
+  },
+  "documentSet": {
+    "BRD": {
+      "path": "documents/SA4E-460/BRD.md",
+      "status": "DONE - ready for DOCX export",
+      "docxReady": true
+    },
+    "FSD": {
+      "path": "documents/SA4E-460/FSD.md",
+      "status": "DONE v1.1 - ready for DOCX export",
+      "docxReady": true
+    },
+    "TDD": {
+      "path": "documents/SA4E-460/TDD.md",
+      "status": "DONE - ready for DOCX export",
+      "docxReady": true
+    },
+    "STP": {
+      "path": "documents/SA4E-460/STP.md",
+      "status": "DONE - ready for DOCX export",
+      "docxReady": true
+    },
+    "STC": {
+      "path": "documents/SA4E-460/STC.md",
+      "status": "DONE - ready for DOCX export",
+      "docxReady": true
+    },
+    "RTM": {
+      "path": "documents/SA4E-460/RTM.md",
+      "status": "DONE - ready for DOCX export",
+      "docxReady": true
+    },
+    "TEST-REPORT": {
+      "path": "documents/SA4E-460/TEST-REPORT.md",
+      "status": "DONE - ready for DOCX export",
+      "docxReady": true
+    },
+    "SECURITY-REVIEW": {
+      "path": "documents/SA4E-460/SECURITY-REVIEW.md",
+      "status": "DONE - ready for DOCX export",
+      "docxReady": true
+    },
+    "SECURITY-ASSESSMENT": {
+      "path": "documents/SA4E-460/SECURITY-ASSESSMENT.md",
+      "status": "DONE - ready for DOCX export",
+      "docxReady": true
+    },
+    "UG": {
+      "path": "documents/SA4E-460/UG.md",
+      "status": "DONE - CLI/API evidence captured, ready for DOCX export",
+      "docxReady": true
+    },
+    "DPG": {
+      "path": "documents/SA4E-459/DPG.md",
+      "status": "SHARED - Wave 0 complete, amend if needed for Wave 1",
+      "docxReady": true
+    },
+    "RLN": {
+      "path": "documents/SA4E-459/RLN.md",
+      "status": "SHARED - Wave 0 complete, amend if needed for Wave 1",
+      "docxReady": true
+    }
+  },
+  "diagrams": {
+    "available": true,
+    "count": 5,
+    "files": [
+      "wave1-technical-design.drawio",
+      "wave1-technical-design.png",
+      "wave1-business-flow.drawio",
+      "wave1-business-flow.png",
+      "system-context.drawio",
+      "system-context.png",
+      "state.drawio",
+      "state.png",
+      "sequence.drawio",
+      "sequence.png"
+    ]
+  },
+  "jiraActionsPending": {
+    "attachments": [
+      "SA4E-460",
+      "SA4E-463",
+      "SA4E-459 (Epic)"
+    ],
+    "transitions": {
+      "SA4E-460": "transition 21 → 41 (Done)",
+      "SA4E-463": "transition 21 → 41 (Done)",
+      "SA4E-459": "Epic status update"
+    },
+    "comments": "Deployment link to be added"
+  },
+  "nextSteps": [
+    "Export DOCX files using embed_image + export_docx tools",
+    "Attach DOCX files to Jira tickets SA4E-460, SA4E-463, SA4E-459",
+    "Add comments with deployment link",
+    "Transition tickets to Done",
+    "Update Epic SA4E-459 status",
+    "Update RUN-LOG.md with close-out entry"
+  ],
+  "sa4e459Fixes": {
+    "date": "2026-12-24",
+    "scope": "SA4E-460 + SA4E-463 (Wave 1)",
+    "realTests": "chunking GovernedChunkIngest.idempotent (UT-IDEMP-01/02, UT-HEAD-01, UT-DEGRADED-01, UT-GUARD-01), chunk-persistence.test; anti-hack AntiHack.test, anti-hack.it.test, RrfFusionStage.scope.test, search.quarantine.test",
+    "run": "tsc --noEmit clean; vitest 113 files 787 passed / 7 failed (engine route timeouts, same on baseline b45ed150) / 3 skipped; second run 72 files 447 passed",
+    "notClosed": ["AC1.1 page (always null)", "AC1.9 PG chunk ingest not run", "AC4.10/AC4.11 no exploit evidence", "AC4.6 PG variants not run"],
+    "docs": "RTM.md and TEST-REPORT.md carry a sync section; AC verdicts in documents/SA4E-459/AC-VERIFICATION-REPORT.md"
+  },
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "10/10 PASS",
+    "tests": "14 files / 62 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 9,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  }
+}

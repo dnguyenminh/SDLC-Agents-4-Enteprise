@@ -58,6 +58,8 @@ async function runTurn(bus: PeerBus, taskId: string, peer: PeerRegistryEntry): P
   let ctx: TurnContext | undefined;
   try {
     ctx = await resolveTurnContext(bus, taskId, peer, task);
+    // SA4E-454 dot 8.7.14: transient retries live at the LLM-CALL level in the
+    // peer session executor (OpenCode semantics) — the watchdog stays pure.
     const result = await runTurnWithWatchdog(ctx);
     if (handleTurnStop(ctx, result)) return;
     settleTurn(ctx, result);

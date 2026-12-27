@@ -1,0 +1,8 @@
+{"type":"dynamic-tool","toolName":"execute_dynamic_tool","input":{"tool_name":"code_search","arguments":{"query":"x"}},"meta":{"hook":"approve","expect":"auto-run","source":"session 01a2b0c0: a read-only allowlisted target never prompts"}}
+{"type":"dynamic-tool","toolName":"execute_dynamic_tool","input":{"tool_name":"mem_ingest_file","arguments":{"file_path":"documents/x/BRD.md"}},"meta":{"hook":"approve","expect":"approved-run","source":"non-allowlisted target routes through approvalHook; approve runs it"}}
+{"type":"dynamic-tool","toolName":"execute_dynamic_tool","input":{"tool_name":"future_custom_tool","arguments":{"q":1}},"meta":{"hook":"deny","expect":"approval-denied","source":"hypothetical future MCP tool — the user denies"}}
+{"type":"dynamic-tool","toolName":"execute_dynamic_tool","input":{"tool_name":"mem_ingest_file","arguments":{}},"meta":{"hook":"none","expect":"chaining-denied","source":"headless (no approvalHook) fails closed"}}
+{"type":"dynamic-tool","toolName":"execute_dynamic_tool","input":{"tool_name":"mem_ingest","arguments":{"content":"x"}},"meta":{"hook":"none","expect":"approval-denied","source":"allowlisted-mutating without a hook fails closed with the approval denial"}}
+{"type":"dynamic-tool","toolName":"execute_dynamic_tool","input":{"tool_name":"","arguments":{}},"meta":{"expect":"chaining-denied","source":"empty target rejected immediately"}}
+{"type":"dynamic-tool","toolName":"execute_dynamic_tool","input":{"tool_name":"mcp__server__tool","arguments":{}},"meta":{"expect":"chaining-denied","source":"transport-prefixed target rejected immediately"}}
+{"type":"dynamic-tool","toolName":"execute_dynamic_tool","input":{},"meta":{"expect":"chaining-denied","source":"missing target rejected immediately"}}

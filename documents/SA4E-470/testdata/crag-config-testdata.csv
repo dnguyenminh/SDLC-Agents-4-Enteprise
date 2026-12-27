@@ -1,0 +1,11 @@
+test_case_id,env_vars,expected_threshold,expected_max_rounds,expected_token_budget,expected_fallback_enabled,expected_hybrid_enabled,description
+CFG-001,"{}",0.65,3,500,true,false,Default config (no env vars)
+CFG-002,"{CRAG_EVALUATOR_THRESHOLD: 0.8}",0.8,3,500,true,false,Custom threshold
+CFG-003,"{CRAG_REWRITE_MAX_ROUNDS: 5}",0.65,5,500,true,false,Custom max rounds
+CFG-004,"{CRAG_REWRITE_TOKEN_BUDGET: 1000}",0.65,3,1000,true,false,Custom token budget
+CFG-005,"{CRAG_FALLBACK_ENABLED: false}",0.65,3,500,false,false,Fallback disabled
+CFG-006,"{KB_HYBRID_SEARCH_ENABLED: 1}",0.65,3,500,true,true,H6 flag ON
+CFG-007,"{CRAG_EVALUATOR_MODE: llm}",0.65,3,500,true,false,LLM grader mode
+CFG-008,"{CRAG_REWRITE_STRATEGY: llm}",0.65,3,500,true,false,LLM rewrite strategy
+CFG-009,"{CRAG_EVALUATOR_THRESHOLD: 0.8, CRAG_REWRITE_MAX_ROUNDS: 2, CRAG_REWRITE_TOKEN_BUDGET: 200, CRAG_FALLBACK_ENABLED: true, KB_HYBRID_SEARCH_ENABLED: 1}",0.8,2,200,true,true,Combined config
+CFG-010,"{CRAG_EVALUATOR_THRESHOLD: 1.5, CRAG_REWRITE_MAX_ROUNDS: 0, CRAG_REWRITE_TOKEN_BUDGET: -100}",1.0,3,500,true,false,Invalid values (should clamp to valid ranges)

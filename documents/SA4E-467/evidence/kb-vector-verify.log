@@ -1,0 +1,684 @@
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:vector:verify:drift
+> tsx scripts/kb-vector-store/verify-vectors.mjs --drift-measure
+
+argv: ["--drift-measure"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- KB_VECTOR_ALLOW_WRITE=- KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=- · mode: PLAN
+{"level":30,"time":1797465045429,"pid":46768,"hostname":"WIN-LK2TQOOAELR","name":"kb-vector-verify","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","cacheDir":"C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\backend/.code-intel/models-cache","dtype":"q8","msg":"Loading ONNX embedding model"}
+{"level":30,"time":1797465048689,"pid":46768,"hostname":"WIN-LK2TQOOAELR","name":"kb-vector-verify","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","cacheDir":"C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\backend/.code-intel/models-cache","dtype":"q8","msg":"Loading ONNX embedding model"}
+{
+  "mode": "plan",
+  "measuredAt": "2026-12-16T23:51:57.134Z",
+  "engine": {
+    "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "pgMajor": 16,
+    "pgvectorVersion": "0.8.2",
+    "minPgMajor": 12,
+    "minPgvector": "0.5.0",
+    "database": "sa4e_db_uat",
+    "host": "database.json",
+    "endpoint": "database.json:sa4e_db_uat",
+    "target": "uat"
+  },
+  "checks": [
+    {
+      "id": "V-1",
+      "description": "knowledge_vectors row count",
+      "expected": 2591,
+      "actual": 2591,
+      "passed": true
+    },
+    {
+      "id": "V-1b",
+      "description": "rows with a pgvector embedding",
+      "expected": "total_rows - stale",
+      "actual": 2010,
+      "passed": true
+    },
+    {
+      "id": "V-1c",
+      "description": "rows with needs_reindex = true (the quarantined group)",
+      "expected": "reported",
+      "actual": 581,
+      "passed": true
+    },
+    {
+      "id": "V-1d",
+      "description": "hash rows inside the ONNX column",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "id": "V-3",
+      "description": "rows with an empty content_hash / null model / null dimensions",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "id": "V-9",
+      "description": "distinct models among the searchable rows",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "id": "V-5",
+      "description": "bytea / pgvector byte-identity over the WHOLE population",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "id": "V-2",
+      "description": "rows whose embedding dimension <> 384",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "id": "V-4",
+      "description": "self-distance over a 200-row sample",
+      "expected": "max <= 1e-6",
+      "actual": 7.449150074556599e-9,
+      "passed": true
+    },
+    {
+      "id": "V-5b",
+      "description": "bytea / pgvector cosine agreement over a sample (secondary)",
+      "expected": "max <= 1e-6",
+      "actual": 7.449150074556599e-9,
+      "passed": true
+    },
+    {
+      "id": "V-7",
+      "description": "the ANN plan uses the HNSW index (not a Seq Scan)",
+      "expected": "index scan",
+      "actual": "not measured (corpus 2010 < 10000 — the benchmark artefact was REJECTED: KB_VECTOR_V7_PROOF_INVALID: explain.ann.usesIndex is missing (the M4 schema is required) · explain.exact.usesSeqScan is missing (the M4 schema is required))",
+      "passed": true
+    },
+    {
+      "id": "V-6",
+      "description": "re-embed check over 50 ONNX rows (cosine >= 0.95 for every row; 17 below the threshold)",
+      "expected": "min >= 0.95",
+      "actual": 0.231309,
+      "passed": false
+    },
+    {
+      "id": "V-10",
+      "description": "legacy_text_drift_rate (REPORTING-ONLY — never fails)",
+      "expected": "reported only",
+      "actual": 0.4174,
+      "passed": true
+    }
+  ],
+  "failed": [
+    "V-6"
+  ],
+  "vectors": {
+    "total_rows": 2591,
+    "with_embedding": 2010,
+    "with_bytea": 2591,
+    "stale": 581,
+    "hash_in_onnx": 0,
+    "incomplete": 0,
+    "searchable": 2010,
+    "distinct_models": 1
+  },
+  "expectedTotal": 2591,
+  "byteIdentity": {
+    "divergent": 0,
+    "population": 2010,
+    "compared": 2010,
+    "maxDiff": 0,
+    "method": "exact float32 comparison of the legacy bytea and the pgvector literal (no vector::bytea cast in pgvector 0.8.2)",
+    "reasons": []
+  },
+  "agreement": {
+    "maxSelfDistance": 7.449150074556599e-9,
+    "identical": 200
+  },
+  "explain": {
+    "plan": "Limit  (cost=336.89..393.06 rows=10 width=12) (actual time=1.704..1.753 rows=10 loops=1)\n  Buffers: shared hit=326 read=309 written=1\n  ->  Index Scan using idx_kv_embedding_hnsw on knowledge_vectors v  (cost=336.89..7133.32 rows=1210 width=12) (actual time=1.703..1.750 rows=10 loops=1)\n        Order By: (embedding <=> '[-0.029343517,-0.05645012,0.003471112,0.023348553,-0.038395163,0.058154948,-0.07460309,-0.01076604,-0.09568487,0.0066491454,0.0037479652,-0.038200904,0.08079665,-0.03855371,0.020146918,-0.09069363,-0.00514732,0.041752122,-0.015333182,-0.025216768,-0.052288048,-0.024527738,-0.022563597,0.0017338502,-0.106844984,-0.02716258,0.0127723925,0.025120074,0.017833745,-0.11490005,0.060613513,0.10679245,0.0071380264,0.002240422,0.009742766,-0.010268018,-0.028895512,0.03354724,-0.07809275,0.100246154,-0.082977146,0.000121249424,0.027899306,0.026432611,-0.022089431,0.022864081,-0.031483416,0.032444667,-0.10678062,-0.023660203,0.010066256,-0.018967625,-0.06653802,0.020315213,-0.033319283,-0.022870498,0.021631178,0.0039007703,-0.01641495,-0.065071434,0.0690613,-0.061667908,-0.06571349,-0.02408252,-0.0073957103,0.03688654,0.07654316,-0.0033686042,0.061727174,0.0011143188,0.0058559584,0.06883401,-0.08387345,-0.022593962,-0.03547986,0.00068593107,0.00592715,0.009193479,0.01346131,-0.06598796,-0.02541075,-0.08603349,-0.06871793,0.07572681,0.034526147,-0.033837385,0.001132945,-0.01938414,0.015116753,0.004490825,0.062223423,-0.044758204,0.0075189667,0.012699499,-0.014899005,0.023221029,-0.025867093,-0.008950868,0.060545497,0.0813908,-0.037931167,-0.010322483,-0.039236497,0.00513838,0.00592026,-0.014916381,0.024633164,-0.014037243,0.039280254,-0.06297177,0.020048954,0.042924464,0.015124727,-0.014431371,-0.053702492,-0.028517623,0.002071849,-0.05544028,0.030689733,0.05861023,0.028043242,-0.010061843,0.084122136,0.048412777,0.06926684,-0.044680424,-0.113807775,-0.08280494,-0.02227041,-0.07851791,0.037666604,-0.031227952,0.00968966,0.02959636,-0.056232203,-0.028650917,-0.026960462,-0.040198006,-0.050021324,-0.0076331613,-0.034478705,0.013964689,0.09543326,0.05395256,0.03575258,0.051327948,-0.078191936,-0.06515981,0.049373902,0.06963127,0.03909078,-0.11066782,-0.0056314706,-0.033531316,0.051387686,0.03694633,0.037507962,-0.010863762,0.009628653,-0.036035858,0.004471526,0.028827127,-0.011618685,-0.035884563,-0.01498677,-0.0051842416,0.006677447,-0.050452176,-0.010238634,0.008949857,-0.013344417,-0.065547906,0.03637521,0.0091107935,0.048460457,0.005346385,0.095491715,-0.12727384,-0.042099137,0.020328144,0.071269155,-0.052896436,-0.0005517425,-0.0023248633,-0.035030067,0.060943935,0.009879185,0.04953397,-0.049361728,0.042616177,-0.00995604,-0.06506611,0.04563524,-0.008729502,-0.028895395,-0.08358576,0.13141352,0.038535763,0.040897444,-0.009874114,-0.10307456,0.09983549,-0.0037586892,-0.04344696,-0.113914825,-0.01868948,0.006727786,-0.078437105,-0.08254125,0.06185664,-0.08649811,0.05041466,-0.026897155,-0.029804725,0.013652938,-0.054050814,-0.043694828,0.0022142588,-0.009782616,-0.011341105,0.046430122,-0.07139057,0.087427005,-0.009532126,-0.08589971,0.07458988,-0.09411963,-0.056634337,-0.07991693,-0.00984342,-0.07265988,-0.06979868,0.036967117,0.019760843,0.018242782,-0.024822542,0.06275577,0.009567767,0.009991264,-0.029992575,-0.07037239,0.02463178,0.060967438,0.010074459,-0.022872834,0.005498274,-0.10734061,0.04978879,0.026367392,-0.0020692702,0.061329465,0.051614378,0.069473,0.055182923,0.030646533,0.0046215802,-0.032267634,0.07472135,0.019992653,0.018207097,0.047118835,-0.041942574,0.060606293,0.1410308,-0.0020968504,0.025935825,-0.014572198,-0.095604636,-0.058757216,-0.060525607,-0.03581309,0.011575265,0.07706424,-0.03314835,0.02499829,-0.014617454,-0.020615824,0.010544064,0.021046443,0.0377808,0.044232227,0.07392019,0.063123,-0.05234973,-0.017958904,0.03706687,0.07161549,-0.029570226,-0.05119399,-0.053248007,-0.0838486,-0.063336164,-0.019483332,-0.064274475,-0.035607025,0.0019125233,0.003803528,-0.009299656,-0.037480008,-0.055556513,-0.032746118,0.11411049,0.03422268,0.023472434,-0.01627388,0.05438623,0.019864017,0.045713037,0.0967074,0.04818577,0.028936503,-0.030144662,0.022633046,-0.029450137,0.048488762,-0.031429715,0.07858063,0.038674414,0.0022406275,-0.027689204,0.02833507,0.053502258,0.04268111,0.04638538,0.025467748,-0.012503271,-0.14304419,-0.025090631,-0.014842031,0.001431032,0.031562068,0.059215773,-0.06748602,0.010411748,0.0271201,0.046328843,-0.028534012,0.120319106,-0.03388725,0.007902672,0.104160205,0.045761302,0.022332342,-0.042752955,-0.016655736,0.008873735,0.047078643,0.14373039,-0.0040654517,0.03360607,0.0016051586,0.06312848,0.024249133,-0.03302556,0.08379405,0.06098066,-0.06826258,-0.009190813,-0.013579575,0.07943134,0.050380103,-0.07627085,0.023858875,0.0026679405,0.032453857,-0.057946596,0.06013048,0.0338795,0.006137225,0.04893624,-0.15083268,-0.062305473,0.025625633,0.06662633,-0.0072200163,0.023907246,-0.01444997,-0.025298888,0.06285398,-0.062294632,0.033320375,0.11505829,0.0037146239,0.078191265]'::vector)\n        Filter: ((embedding IS NOT NULL) AND (NOT needs_reindex) AND (dimensions = 384) AND (model = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'::text))\n        Buffers: shared hit=326 read=309 written=1\nPlanning:\n  Buffers: shared hit=11 read=4\nPlanning Time: 0.159 ms\nExecution Time: 1.795 ms",
+    "rows": 1,
+    "realShape": {
+      "query": "SELECT v.entry_id, v.embedding <=> $1::vector AS distance,\n                v.model, v.dimensions, e.source, e.type, e.summary\n         FROM knowledge_vectors v\n         JOIN knowledge_entries e ON e.id = v.entry_id\n         WHERE v.embedding IS NOT NULL\n           AND v.needs_reindex = false\n           AND v.dimensions = 384\n           AND v.model = $2\n         ORDER BY v.embedding <=> $1::vector\n         LIMIT 10",
+      "json": [
+        {
+          "Plan": {
+            "Node Type": "Limit",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 679.13,
+            "Total Cost": 777.7,
+            "Plan Rows": 10,
+            "Plan Width": 260,
+            "Actual Startup Time": 2.164,
+            "Actual Total Time": 2.609,
+            "Actual Rows": 10,
+            "Actual Loops": 1,
+            "Shared Hit Blocks": 898,
+            "Shared Read Blocks": 71,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Nested Loop",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Join Type": "Inner",
+                "Startup Cost": 679.13,
+                "Total Cost": 12605.4,
+                "Plan Rows": 1210,
+                "Plan Width": 260,
+                "Actual Startup Time": 2.162,
+                "Actual Total Time": 2.606,
+                "Actual Rows": 10,
+                "Actual Loops": 1,
+                "Inner Unique": true,
+                "Shared Hit Blocks": 898,
+                "Shared Read Blocks": 71,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Index Scan",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "idx_kv_embedding_hnsw",
+                    "Relation Name": "knowledge_vectors",
+                    "Alias": "v",
+                    "Startup Cost": 678.84,
+                    "Total Cost": 7130.3,
+                    "Plan Rows": 1210,
+                    "Plan Width": 64,
+                    "Actual Startup Time": 2.121,
+                    "Actual Total Time": 2.144,
+                    "Actual Rows": 10,
+                    "Actual Loops": 1,
+                    "Order By": "(embedding <=> '[-0.029343517,-0.05645012,0.003471112,0.023348553,-0.038395163,0.058154948,-0.07460309,-0.01076604,-0.09568487,0.0066491454,0.0037479652,-0.038200904,0.08079665,-0.03855371,0.020146918,-0.09069363,-0.00514732,0.041752122,-0.015333182,-0.025216768,-0.052288048,-0.024527738,-0.022563597,0.0017338502,-0.106844984,-0.02716258,0.0127723925,0.025120074,0.017833745,-0.11490005,0.060613513,0.10679245,0.0071380264,0.002240422,0.009742766,-0.010268018,-0.028895512,0.03354724,-0.07809275,0.100246154,-0.082977146,0.000121249424,0.027899306,0.026432611,-0.022089431,0.022864081,-0.031483416,0.032444667,-0.10678062,-0.023660203,0.010066256,-0.018967625,-0.06653802,0.020315213,-0.033319283,-0.022870498,0.021631178,0.0039007703,-0.01641495,-0.065071434,0.0690613,-0.061667908,-0.06571349,-0.02408252,-0.0073957103,0.03688654,0.07654316,-0.0033686042,0.061727174,0.0011143188,0.0058559584,0.06883401,-0.08387345,-0.022593962,-0.03547986,0.00068593107,0.00592715,0.009193479,0.01346131,-0.06598796,-0.02541075,-0.08603349,-0.06871793,0.07572681,0.034526147,-0.033837385,0.001132945,-0.01938414,0.015116753,0.004490825,0.062223423,-0.044758204,0.0075189667,0.012699499,-0.014899005,0.023221029,-0.025867093,-0.008950868,0.060545497,0.0813908,-0.037931167,-0.010322483,-0.039236497,0.00513838,0.00592026,-0.014916381,0.024633164,-0.014037243,0.039280254,-0.06297177,0.020048954,0.042924464,0.015124727,-0.014431371,-0.053702492,-0.028517623,0.002071849,-0.05544028,0.030689733,0.05861023,0.028043242,-0.010061843,0.084122136,0.048412777,0.06926684,-0.044680424,-0.113807775,-0.08280494,-0.02227041,-0.07851791,0.037666604,-0.031227952,0.00968966,0.02959636,-0.056232203,-0.028650917,-0.026960462,-0.040198006,-0.050021324,-0.0076331613,-0.034478705,0.013964689,0.09543326,0.05395256,0.03575258,0.051327948,-0.078191936,-0.06515981,0.049373902,0.06963127,0.03909078,-0.11066782,-0.0056314706,-0.033531316,0.051387686,0.03694633,0.037507962,-0.010863762,0.009628653,-0.036035858,0.004471526,0.028827127,-0.011618685,-0.035884563,-0.01498677,-0.0051842416,0.006677447,-0.050452176,-0.010238634,0.008949857,-0.013344417,-0.065547906,0.03637521,0.0091107935,0.048460457,0.005346385,0.095491715,-0.12727384,-0.042099137,0.020328144,0.071269155,-0.052896436,-0.0005517425,-0.0023248633,-0.035030067,0.060943935,0.009879185,0.04953397,-0.049361728,0.042616177,-0.00995604,-0.06506611,0.04563524,-0.008729502,-0.028895395,-0.08358576,0.13141352,0.038535763,0.040897444,-0.009874114,-0.10307456,0.09983549,-0.0037586892,-0.04344696,-0.113914825,-0.01868948,0.006727786,-0.078437105,-0.08254125,0.06185664,-0.08649811,0.05041466,-0.026897155,-0.029804725,0.013652938,-0.054050814,-0.043694828,0.0022142588,-0.009782616,-0.011341105,0.046430122,-0.07139057,0.087427005,-0.009532126,-0.08589971,0.07458988,-0.09411963,-0.056634337,-0.07991693,-0.00984342,-0.07265988,-0.06979868,0.036967117,0.019760843,0.018242782,-0.024822542,0.06275577,0.009567767,0.009991264,-0.029992575,-0.07037239,0.02463178,0.060967438,0.010074459,-0.022872834,0.005498274,-0.10734061,0.04978879,0.026367392,-0.0020692702,0.061329465,0.051614378,0.069473,0.055182923,0.030646533,0.0046215802,-0.032267634,0.07472135,0.019992653,0.018207097,0.047118835,-0.041942574,0.060606293,0.1410308,-0.0020968504,0.025935825,-0.014572198,-0.095604636,-0.058757216,-0.060525607,-0.03581309,0.011575265,0.07706424,-0.03314835,0.02499829,-0.014617454,-0.020615824,0.010544064,0.021046443,0.0377808,0.044232227,0.07392019,0.063123,-0.05234973,-0.017958904,0.03706687,0.07161549,-0.029570226,-0.05119399,-0.053248007,-0.0838486,-0.063336164,-0.019483332,-0.064274475,-0.035607025,0.0019125233,0.003803528,-0.009299656,-0.037480008,-0.055556513,-0.032746118,0.11411049,0.03422268,0.023472434,-0.01627388,0.05438623,0.019864017,0.045713037,0.0967074,0.04818577,0.028936503,-0.030144662,0.022633046,-0.029450137,0.048488762,-0.031429715,0.07858063,0.038674414,0.0022406275,-0.027689204,0.02833507,0.053502258,0.04268111,0.04638538,0.025467748,-0.012503271,-0.14304419,-0.025090631,-0.014842031,0.001431032,0.031562068,0.059215773,-0.06748602,0.010411748,0.0271201,0.046328843,-0.028534012,0.120319106,-0.03388725,0.007902672,0.104160205,0.045761302,0.022332342,-0.042752955,-0.016655736,0.008873735,0.047078643,0.14373039,-0.0040654517,0.03360607,0.0016051586,0.06312848,0.024249133,-0.03302556,0.08379405,0.06098066,-0.06826258,-0.009190813,-0.013579575,0.07943134,0.050380103,-0.07627085,0.023858875,0.0026679405,0.032453857,-0.057946596,0.06013048,0.0338795,0.006137225,0.04893624,-0.15083268,-0.062305473,0.025625633,0.06662633,-0.0072200163,0.023907246,-0.01444997,-0.025298888,0.06285398,-0.062294632,0.033320375,0.11505829,0.0037146239,0.078191265]'::vector)",
+                    "Filter": "((embedding IS NOT NULL) AND (NOT needs_reindex) AND (dimensions = 384) AND (model = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'::text))",
+                    "Rows Removed by Filter": 0,
+                    "Shared Hit Blocks": 851,
+                    "Shared Read Blocks": 58,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  },
+                  {
+                    "Node Type": "Index Scan",
+                    "Parent Relationship": "Inner",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "knowledge_entries_pkey",
+                    "Relation Name": "knowledge_entries",
+                    "Alias": "e",
+                    "Startup Cost": 0.29,
+                    "Total Cost": 4.52,
+                    "Plan Rows": 1,
+                    "Plan Width": 210,
+                    "Actual Startup Time": 0.038,
+                    "Actual Total Time": 0.038,
+                    "Actual Rows": 1,
+                    "Actual Loops": 10,
+                    "Index Cond": "(id = v.entry_id)",
+                    "Rows Removed by Index Recheck": 0,
+                    "Shared Hit Blocks": 17,
+                    "Shared Read Blocks": 13,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "Planning": {
+            "Shared Hit Blocks": 23,
+            "Shared Read Blocks": 9,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning Time": 0.595,
+          "Triggers": [],
+          "Execution Time": 2.662
+        }
+      ],
+      "executionTimeMs": 2.662,
+      "plan": "Limit\n  Nested Loop\n    Index Scan using idx_kv_embedding_hnsw on knowledge_vectors\n    Index Scan using knowledge_entries_pkey on knowledge_entries",
+      "indexNames": [
+        "idx_kv_embedding_hnsw",
+        "knowledge_entries_pkey"
+      ],
+      "usesIndex": true,
+      "usesAnyIndexScan": true,
+      "usesSeqScan": false,
+      "hasJoin": true,
+      "natural": {
+        "query": "SELECT v.entry_id, v.embedding <=> $1::vector AS distance,\n                v.model, v.dimensions, e.source, e.type, e.summary\n         FROM knowledge_vectors v\n         JOIN knowledge_entries e ON e.id = v.entry_id\n         WHERE v.embedding IS NOT NULL\n           AND v.needs_reindex = false\n           AND v.dimensions = 384\n           AND v.model = $2\n         ORDER BY v.embedding <=> $1::vector\n         LIMIT 10",
+        "json": [
+          {
+            "Plan": {
+              "Node Type": "Limit",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 679.13,
+              "Total Cost": 777.7,
+              "Plan Rows": 10,
+              "Plan Width": 260,
+              "Actual Startup Time": 0.824,
+              "Actual Total Time": 0.903,
+              "Actual Rows": 10,
+              "Actual Loops": 1,
+              "Shared Hit Blocks": 969,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Nested Loop",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Join Type": "Inner",
+                  "Startup Cost": 679.13,
+                  "Total Cost": 12605.4,
+                  "Plan Rows": 1210,
+                  "Plan Width": 260,
+                  "Actual Startup Time": 0.823,
+                  "Actual Total Time": 0.901,
+                  "Actual Rows": 10,
+                  "Actual Loops": 1,
+                  "Inner Unique": true,
+                  "Shared Hit Blocks": 969,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Scan Direction": "Forward",
+                      "Index Name": "idx_kv_embedding_hnsw",
+                      "Relation Name": "knowledge_vectors",
+                      "Alias": "v",
+                      "Startup Cost": 678.84,
+                      "Total Cost": 7130.3,
+                      "Plan Rows": 1210,
+                      "Plan Width": 64,
+                      "Actual Startup Time": 0.791,
+                      "Actual Total Time": 0.808,
+                      "Actual Rows": 10,
+                      "Actual Loops": 1,
+                      "Order By": "(embedding <=> '[-0.029343517,-0.05645012,0.003471112,0.023348553,-0.038395163,0.058154948,-0.07460309,-0.01076604,-0.09568487,0.0066491454,0.0037479652,-0.038200904,0.08079665,-0.03855371,0.020146918,-0.09069363,-0.00514732,0.041752122,-0.015333182,-0.025216768,-0.052288048,-0.024527738,-0.022563597,0.0017338502,-0.106844984,-0.02716258,0.0127723925,0.025120074,0.017833745,-0.11490005,0.060613513,0.10679245,0.0071380264,0.002240422,0.009742766,-0.010268018,-0.028895512,0.03354724,-0.07809275,0.100246154,-0.082977146,0.000121249424,0.027899306,0.026432611,-0.022089431,0.022864081,-0.031483416,0.032444667,-0.10678062,-0.023660203,0.010066256,-0.018967625,-0.06653802,0.020315213,-0.033319283,-0.022870498,0.021631178,0.0039007703,-0.01641495,-0.065071434,0.0690613,-0.061667908,-0.06571349,-0.02408252,-0.0073957103,0.03688654,0.07654316,-0.0033686042,0.061727174,0.0011143188,0.0058559584,0.06883401,-0.08387345,-0.022593962,-0.03547986,0.00068593107,0.00592715,0.009193479,0.01346131,-0.06598796,-0.02541075,-0.08603349,-0.06871793,0.07572681,0.034526147,-0.033837385,0.001132945,-0.01938414,0.015116753,0.004490825,0.062223423,-0.044758204,0.0075189667,0.012699499,-0.014899005,0.023221029,-0.025867093,-0.008950868,0.060545497,0.0813908,-0.037931167,-0.010322483,-0.039236497,0.00513838,0.00592026,-0.014916381,0.024633164,-0.014037243,0.039280254,-0.06297177,0.020048954,0.042924464,0.015124727,-0.014431371,-0.053702492,-0.028517623,0.002071849,-0.05544028,0.030689733,0.05861023,0.028043242,-0.010061843,0.084122136,0.048412777,0.06926684,-0.044680424,-0.113807775,-0.08280494,-0.02227041,-0.07851791,0.037666604,-0.031227952,0.00968966,0.02959636,-0.056232203,-0.028650917,-0.026960462,-0.040198006,-0.050021324,-0.0076331613,-0.034478705,0.013964689,0.09543326,0.05395256,0.03575258,0.051327948,-0.078191936,-0.06515981,0.049373902,0.06963127,0.03909078,-0.11066782,-0.0056314706,-0.033531316,0.051387686,0.03694633,0.037507962,-0.010863762,0.009628653,-0.036035858,0.004471526,0.028827127,-0.011618685,-0.035884563,-0.01498677,-0.0051842416,0.006677447,-0.050452176,-0.010238634,0.008949857,-0.013344417,-0.065547906,0.03637521,0.0091107935,0.048460457,0.005346385,0.095491715,-0.12727384,-0.042099137,0.020328144,0.071269155,-0.052896436,-0.0005517425,-0.0023248633,-0.035030067,0.060943935,0.009879185,0.04953397,-0.049361728,0.042616177,-0.00995604,-0.06506611,0.04563524,-0.008729502,-0.028895395,-0.08358576,0.13141352,0.038535763,0.040897444,-0.009874114,-0.10307456,0.09983549,-0.0037586892,-0.04344696,-0.113914825,-0.01868948,0.006727786,-0.078437105,-0.08254125,0.06185664,-0.08649811,0.05041466,-0.026897155,-0.029804725,0.013652938,-0.054050814,-0.043694828,0.0022142588,-0.009782616,-0.011341105,0.046430122,-0.07139057,0.087427005,-0.009532126,-0.08589971,0.07458988,-0.09411963,-0.056634337,-0.07991693,-0.00984342,-0.07265988,-0.06979868,0.036967117,0.019760843,0.018242782,-0.024822542,0.06275577,0.009567767,0.009991264,-0.029992575,-0.07037239,0.02463178,0.060967438,0.010074459,-0.022872834,0.005498274,-0.10734061,0.04978879,0.026367392,-0.0020692702,0.061329465,0.051614378,0.069473,0.055182923,0.030646533,0.0046215802,-0.032267634,0.07472135,0.019992653,0.018207097,0.047118835,-0.041942574,0.060606293,0.1410308,-0.0020968504,0.025935825,-0.014572198,-0.095604636,-0.058757216,-0.060525607,-0.03581309,0.011575265,0.07706424,-0.03314835,0.02499829,-0.014617454,-0.020615824,0.010544064,0.021046443,0.0377808,0.044232227,0.07392019,0.063123,-0.05234973,-0.017958904,0.03706687,0.07161549,-0.029570226,-0.05119399,-0.053248007,-0.0838486,-0.063336164,-0.019483332,-0.064274475,-0.035607025,0.0019125233,0.003803528,-0.009299656,-0.037480008,-0.055556513,-0.032746118,0.11411049,0.03422268,0.023472434,-0.01627388,0.05438623,0.019864017,0.045713037,0.0967074,0.04818577,0.028936503,-0.030144662,0.022633046,-0.029450137,0.048488762,-0.031429715,0.07858063,0.038674414,0.0022406275,-0.027689204,0.02833507,0.053502258,0.04268111,0.04638538,0.025467748,-0.012503271,-0.14304419,-0.025090631,-0.014842031,0.001431032,0.031562068,0.059215773,-0.06748602,0.010411748,0.0271201,0.046328843,-0.028534012,0.120319106,-0.03388725,0.007902672,0.104160205,0.045761302,0.022332342,-0.042752955,-0.016655736,0.008873735,0.047078643,0.14373039,-0.0040654517,0.03360607,0.0016051586,0.06312848,0.024249133,-0.03302556,0.08379405,0.06098066,-0.06826258,-0.009190813,-0.013579575,0.07943134,0.050380103,-0.07627085,0.023858875,0.0026679405,0.032453857,-0.057946596,0.06013048,0.0338795,0.006137225,0.04893624,-0.15083268,-0.062305473,0.025625633,0.06662633,-0.0072200163,0.023907246,-0.01444997,-0.025298888,0.06285398,-0.062294632,0.033320375,0.11505829,0.0037146239,0.078191265]'::vector)",
+                      "Filter": "((embedding IS NOT NULL) AND (NOT needs_reindex) AND (dimensions = 384) AND (model = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'::text))",
+                      "Rows Removed by Filter": 0,
+                      "Shared Hit Blocks": 909,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    },
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Inner",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Scan Direction": "Forward",
+                      "Index Name": "knowledge_entries_pkey",
+                      "Relation Name": "knowledge_entries",
+                      "Alias": "e",
+                      "Startup Cost": 0.29,
+                      "Total Cost": 4.52,
+                      "Plan Rows": 1,
+                      "Plan Width": 210,
+                      "Actual Startup Time": 0.003,
+                      "Actual Total Time": 0.003,
+                      "Actual Rows": 1,
+                      "Actual Loops": 10,
+                      "Index Cond": "(id = v.entry_id)",
+                      "Rows Removed by Index Recheck": 0,
+                      "Shared Hit Blocks": 30,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            "Planning": {
+              "Shared Hit Blocks": 11,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            },
+            "Planning Time": 0.836,
+            "Triggers": [],
+            "Execution Time": 0.94
+          }
+        ],
+        "executionTimeMs": 0.94,
+        "plan": "Limit\n  Nested Loop\n    Index Scan using idx_kv_embedding_hnsw on knowledge_vectors\n    Index Scan using knowledge_entries_pkey on knowledge_entries",
+        "indexNames": [
+          "idx_kv_embedding_hnsw",
+          "knowledge_entries_pkey"
+        ],
+        "usesIndex": true,
+        "usesAnyIndexScan": true,
+        "usesSeqScan": false,
+        "hasJoin": true
+      }
+    }
+  },
+  "explainVerdict": {
+    "passed": true,
+    "actual": "not measured (corpus 2010 < 10000 — the benchmark artefact was REJECTED: KB_VECTOR_V7_PROOF_INVALID: explain.ann.usesIndex is missing (the M4 schema is required) · explain.exact.usesSeqScan is missing (the M4 schema is required))",
+    "searchableRows": 2010,
+    "threshold": 10000,
+    "benchmarkProof": null,
+    "proofRejection": {
+      "code": "KB_VECTOR_V7_PROOF_INVALID",
+      "file": "kb-vector-benchmark-apply.report.json",
+      "reason": "explain.ann.usesIndex is missing (the M4 schema is required) · explain.exact.usesSeqScan is missing (the M4 schema is required)",
+      "checks": [
+        "explain.ann.usesIndex is missing (the M4 schema is required)",
+        "explain.exact.usesSeqScan is missing (the M4 schema is required)"
+      ]
+    }
+  },
+  "reembed": {
+    "sampled": 50,
+    "threshold": 0.95,
+    "min": 0.231309,
+    "p50": 0.995016,
+    "belowThreshold": 17,
+    "scores": [
+      {
+        "entryId": 87543,
+        "cosine": 0.997863
+      },
+      {
+        "entryId": 99719,
+        "cosine": 0.999315
+      },
+      {
+        "entryId": 99777,
+        "cosine": 0.997828
+      },
+      {
+        "entryId": 101280,
+        "cosine": 0.998245
+      },
+      {
+        "entryId": 101320,
+        "cosine": 0.99906
+      },
+      {
+        "entryId": 101361,
+        "cosine": 0.99836
+      },
+      {
+        "entryId": 101404,
+        "cosine": 0.9987
+      },
+      {
+        "entryId": 101444,
+        "cosine": 0.998861
+      },
+      {
+        "entryId": 101575,
+        "cosine": 0.999256
+      },
+      {
+        "entryId": 101735,
+        "cosine": 0.998817
+      },
+      {
+        "entryId": 101874,
+        "cosine": 0.999162
+      },
+      {
+        "entryId": 101914,
+        "cosine": 0.998274
+      },
+      {
+        "entryId": 101954,
+        "cosine": 0.996456
+      },
+      {
+        "entryId": 101994,
+        "cosine": 0.99396
+      },
+      {
+        "entryId": 102034,
+        "cosine": 0.990597
+      },
+      {
+        "entryId": 102075,
+        "cosine": 0.993866
+      },
+      {
+        "entryId": 102115,
+        "cosine": 0.999208
+      },
+      {
+        "entryId": 102155,
+        "cosine": 0.999942
+      },
+      {
+        "entryId": 102195,
+        "cosine": 0.9957
+      },
+      {
+        "entryId": 102470,
+        "cosine": 0.997904
+      },
+      {
+        "entryId": 102512,
+        "cosine": 0.998149
+      },
+      {
+        "entryId": 102552,
+        "cosine": 0.997427
+      },
+      {
+        "entryId": 102861,
+        "cosine": 0.999621
+      },
+      {
+        "entryId": 102902,
+        "cosine": 0.997663
+      },
+      {
+        "entryId": 200997,
+        "cosine": 0.998277
+      },
+      {
+        "entryId": 539726,
+        "cosine": 0.902617
+      },
+      {
+        "entryId": 539767,
+        "cosine": 0.90543
+      },
+      {
+        "entryId": 539808,
+        "cosine": 0.906131
+      },
+      {
+        "entryId": 539922,
+        "cosine": 0.971889
+      },
+      {
+        "entryId": 564285,
+        "cosine": 0.995016
+      },
+      {
+        "entryId": 588592,
+        "cosine": 0.818055
+      },
+      {
+        "entryId": 589805,
+        "cosine": 0.710745
+      },
+      {
+        "entryId": 590870,
+        "cosine": 0.889495
+      },
+      {
+        "entryId": 591950,
+        "cosine": 0.930151
+      },
+      {
+        "entryId": 592716,
+        "cosine": 0.514254
+      },
+      {
+        "entryId": 593918,
+        "cosine": 0.815948
+      },
+      {
+        "entryId": 594943,
+        "cosine": 0.890118
+      },
+      {
+        "entryId": 596177,
+        "cosine": 0.534906
+      },
+      {
+        "entryId": 597663,
+        "cosine": 0.231309
+      },
+      {
+        "entryId": 598772,
+        "cosine": 0.55451
+      },
+      {
+        "entryId": 599838,
+        "cosine": 0.818161
+      },
+      {
+        "entryId": 601075,
+        "cosine": 0.943745
+      },
+      {
+        "entryId": 602344,
+        "cosine": 0.961311
+      },
+      {
+        "entryId": 602618,
+        "cosine": 0.951907
+      },
+      {
+        "entryId": 602658,
+        "cosine": 0.997927
+      },
+      {
+        "entryId": 602702,
+        "cosine": 0.998653
+      },
+      {
+        "entryId": 602934,
+        "cosine": 0.96979
+      },
+      {
+        "entryId": 603712,
+        "cosine": 0.915998
+      },
+      {
+        "entryId": 604064,
+        "cosine": 0.862909
+      },
+      {
+        "entryId": 604801,
+        "cosine": 0.951403
+      }
+    ],
+    "population": 2010,
+    "stratification": "entry_id ladder — floor(i * N / sampleSize)",
+    "criterion": "every sampled row >= 0.95 (TDD §4.8.3 V-6)",
+    "model": "Xenova/paraphrase-multilingual-MiniLM-L12-v2"
+  },
+  "drift": {
+    "measured": true,
+    "population": 2010,
+    "populationSource": "legacy_bytea_converted",
+    "wholePopulation": true,
+    "recipe": "summary_content_4000",
+    "threshold": 0.95,
+    "drifted": 839,
+    "driftedRate": 0.4174,
+    "measuredAt": "2026-12-16T23:51:57.134Z"
+  }
+}
+npm error Lifecycle script `kb:vector:verify:drift` failed with error:
+npm error code 1
+npm error path C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error workspace sdlc-agent-4-enterprise-server@1.56.0
+npm error location C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c tsx scripts/kb-vector-store/verify-vectors.mjs --drift-measure

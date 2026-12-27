@@ -50,9 +50,35 @@ export function isUnanchoredVerdict(lines: readonly string[], index: number): bo
   return windowHasNoAnchor(lines, index);
 }
 
-/** The demoted line — EVERY tag of the line becomes [UNVERIFIED]. */
+/**
+ * SA4E-454 dot 8.5 Muc 6 + dot 8.5.2 Muc 4 — a NEGATED verdict tag is a
+ * plain-language DENIAL, never a claim: "chưa đưa vào [CONFIRMED]" /
+ * "not [CONFIRMED]" must NOT become "[UNVERIFIED]". The negation may sit 1–3
+ * words before the tag (Vietnamese diacritics break `\b`, so the window is a
+ * fixed 32 chars and the match anchors on separator/punctuation).
+ */
+const VERDICT_NEGATION_RE = /(?:^|[\s→(\[.,;:])(?:not|never|chưa|không)(?:\s+\S+){0,3}\s*$/i;
+
+function demoteTag(tag: string, offset: number, line: string): string {
+  const before = line.slice(Math.max(0, offset - 32), offset);
+  return VERDICT_NEGATION_RE.test(before) ? tag : ANCHORED_VERDICT_REPLACEMENT;
+}
+
+/** The demoted line — every UNNEGATED tag of the line becomes [UNVERIFIED]. */
 export function demoteUnanchoredVerdict(line: string): string {
-  return line.replace(ANCHORED_VERDICT_TAG_G, ANCHORED_VERDICT_REPLACEMENT);
+  return line.replace(ANCHORED_VERDICT_TAG_G, demoteTag);
+}
+
+/**
+ * SA4E-454 dot 8.7 — TRUE when EVERY verdict tag of the line sits inside a
+ * negation window, i.e. the line is a plain-language DENIAL ("chưa đưa vào
+ * [CONFIRMED]"), never a claim. The marker pass uses it to skip pure denials:
+ * a denial is NOT a fabricated claim, so it must never be downgraded (the same
+ * negation the anchor pass already honours — SA4E-450 claims stay strict).
+ */
+export function isNegatedVerdictLine(line: string): boolean {
+  if (!ANCHORED_VERDICT_TAG.test(line)) return false;
+  return demoteUnanchoredVerdict(line) === line; // nothing demoted ⇒ every tag negated
 }
 
 /** The pass: every UNANCHORED verdict tag of the text is demoted. */

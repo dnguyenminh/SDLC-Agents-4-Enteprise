@@ -14,12 +14,13 @@ import type { StreamHandler } from '../../mcp/stream-handler';
 import type { McpBridge } from '../../mcp/mcp-bridge.js';
 import type { EngineRunLifecycleTracker, TurnStepHandle } from './engine-lifecycle.js';
 import type { ContextProbeState } from '../pi-adapter-context-probe.js';
-import type { StreamLoopOutcome } from './session-turn-types.js';
+import type { DrainedSteersBatch, StreamLoopOutcome } from './session-turn-types.js';
+import type { LlmProvider } from '../../mcp/llm-provider';
 import type * as vscode from 'vscode';
 
 /** The store surface the session turn needs (the history mirror + the save). */
 export interface SessionTurnStore {
-  getHistory(): any[] | undefined;
+  getHistory(tabId?: string): any[] | undefined;
   setHistory(history: any[], tabId?: string): void;
   save(ticketKey: string, state: PipelineState): void;
 }
@@ -39,10 +40,35 @@ export interface SessionTurnCtx {
   onContextWindowDetected?: (windowSize: number) => void;
   onEvent: (msg: ChatExtToWebviewMessage) => void;
   getDetectedContextWindow: () => number | undefined;
+  /**
+   * SA4E-454 dot 8.4: the RESOLVED MODEL's context window (the registry
+   * value) — the fallback of the probe when detection failed, so the
+   * thinking-cap recovery notice never says "tier unknown" (dogfood
+   * 2026-12-16 L8: the LMStudio probe lagged while the host knew 32K).
+   */
+  getModelContextWindow?: () => number | undefined;
   detectContextWindowEarly: () => Promise<void>;
-  maybeAutoDelegate: (tabId: string, chatInput: string, streamId: string) => Promise<string | undefined>;
+  /** `signal` = the abort signal of THIS turn (never the registry's current one). */
+  maybeAutoDelegate: (tabId: string, chatInput: string, streamId: string, signal?: AbortSignal) => Promise<string | undefined>;
+  llmProvider?: LlmProvider;
   postToolLiveEvent: (e: ToolLiveEvent) => void;
-  retryTurn: () => Promise<boolean>;
+  retryTurn: (retry?: SessionTurnRetry) => Promise<boolean>;
+  /** SA4E-482: optional safe-boundary steer drain callback for this tab. */
+  drainPendingSteers?: () => DrainedSteersBatch | undefined;
+}
+
+/** The per-retry overrides of ONE session turn (SA4E-454 1D-2). */
+export interface SessionTurnRetry {
+  overrideModelId?: string;
+  fallbackIndex?: number;
+  /**
+   * SA4E-454 dot 8.4.1 Muc 5: the `[AUTO-DELEGATION]` summary of the turn
+   * being retried (context-overflow self-heal) — the retry must NOT lose it
+   * (the tab is already in `autoDelegatedTabs`, so a re-delegation returns
+   * undefined and the 7.759-char worker summary collapsed to the 45-char
+   * original request, dogfood 2026-12-16 11:40 `01a27d26`).
+   */
+  autoDelegation?: string;
 }
 
 /** The arguments of ONE session turn. */
@@ -55,10 +81,22 @@ export interface SessionTurnArgs {
   turnStreamId: string;
   originTabId: string;
   isRetry: boolean;
+  /** SA4E-454 1D-2: abort signal for user Stop during 429 cooldown. */
+  abortSignal?: AbortSignal;
+  /** SA4E-454 1D-2: session-scoped model override (never a global settings write). */
+  overrideModelId?: string;
+  /** SA4E-454 1D-2: next absolute index into the configured fallback model list. */
+  fallbackIndex?: number;
+  /** SA4E-454 dot 8.4.1 Muc 5: the preserved `[AUTO-DELEGATION]` summary (overflow retry). */
+  preservedAutoDelegation?: string;
 }
 
-/** The mutable state of ONE session turn (the engine step handle). */
-export interface TurnState { engineStep?: TurnStepHandle }
+/** The mutable state of ONE session turn (engine step + the delegation summary, dot 8.4.1 Muc 5). */
+export interface TurnState {
+  engineStep?: TurnStepHandle;
+  /** SA4E-454 dot 8.4.1 Muc 5: the `[AUTO-DELEGATION]` summary of this turn (survives an overflow retry). */
+  autoDelegation?: string;
+}
 
 /** The DONE outcome of ONE turn (the report of the turn). */
 export type DoneOutcome = Extract<StreamLoopOutcome<SessionTurnResult>, { kind: 'done' }>;

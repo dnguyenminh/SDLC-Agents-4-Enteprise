@@ -1,0 +1,115 @@
+<mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="980" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+
+    <mxCell id="title" value="SA4E-445 — Durable Background Job Engine Class Diagram" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+      <mxGeometry x="40" y="20" width="900" height="36" as="geometry" />
+    </mxCell>
+    <mxCell id="subtitle" value="extension/src/pi-workflow/jobs/* &amp; extension/src/pi-workflow/session-host/kb-batch-index-tool.ts (HEAD 6e558084)" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#475569;" vertex="1" parent="1">
+      <mxGeometry x="40" y="54" width="960" height="22" as="geometry" />
+    </mxCell>
+
+    <!-- DurableJobRecord -->
+    <mxCell id="cls_record" value="&lt;p style='margin:0;text-align:center;'&gt;&lt;i&gt;&amp;laquo;interface&amp;raquo;&lt;/i&gt;&lt;br/&gt;&lt;b&gt;DurableJobRecord&amp;lt;TPayload&amp;gt;&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;+ id: string&lt;br/&gt;+ kind: string&lt;br/&gt;+ status: DurableJobStatus&lt;br/&gt;+ total: number&lt;br/&gt;+ cursor: number&lt;br/&gt;+ succeeded: number&lt;br/&gt;+ skipped: number&lt;br/&gt;+ failed: number&lt;br/&gt;+ items: TPayload[]&lt;br/&gt;+ errors: DurableItemError&amp;lt;TPayload&amp;gt;[]&lt;br/&gt;+ createdAt: string&lt;br/&gt;+ updatedAt: string" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=1.5;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="100" width="300" height="240" as="geometry" />
+    </mxCell>
+
+    <!-- DurableItemError -->
+    <mxCell id="cls_error" value="&lt;p style='margin:0;text-align:center;'&gt;&lt;i&gt;&amp;laquo;interface&amp;raquo;&lt;/i&gt;&lt;br/&gt;&lt;b&gt;DurableItemError&amp;lt;TPayload&amp;gt;&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;+ index: number&lt;br/&gt;+ item: TPayload&lt;br/&gt;+ reason: string" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fillColor=#fef2f2;strokeColor=#dc2626;strokeWidth=1.5;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="390" width="300" height="100" as="geometry" />
+    </mxCell>
+
+    <!-- DurableJobSummary -->
+    <mxCell id="cls_summary" value="&lt;p style='margin:0;text-align:center;'&gt;&lt;i&gt;&amp;laquo;interface&amp;raquo;&lt;/i&gt;&lt;br/&gt;&lt;b&gt;DurableJobSummary&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;+ id, kind, status&lt;br/&gt;+ total, cursor, succeeded, skipped, failed&lt;br/&gt;+ errorCount: number&lt;br/&gt;+ lastError?: string&lt;br/&gt;+ lastErrorItem?: string&lt;br/&gt;+ recentErrors?: DurableJobErrorItem[]&lt;br/&gt;+ errorGroups?: DurableJobErrorGroup[]&lt;br/&gt;+ createdAt, updatedAt" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=1.5;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="540" width="300" height="190" as="geometry" />
+    </mxCell>
+
+    <!-- DurableJobStore -->
+    <mxCell id="cls_store" value="&lt;p style='margin:0;text-align:center;'&gt;&lt;b&gt;DurableJobStore&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;- workspaceRoot: string&lt;br/&gt;- JOB_ID_PATTERN: RegExp&lt;hr/&gt;- jobsDir(): string&lt;br/&gt;- fileFor(jobId): string&lt;br/&gt;+ create(record): Promise&amp;lt;Record&amp;gt;&lt;br/&gt;+ get(jobId): Promise&amp;lt;Record | null&amp;gt;&lt;br/&gt;+ list(): Promise&amp;lt;Record[]&amp;gt;&lt;br/&gt;+ save(record): Promise&amp;lt;void&amp;gt;&lt;br/&gt;+ remove(jobId): Promise&amp;lt;boolean&amp;gt;&lt;br/&gt;- writeAtomic(file, data): Promise&amp;lt;void&amp;gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fillColor=#fefce8;strokeColor=#ca8a04;strokeWidth=1.5;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="420" y="100" width="320" height="220" as="geometry" />
+    </mxCell>
+
+    <!-- DurableJobRunner -->
+    <mxCell id="cls_runner" value="&lt;p style='margin:0;text-align:center;'&gt;&lt;b&gt;DurableJobRunner&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;- store: DurableJobStore&lt;br/&gt;- options: DurableJobRunnerOptions&lt;br/&gt;- running: Map&amp;lt;string, RunningJob&amp;gt;&lt;hr/&gt;+ start(req, handler): Promise&amp;lt;Record&amp;gt;&lt;br/&gt;+ resume(jobId, handler): Promise&amp;lt;Record&amp;gt;&lt;br/&gt;+ pause(jobId): void&lt;br/&gt;+ cancel(jobId): void&lt;br/&gt;+ isRunning(jobId): boolean&lt;br/&gt;- interrupt(jobId, intent): void&lt;br/&gt;- run(record, handler): Promise&amp;lt;Record&amp;gt;&lt;br/&gt;- processItem(record, handler, signal)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fillColor=#dbeafe;strokeColor=#1d4ed8;strokeWidth=1.5;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="420" y="380" width="320" height="230" as="geometry" />
+    </mxCell>
+
+    <!-- DurableJobRunnerOptions -->
+    <mxCell id="cls_opts" value="&lt;p style='margin:0;text-align:center;'&gt;&lt;i&gt;&amp;laquo;interface&amp;raquo;&lt;/i&gt;&lt;br/&gt;&lt;b&gt;DurableJobRunnerOptions&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;+ batchSize?: number  (default 10)&lt;br/&gt;+ maxConsecutiveFailures?: number  (5)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fillColor=#f1f5f9;strokeColor=#64748b;strokeWidth=1.5;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="420" y="660" width="320" height="90" as="geometry" />
+    </mxCell>
+
+    <!-- durable-job-registry -->
+    <mxCell id="cls_reg" value="&lt;p style='margin:0;text-align:center;'&gt;&lt;i&gt;&amp;laquo;module&amp;raquo;&lt;/i&gt;&lt;br/&gt;&lt;b&gt;durable-job-registry&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;- runtimes: Map&amp;lt;string, WorkspaceRuntime&amp;gt;&lt;br/&gt;- handlerFactories: Map&amp;lt;string, Factory&amp;gt;&lt;br/&gt;- listeners: Set&amp;lt;JobsListener&amp;gt;&lt;hr/&gt;+ registerDurableJobHandler(kind, factory)&lt;br/&gt;+ onDurableJobsChanged(listener)&lt;br/&gt;+ listDurableJobs(workspaceRoot)&lt;br/&gt;+ startDurableJobBackground(root, req, h)&lt;br/&gt;+ resumeDurableJobBackground(root, id, h)&lt;br/&gt;+ pauseDurableJob(root, jobId)&lt;br/&gt;+ cancelDurableJob(root, jobId)&lt;br/&gt;+ clearFinishedDurableJobs(root)&lt;br/&gt;+ summarizeDurableJob(record)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fillColor=#dcfce7;strokeColor=#15803d;strokeWidth=1.5;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="830" y="180" width="340" height="250" as="geometry" />
+    </mxCell>
+
+    <!-- kb-doc-index-job -->
+    <mxCell id="cls_kbjob" value="&lt;p style='margin:0;text-align:center;'&gt;&lt;i&gt;&amp;laquo;module&amp;raquo;&lt;/i&gt;&lt;br/&gt;&lt;b&gt;kb-doc-index-job&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;+ KB_DOC_INDEX_JOB_KIND = 'kb-doc-index'&lt;br/&gt;+ KbDocIndexItem { relPath, docType }&lt;hr/&gt;+ collectKbDocItems(root, dir, type, exts)&lt;br/&gt;+ createKbDocIndexHandler(root, ingestFn)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fillColor=#f3e8ff;strokeColor=#9333ea;strokeWidth=1.5;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="830" y="490" width="340" height="120" as="geometry" />
+    </mxCell>
+
+    <!-- kb-batch-index-tool -->
+    <mxCell id="cls_tool" value="&lt;p style='margin:0;text-align:center;'&gt;&lt;i&gt;&amp;laquo;module&amp;raquo;&lt;/i&gt;&lt;br/&gt;&lt;b&gt;kb-batch-index-tool&lt;/b&gt;&lt;/p&gt;&lt;hr/&gt;+ KB_BATCH_INDEX_TOOL_NAME&lt;br/&gt;- FAILURE_TEXT_RE: RegExp&lt;hr/&gt;- extractToolFailure(res): string | null&lt;br/&gt;- isSkippedResult(res): boolean&lt;br/&gt;- buildIngestPayload(absPath, docType)&lt;br/&gt;+ resolveKbDocIngestFn(bridgeTools)&lt;br/&gt;+ createKbBatchIndexTool(root, ingestFn)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fillColor=#e0f2fe;strokeColor=#0284c7;strokeWidth=1.5;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1240" y="310" width="310" height="180" as="geometry" />
+    </mxCell>
+
+    <!-- Relationships -->
+    <mxCell id="r_rec_err" value="errors[]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#dc2626;strokeWidth=1.5;startArrow=diamondThin;startFill=1;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="cls_record" target="cls_error">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r_store_rec" value="persists" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#ca8a04;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0;exitY=0.5;entryX=1;entryY=0.45;" edge="1" parent="1" source="cls_store" target="cls_record">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r_run_store" value="checkpoints" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1d4ed8;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="cls_runner" target="cls_store">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r_run_opts" value="config" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#64748b;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="cls_runner" target="cls_opts">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r_reg_run" value="owns" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#15803d;strokeWidth=1.5;startArrow=diamondThin;startFill=1;labelBackgroundColor=#ffffff;fontSize=10;exitX=0;exitY=0.75;entryX=1;entryY=0.25;" edge="1" parent="1" source="cls_reg" target="cls_runner">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="785" y="368" />
+          <mxPoint x="785" y="438" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="r_reg_store" value="owns" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#15803d;strokeWidth=1.5;startArrow=diamondThin;startFill=1;labelBackgroundColor=#ffffff;fontSize=10;exitX=0;exitY=0.25;entryX=1;entryY=0.5;" edge="1" parent="1" source="cls_reg" target="cls_store">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="785" y="242" />
+          <mxPoint x="785" y="210" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="r_reg_sum" value="emits" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#16a34a;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="cls_reg" target="cls_summary">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="1000" y="455" />
+          <mxPoint x="790" y="455" />
+          <mxPoint x="790" y="790" />
+          <mxPoint x="370" y="790" />
+          <mxPoint x="370" y="635" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="r_tool_reg" value="calls" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0284c7;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0;exitY=0.25;entryX=1;entryY=0.5;" edge="1" parent="1" source="cls_tool" target="cls_reg">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="1205" y="355" />
+          <mxPoint x="1205" y="305" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="r_tool_kb" value="creates handler" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9333ea;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0;exitY=0.75;entryX=1;entryY=0.5;" edge="1" parent="1" source="cls_tool" target="cls_kbjob">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="1205" y="445" />
+          <mxPoint x="1205" y="550" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+  </root>
+</mxGraphModel>

@@ -1,0 +1,59 @@
+<mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="760" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="SA4E-482 — Class Diagram: TurnSteerBuffer, TurnQueueManager &amp; TurnAbortRegistry" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#1e293b;" vertex="1" parent="1">
+      <mxGeometry x="60" y="16" width="1160" height="32" as="geometry"/>
+    </mxCell>
+
+    <!-- TurnSteerBuffer Class -->
+    <mxCell id="cls_sbuf" value="&lt;b&gt;TurnSteerBuffer&lt;/b&gt;&lt;hr/&gt;- byTab: Map&amp;lt;string, BufferedSteer[]&amp;gt;&lt;br/&gt;- emit: (msg: ChatExtToWebviewMessage) =&amp;gt; void&lt;br/&gt;- maxPerTurn: number = 10&lt;hr/&gt;+ enqueue(input): EnqueueSteerResult&lt;br/&gt;+ drainAtSafeBoundary(tabId): BufferedSteer[]&lt;br/&gt;+ markInjected(items): void&lt;br/&gt;+ markInjectFailed(items, reason): void&lt;br/&gt;+ cancelPending(tabId, steerId): CancelSteerResult&lt;br/&gt;+ drainToQueueHead(tabId, queue): BufferedSteer[]&lt;br/&gt;+ disposeTab(tabId): void" style="verticalAlign=top;align=left;overflow=fill;fontSize=11;fontFamily=monospace;html=1;rounded=1;fillColor=#fef3c7;strokeColor=#d97706;spacingLeft=8;spacingRight=8;spacingTop=6;" vertex="1" parent="1">
+      <mxGeometry x="40" y="80" width="380" height="230" as="geometry"/>
+    </mxCell>
+
+    <!-- BufferedSteer Interface -->
+    <mxCell id="cls_bsteer" value="&lt;i&gt;&amp;laquo;interface&amp;raquo;&lt;/i&gt; &lt;b&gt;BufferedSteer&lt;/b&gt;&lt;hr/&gt;+ steerId: string&lt;br/&gt;+ tabId: string&lt;br/&gt;+ text: string&lt;br/&gt;+ context?: ContextItem[]&lt;br/&gt;+ attachments?: AttachmentItem[]&lt;br/&gt;+ status: SteerDeliveryStatus&lt;br/&gt;+ createdAt: string&lt;br/&gt;+ movedQueueItemId?: string" style="verticalAlign=top;align=left;overflow=fill;fontSize=11;fontFamily=monospace;html=1;rounded=1;fillColor=#fffbeb;strokeColor=#d97706;spacingLeft=8;spacingRight=8;spacingTop=6;" vertex="1" parent="1">
+      <mxGeometry x="40" y="380" width="320" height="175" as="geometry"/>
+    </mxCell>
+
+    <!-- TurnQueueManager Class -->
+    <mxCell id="cls_qmgr" value="&lt;b&gt;TurnQueueManager&lt;/b&gt;&lt;hr/&gt;- tabs: Map&amp;lt;string, TabQueueState&amp;gt;&lt;br/&gt;- startingIds: Set&amp;lt;string&amp;gt;&lt;br/&gt;- emit: (msg: ChatExtToWebviewMessage) =&amp;gt; void&lt;br/&gt;- maxPerTab: number = 20&lt;hr/&gt;+ enqueue(tabId, text, ctx?, att?, src?): QueueResult&lt;br/&gt;+ prependFallbackItems(tabId, steers): string[]&lt;br/&gt;+ update(tabId, itemId, patch): QueueResult&lt;br/&gt;+ remove(tabId, itemId): QueueResult&lt;br/&gt;+ reorder(tabId, itemId, toIndex): QueueResult&lt;br/&gt;+ sendNext(tabId, itemId): QueueResult&lt;br/&gt;+ pause(tabId, reason?): void&lt;br/&gt;+ resume(tabId, isTabRunning): QueueItem | undefined&lt;br/&gt;+ clear(tabId): void&lt;br/&gt;+ tryDequeueNext(tabId, reason): QueueItem | undefined&lt;br/&gt;+ disposeTab(tabId): void" style="verticalAlign=top;align=left;overflow=fill;fontSize=11;fontFamily=monospace;html=1;rounded=1;fillColor=#dcfce7;strokeColor=#16a34a;spacingLeft=8;spacingRight=8;spacingTop=6;" vertex="1" parent="1">
+      <mxGeometry x="465" y="80" width="420" height="270" as="geometry"/>
+    </mxCell>
+
+    <!-- TabQueueState Interface -->
+    <mxCell id="cls_qstate" value="&lt;i&gt;&amp;laquo;interface&amp;raquo;&lt;/i&gt; &lt;b&gt;TabQueueState&lt;/b&gt;&lt;hr/&gt;+ tabId: string&lt;br/&gt;+ status: &quot;active&quot; | &quot;paused&quot;&lt;br/&gt;+ pauseReason?: &quot;user&quot; | &quot;stopped&quot; | &quot;error&quot;&lt;br/&gt;+ items: QueueItem[]&lt;br/&gt;+ activeItemId?: string" style="verticalAlign=top;align=left;overflow=fill;fontSize=11;fontFamily=monospace;html=1;rounded=1;fillColor=#f0fdf4;strokeColor=#16a34a;spacingLeft=8;spacingRight=8;spacingTop=6;" vertex="1" parent="1">
+      <mxGeometry x="465" y="420" width="350" height="135" as="geometry"/>
+    </mxCell>
+
+    <!-- QueueItem Interface -->
+    <mxCell id="cls_qitem" value="&lt;i&gt;&amp;laquo;interface&amp;raquo;&lt;/i&gt; &lt;b&gt;QueueItem&lt;/b&gt;&lt;hr/&gt;+ id: string&lt;br/&gt;+ tabId: string&lt;br/&gt;+ text: string&lt;br/&gt;+ context?: ContextItem[]&lt;br/&gt;+ attachments?: AttachmentItem[]&lt;br/&gt;+ status: QueueItemStatus&lt;br/&gt;+ source: &quot;user&quot; | &quot;steer_fallback&quot;&lt;br/&gt;+ enqueuedAt: string" style="verticalAlign=top;align=left;overflow=fill;fontSize=11;fontFamily=monospace;html=1;rounded=1;fillColor=#f0fdf4;strokeColor=#16a34a;spacingLeft=8;spacingRight=8;spacingTop=6;" vertex="1" parent="1">
+      <mxGeometry x="465" y="590" width="350" height="160" as="geometry"/>
+    </mxCell>
+
+    <!-- TurnAbortRegistry Class -->
+    <mxCell id="cls_abort" value="&lt;b&gt;TurnAbortRegistry&lt;/b&gt;&lt;hr/&gt;- scopes: TurnScope[]&lt;hr/&gt;+ begin(tabId: string): AbortController&lt;br/&gt;+ get signal(): AbortSignal | undefined&lt;br/&gt;+ get value(): AbortController | undefined&lt;br/&gt;+ set value(c: AbortController | undefined)&lt;br/&gt;+ clearIf(controller: AbortController): void&lt;br/&gt;+ cancelCurrentOnly(tabId: string): boolean&lt;br/&gt;+ cancelAll(tabId?: string): boolean&lt;br/&gt;+ cancel(tabId?: string): boolean  // deprecated" style="verticalAlign=top;align=left;overflow=fill;fontSize=11;fontFamily=monospace;html=1;rounded=1;fillColor=#fee2e2;strokeColor=#dc2626;spacingLeft=8;spacingRight=8;spacingTop=6;" vertex="1" parent="1">
+      <mxGeometry x="920" y="80" width="330" height="205" as="geometry"/>
+    </mxCell>
+
+    <!-- AttachmentAdapter Utility -->
+    <mxCell id="cls_att" value="&lt;b&gt;attachment-adapter.ts&lt;/b&gt;&lt;hr/&gt;+ extractTurnImages(atts?): TurnImage[] | undefined&lt;br/&gt;+ extractFileContextRefs(atts?): ContextItem[]&lt;br/&gt;+ hasContent(text, atts?): boolean&lt;br/&gt;+ resolveDelegationOnly(tabId, imgs): boolean" style="verticalAlign=top;align=left;overflow=fill;fontSize=11;fontFamily=monospace;html=1;rounded=1;fillColor=#e0f2fe;strokeColor=#0284c7;spacingLeft=8;spacingRight=8;spacingTop=6;" vertex="1" parent="1">
+      <mxGeometry x="920" y="340" width="330" height="125" as="geometry"/>
+    </mxCell>
+
+    <!-- Relationships -->
+    <mxCell id="r1" value="1..* owns" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d97706;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.4;exitY=1;entryX=0.47;entryY=0;" edge="1" parent="1" source="cls_sbuf" target="cls_bsteer">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2" value="fallback promotes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2563eb;strokeWidth=1.5;dashed=1;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.7;entryX=0;entryY=0.6;" edge="1" parent="1" source="cls_sbuf" target="cls_qmgr">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3" value="1..* owns" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.42;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="cls_qmgr" target="cls_qstate">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4" value="contains 0..20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="cls_qstate" target="cls_qitem">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

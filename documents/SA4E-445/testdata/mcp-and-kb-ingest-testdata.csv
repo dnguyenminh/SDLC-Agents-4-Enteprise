@@ -1,0 +1,22 @@
+test_case_id,target_or_path,payload_sample,accept_or_scope,expected_status,expected_result,description
+PBT-02,code_intel__mem_ingest,toolName=code_intel__mem_ingest,policy,rejected,isMalformedToolTarget=true,Rejects __-prefixed/meta/invalid bare tool names (200 cases)
+PBT-03,content_base64,length=20971521 (and generic 4001),validateParams,rejected,Exceeds 20971520 / 4000 chars,Parameter length cap property test (DELTA-02)
+UT-08,http://127.0.0.1:48721/mcp,"event: message\ndata: {""jsonrpc"":""2.0"",""id"":1,""result"":{""tools"":[{""name"":""mem_search""}]}}",Accept: application/json, text/event-stream,200,Returns [{name:'mem_search'}],SSE parsing avoids HTTP 406 (BR-08)
+UT-09,http://127.0.0.1:48721/mcp,"data: {bad / -32601 / >10000ms",Accept: application/json, text/event-stream,error,Throws SyntaxError / MCP error / McpToolTimeoutError(10000),Malformed SSE / RPC error / timeout
+UT-10,find_tools,"[{""name"":""kb_batch_index""}] (JSON string)",local+mcp,200,Merges kb_batch_index and audit_loc without duplicates,JSON-string payload merge in find_tools
+UT-11,execute_dynamic_tool,"toolName=find_tools / mem_ingest_file (no hook)",chained,rejected,Meta-tool rejected; chained fails closed; DELTA-07 direct open noted,3-verdict policy & approval hook
+UT-12,C:/external/doc.md,"content_base64=SGVsbG8= | bad\u0000name.md",inline,bypass/reject,Bypasses allowlist for valid inline; NUL byte rejected,hasInlineIngestContent & NUL check (BR-09)
+UT-13,secret.md,"content_base64=====","inline (DELTA-06)",defect,Currently falls through to readWorkspaceText; post-fix fail closed,Degenerate base64 & CR/LF file_path (DELTA-01/06)
+UT-14,arguments.content_base64,length=20971521 nested,validateParams,defect,Top-level rejects >20MB; nested bypasses (DELTA-02),MAX_BASE64_PARAM_LENGTH = 20MB & nested check
+UT-15,documents/SA4E-445/BRD.md,sha256 match (raw & guarded),kb_entries,skipped,{status:'skipped'} without re-chunking,SHA-256 unchanged-file skip (BR-11)
+UT-16,kb_batch_index,"Blocked: policy / Dynamic tool chaining denied / {status:'skipped'}",extractToolFailure,error/skipped,Unwraps soft denials; counts skipped properly,Soft-denial unwrapping & skip counting (BR-12)
+UT-18,doc-brd-445 / branch-secret-note,promote WORKSPACE->PROJECT (no projectId / sk-live-secret123),scope,defect,Valid transitions succeed; DELTA-05 & SEC-11 flagged,WORKSPACE<->PROJECT scope transitions
+UT-19,extension/src (5 layers),npm run test:boundaries,ci-gate,0,1682 files / 0 violations / empty baseline,Module-boundary static import gate
+UT-20,fixtures/trajectories/*.jsonl,5 fixtures + malformed line,ci-gate,0,100% invariant pass; bad line throws /type|toolName/,Trajectory replay eval gate
+IT-02,documents/SA4E-445/BRD.md + bad.md,inline content_base64 + Blocked: policy,sqlite,ok/skipped/failed,Chunks once; skips repeat; fails soft denial,Inline ingest + SHA-256 + soft-denial IT
+IT-03,applyMigrationV10FkIndexesPg,10 CREATE INDEX IF NOT EXISTS,postgres,ok,All 10 V10 FK-covering indexes present & idempotent,V10 PG FK indexes IT
+IT-04,mcp_servers,clean DB vs duplicate name rows,pg/sqlite,ok/defect,Drops project_id; duplicate name triggers DELTA-08 boot error,Global mcp_servers decoupling (BR-17)
+IT-05,010-add-knowledge-chunk-ddl.ts,SHA-256 + ensureRefIsolationSchema(),pg/sqlite,ok,Canonical m010 checksum intact; ref_name added idempotently,Canonical checksum preservation (BR-18)
+E2E-API-08,/api/mcp-servers,POST/GET/PUT/DELETE without project_id,global,200/201,CRUD succeeds with empty project_registry; DELTA-04 audited,Global MCP CRUD E2E-API
+SIT-02,execute_dynamic_tool (mem_ingest_file),300-char arg value,interactive-chat,manual,Approval card truncates preview to 120 chars; Deny blocks,Interactive approval card UX
+SIT-04,feature/sa4e-445-check vs main,branch-specific doc,multi-worktree,manual,ref_name isolates branch draft; m010 checksum unchanged,SA4E-481 multi-worktree sanity check

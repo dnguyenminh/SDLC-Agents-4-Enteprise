@@ -3,6 +3,7 @@
  */
 
 import { getBackendUrl } from "../config/backend-url";
+import { LOCAL_ENDPOINTS, localBaseUrlOf } from "../config/harness-constants.js";
 
 export interface KnowledgeClientOptions {
   timeoutMs?: number;
@@ -21,7 +22,7 @@ export function resolveKbBaseUrl(): string {
   if (envPort) {
     const port = parseInt(envPort, 10);
     if (Number.isInteger(port) && port >= 1024 && port <= 65535) {
-      return `http://127.0.0.1:${port}`;
+      return localBaseUrlOf(port);
     }
   }
   try {
@@ -30,6 +31,6 @@ export function resolveKbBaseUrl(): string {
     return getBackendUrl();
   } catch {
     // Validation failure / config unavailable — fall back to default
-    return "http://127.0.0.1:48721";
+    return LOCAL_ENDPOINTS.backend;
   }
 }

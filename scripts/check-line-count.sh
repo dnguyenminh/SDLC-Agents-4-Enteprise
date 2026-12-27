@@ -6,10 +6,14 @@
 # Pre-existing large files are NOT flagged (the rule applies to new files only),
 # so we only inspect files that are part of the current change set.
 #
+# SA4E-467 (U-21) — the gate ALSO covers the operational scripts:
+# every NEW/CHANGED `.mjs` file under backend/scripts MUST be <= MAX lines.
+# The `backend/src/**/*.ts` behaviour is UNCHANGED (same modes, same filters).
+#
 # Modes:
-#   --changed <base>   Check .ts files changed vs <base>..HEAD (CI / PR gate)
-#   --staged           Check staged .ts files (pre-commit hook)
-#   --all [dir]        Check ALL .ts under <dir> (full audit, informational)
+#   --changed <base>   Check .ts/.mjs files changed vs <base>..HEAD (CI / PR gate)
+#   --staged           Check staged .ts/.mjs files (pre-commit hook)
+#   --all [dir]        Check ALL .ts/.mjs under <dir> (full audit, informational)
 #   --max N            Override max line count (default 200)
 #
 # Exit code: 0 = pass, 1 = violation(s), 2 = usage error.
@@ -20,6 +24,7 @@ MAX_LINES=200
 MODE="changed"
 BASE="origin/master"
 TARGET_DIR="backend/src"
+SCRIPT_DIR="backend/scripts"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -45,18 +50,34 @@ GIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || echo "")"
 # Resolve the directory to scan
 if [[ -n "$GIT_ROOT" ]]; then
   SRC="$GIT_ROOT/$TARGET_DIR"
+  SCRIPT_SRC="$GIT_ROOT/$SCRIPT_DIR"
 else
   SRC="$(cd "$(dirname "$0")/../$TARGET_DIR" >/dev/null 2>&1 && pwd)"
+  SCRIPT_SRC="$(cd "$(dirname "$0")/../$SCRIPT_DIR" >/dev/null 2>&1 && pwd)"
 fi
 
-echo "== line-count gate (SA4E-223 / BR-18 / AC7) =="
-echo "mode=$MODE  max=$MAX_LINES  target=$SRC"
+echo "== line-count gate (SA4E-223 / BR-18 / AC7 · SA4E-467 U-21) =="
+echo "mode=$MODE  max=$MAX_LINES  target=$SRC  scripts=$SCRIPT_SRC"
 
 files=()
 
+# Collect every file of a directory whose name matches one of the extensions.
+collect_dir() {
+  local dir="$1"; shift
+  local ext
+  for ext in "$@"; do
+    while IFS= read -r f; do [[ -n "$f" ]] && files+=("$f"); done \
+      < <(find "$dir" -type f -name "$ext" 2>/dev/null)
+  done
+}
+
 if [[ "$MODE" == "all" ]]; then
-  while IFS= read -r f; do [[ -n "$f" ]] && files+=("$f"); done \
-    < <(find "$SRC" -type f -name '*.ts' 2>/dev/null)
+  collect_dir "$SRC" '*.ts' '*.mjs'
+  # The default audit covers the operational scripts as well (U-21); an
+  # explicit `--all <dir>` scans exactly that directory.
+  if [[ "$TARGET_DIR" == "backend/src" ]]; then
+    collect_dir "$SCRIPT_SRC" '*.mjs'
+  fi
 elif [[ -n "$GIT_ROOT" ]]; then
   if [[ "$MODE" == "staged" ]]; then
     mapfile -t raw < <(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null)
@@ -67,17 +88,19 @@ elif [[ -n "$GIT_ROOT" ]]; then
     for f in "${raw[@]}"; do
       if [[ "$f" == backend/src/* && "$f" == *.ts ]]; then
         files+=("$GIT_ROOT/$f")
+      elif [[ "$f" == backend/scripts/* && "$f" == *.mjs ]]; then
+        files+=("$GIT_ROOT/$f")
       fi
     done
   fi
 else
   # No git available -> fall back to scanning everything (informational)
-  while IFS= read -r f; do [[ -n "$f" ]] && files+=("$f"); done \
-    < <(find "$SRC" -type f -name '*.ts' 2>/dev/null)
+  collect_dir "$SRC" '*.ts'
+  collect_dir "$SCRIPT_SRC" '*.mjs'
 fi
 
 if [[ ${#files[@]} -eq 0 ]]; then
-  echo "No changed .ts files under $TARGET_DIR. Gate PASSED."
+  echo "No changed .ts/.mjs files under $TARGET_DIR / $SCRIPT_DIR. Gate PASSED."
   exit 0
 fi
 
@@ -92,7 +115,7 @@ for f in "${files[@]}"; do
 done
 
 if (( violations > 0 )); then
-  echo "FAILED: $violations changed file(s) exceed $MAX_LINES lines. (BR-18 / AC7)"
+  echo "FAILED: $violations changed file(s) exceed $MAX_LINES lines. (BR-18 / AC7 · U-21)"
   echo "Split the file into smaller modules (each <= $MAX_LINES lines)."
   exit 1
 fi

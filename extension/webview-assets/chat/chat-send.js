@@ -22,6 +22,9 @@
     if (S.isSubagentTab) return;
     var text = S.getInputText().trim();
     if (!text && S.pastedAttachments.length === 0) return;
+    // SA4E-454 1D-3: remember the last real prompt so the error Retry button
+    // can resend it through this same send path.
+    if (text) S.lastUserPrompt = text;
 
     // Reset graph completion flag for new interaction
     graphDone = false;
@@ -57,6 +60,16 @@
         timestamp: new Date().toISOString(),
       });
     }
+    // SA4E-454: mark the tab RUNNING before setWorking — otherwise the next
+    // refreshWorkingBar() (tab switch / any event) sees tabRunning=false and
+    // HIDES #stop-btn + the Working bar while the turn is still planning.
+    if (S.activeTabId) {
+      S.tabRunning = S.tabRunning || {};
+      S.tabRunning[S.activeTabId] = true;
+      S.tabLabel = S.tabLabel || {};
+      S.tabLabel[S.activeTabId] = "Planning…";
+    }
+    if (S.updateTabRunningBadge) S.updateTabRunningBadge(S.activeTabId);
     S.setWorking(true);
 
     var attachments = S.pastedAttachments.map(function (att) {
@@ -111,12 +124,20 @@
       // Fix J: no working bar = no approval prompt (timeout/auto-reject cleans up too).
       S.hideApprovalButtons();
     }
+    if (S.updateComposerMode) S.updateComposerMode();
   };
 
   // Called only by chat:workingStatus message — marks graph as truly done
   S.setGraphDone = function () {
     graphDone = true;
+    // SA4E-454: the turn ended — clear the running mark so refreshWorkingBar()
+    // does NOT resurrect a stale #stop-btn on the next event.
+    if (S.activeTabId && S.tabRunning) {
+      S.tabRunning[S.activeTabId] = false;
+      if (S.updateTabRunningBadge) S.updateTabRunningBadge(S.activeTabId);
+    }
     S.setWorking(false);
+    if (S.updateComposerMode) S.updateComposerMode();
   };
 
   // SA4E-445 UI: the working bar reflects ONLY the viewed tab. Background tabs
@@ -137,6 +158,7 @@
       S.workingTabId = null;
       S.setWorking(false);
     }
+    if (S.updateComposerMode) S.updateComposerMode();
   };
 
   // Map a node status signal to a friendly working-bar label.

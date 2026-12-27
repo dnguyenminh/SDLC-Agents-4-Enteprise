@@ -150,6 +150,20 @@ export async function executeSpawnTab(
   const p = parseSingleParams(params);
   const pre = prepareSingleSpawn(callerTabId, bus, p);
   if (!pre.ok) return pre.result;
+
+  // SA4E-445 fix #6: handle tab reuse
+  const reuseParams = pre as any;
+  if (reuseParams._reuse && reuseParams._reuseTabId) {
+    const reuseTabId = reuseParams._reuseTabId;
+    // Send the task to the existing tab via peer_send (blocking mode)
+    if (p.task) {
+      const result = await bus.send(callerTabId, reuseTabId, p.task, 'blocking', 'agent');
+      if (result.error) return textResult({ error: result.error });
+      return textResult({ reused: true, tabId: reuseTabId, reply: result.reply });
+    }
+    return textResult({ reused: true, tabId: reuseTabId, message: 'Idle tab reused (no task dispatched)' });
+  }
+
   const session: SingleSpawnSession = { toolCallId };
   try {
     return await runSingleSpawn(callerTabId, bus, pre.params, tabManager, llm, pre.plan, session);

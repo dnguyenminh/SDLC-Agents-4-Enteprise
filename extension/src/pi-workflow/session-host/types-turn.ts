@@ -73,6 +73,8 @@ export interface SessionTurnOptions {
    * coordinator keeps `worker_findings_recall` if it still needs it.
    */
   disableThinking?: boolean;
+  /** SA4E-454: invoked after each completed (non-aborted) SDK compaction_end event. */
+  onCompactionEnd?: () => void;
 }
 
 export interface SessionTurnResult {

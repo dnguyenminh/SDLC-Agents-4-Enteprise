@@ -22,6 +22,16 @@ export interface OriginGateSuite {
   teardown: () => Promise<void>;
 }
 
+/** Assert the deny-log count grew by exactly `n` with the expected reason + format (§7.3). */
+function expectDeniedLogFrom(deniedLogs: () => string[], n: number, reason: string, from: number): void {
+  const fresh = deniedLogs().slice(from);
+  expect(fresh).toHaveLength(n);
+  for (const line of fresh) {
+    expect(line).toContain(`reason=${reason}`);
+    expect(line).toMatch(/^\[WrapperServer\] Denied request — reason=\S+ origin=.* host=.* \(\S+ \S+\)$/);
+  }
+}
+
 /** Start a fresh origin-gate suite server; call `teardown()` in afterAll. */
 export async function startOriginGateSuite(): Promise<OriginGateSuite> {
   ensureTmpDir();
@@ -30,26 +40,11 @@ export async function startOriginGateSuite(): Promise<OriginGateSuite> {
   const { server, deps } = createTestServer({ outputChannel: channel } as Partial<MockDeps>);
   await server.start(0);
   const port = server.listeningPort!;
-
   /** Deny log lines emitted so far — each deny appends exactly 1 line (FR-09). */
   const deniedLogs = () => logLines.filter((l) => l.startsWith('[WrapperServer] Denied request'));
-  /** Assert the deny-log count grew by exactly `n` with the expected reason + format (§7.3). */
-  function expectDeniedLog(n: number, reason: string, from: number): void {
-    const fresh = deniedLogs().slice(from);
-    expect(fresh).toHaveLength(n);
-    for (const line of fresh) {
-      expect(line).toContain(`reason=${reason}`);
-      expect(line).toMatch(/^\[WrapperServer\] Denied request — reason=\S+ origin=.* host=.* \(\S+ \S+\)$/);
-    }
-  }
-
+  const expectDeniedLog = (n: number, reason: string, from: number) => expectDeniedLogFrom(deniedLogs, n, reason, from);
   const rpc = (id: number, method: string, params?: unknown) =>
     JSON.stringify({ jsonrpc: '2.0', id, method, ...(params === undefined ? {} : { params }) });
-
-  const teardown = async () => {
-    await server.stop();
-    cleanTmpDir();
-  };
-
+  const teardown = async () => { await server.stop(); cleanTmpDir(); };
   return { server, deps, port, logLines, deniedLogs, expectDeniedLog, rpc, teardown };
 }

@@ -50,7 +50,11 @@ function createTurnRuntime(state: TurnState, opts: SessionTurnOptions | undefine
   };
   const repetitiveGuard = opts?.repetitiveGuard
     ?? createRepetitiveToolCallGuard(state.session, guardHooks, guardOptions(state, opts, turnOriginTag, promptTokens));
-  return { hooks, turnCtx: { ...state.pumpCtx, repetitiveGuard }, repetitiveGuard };
+  return {
+    hooks,
+    turnCtx: { ...state.pumpCtx, repetitiveGuard, ...(opts?.onCompactionEnd ? { onCompactionEnd: opts.onCompactionEnd } : {}) },
+    repetitiveGuard,
+  };
 }
 
 /** ONE model call (the chunked path lives in turn-chunked.ts). */
@@ -106,10 +110,16 @@ async function chunkedTurn(state: TurnState, runtime: TurnRuntime, prepared: Ret
   return { ...out, text: sanitizeVisibleReport(out.text, state.workspaceRoot, state.pumpCtx.evidenceSessionId) };
 }
 
+/** SA4E-472: prepend the Self-RAG gate's context block to a USER turn (never peer/host-control turns). */
+async function withRetrievedContext(state: TurnState, query: string, prompt: string, origin: string): Promise<string> {
+  if (origin !== 'user' || !state.retrievalGate) return prompt;
+  const block = await state.retrievalGate.contextBlockFor(query, state.tabId);
+  return block ? `${block}\n\n${prompt}` : prompt;
+}
 /** Run the turn (the chunked path or the single path). */
 async function executeTurn(state: TurnState, runtime: TurnRuntime, text: string, turnOriginTag: string,
   opts: SessionTurnOptions | undefined): Promise<SessionTurnResult> {
-  const promptText = promptOf(state, text, turnOriginTag);
+  const promptText = await withRetrievedContext(state, text, promptOf(state, text, turnOriginTag), turnOriginTag);
   const prepared = prepareTurnPrompt(promptText, state.tier, DEFAULT_AUTO_CHUNK_CONFIG, state.chunkThreshold());
   state.addHistoryTokens(estimateTokenCount(prepared.effectiveText));
   const images = opts?.images;

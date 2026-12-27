@@ -13,6 +13,14 @@ import {
   fetchGatewayModels,
 } from "../chat-models";
 
+/** Stub fetch with a `/v1/models` envelope (dot 8.3: ≤20-SLOC test bodies). */
+function stubGatewayData(data: unknown[]): void {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true,
+    json: () => Promise.resolve({ data }),
+  }));
+}
+
 describe("chat-models catalog (BUG 2)", () => {
   it("returns provider-specific models, not a mixed list", () => {
     const kiro = getStaticModels("kiro").map((m) => m.id);
@@ -30,8 +38,11 @@ describe("chat-models catalog (BUG 2)", () => {
     expect(openai.some((id) => id.includes("llama"))).toBe(false);
   });
 
-  it("falls back to anthropic catalog for unknown providers", () => {
-    expect(getStaticModels("does-not-exist")).toEqual(AVAILABLE_MODELS.anthropic);
+  it("returns an EMPTY list for unknown providers (SA4E-454 dot 8.3: no anthropic fallback)", () => {
+    // The old fallback filled the nvidia picker with the WHOLE Claude catalog —
+    // an unknown/cloud provider has no static catalog; live fetch decides.
+    expect(getStaticModels("does-not-exist")).toEqual([]);
+    expect(getStaticModels("nvidia")).toEqual([]);
   });
 
   it("exposes a default model per provider", () => {
@@ -74,65 +85,23 @@ describe("fetchGatewayModels (BUG 2)", () => {
   });
 
   it("parses description and rate_multiplier from the gateway (KSA-237)", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: () =>
-          Promise.resolve({
-            data: [
-              {
-                type: "model",
-                id: "claude-opus-4.8",
-                display_name: "Claude Opus 4.8",
-                description: "Experimental preview of Claude Opus 4.8 model",
-                rate_multiplier: 1.9,
-              },
-              {
-                type: "model",
-                id: "claude-sonnet-4.6",
-                display_name: "Claude Sonnet 4.6",
-                description: "General purpose model",
-                rate_multiplier: 1,
-              },
-            ],
-          }),
-      })
-    );
-
+    stubGatewayData([
+      { type: "model", id: "claude-opus-4.8", display_name: "Claude Opus 4.8", description: "Experimental preview of Claude Opus 4.8 model", rate_multiplier: 1.9 },
+      { type: "model", id: "claude-sonnet-4.6", display_name: "Claude Sonnet 4.6", description: "General purpose model", rate_multiplier: 1 },
+    ]);
     const models = await fetchGatewayModels("http://127.0.0.1:8990/anthropic");
     expect(models).toEqual([
-      {
-        id: "claude-opus-4.8",
-        name: "Claude Opus 4.8",
-        description: "Experimental preview of Claude Opus 4.8 model",
-        rateMultiplier: 1.9,
-      },
-      {
-        id: "claude-sonnet-4.6",
-        name: "Claude Sonnet 4.6",
-        description: "General purpose model",
-        rateMultiplier: 1,
-      },
+      { id: "claude-opus-4.8", name: "Claude Opus 4.8", description: "Experimental preview of Claude Opus 4.8 model", rateMultiplier: 1.9 },
+      { id: "claude-sonnet-4.6", name: "Claude Sonnet 4.6", description: "General purpose model", rateMultiplier: 1 },
     ]);
   });
 
   it("carries the real context window from context_length / meta.n_ctx (SA4E-369)", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: () =>
-          Promise.resolve({
-            data: [
-              { id: "qwen3-32b", object: "model", context_length: 32768 },
-              { id: "qwen-text", object: "model", meta: { n_ctx: 65536 } },
-              { id: "no-window" },
-            ],
-          }),
-      })
-    );
-
+    stubGatewayData([
+      { id: "qwen3-32b", object: "model", context_length: 32768 },
+      { id: "qwen-text", object: "model", meta: { n_ctx: 65536 } },
+      { id: "no-window" },
+    ]);
     const models = await fetchGatewayModels("http://127.0.0.1:1234/v1");
     expect(models).toEqual([
       { id: "qwen3-32b", name: "qwen3-32b", contextWindow: 32768 },
@@ -142,20 +111,10 @@ describe("fetchGatewayModels (BUG 2)", () => {
   });
 
   it("carries LM Studio 0.3.x max_context_length and loaded_context_length", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: () =>
-          Promise.resolve({
-            data: [
-              { id: "lmstudio-loaded", object: "model", loaded_context_length: 16384 },
-              { id: "lmstudio-max", object: "model", max_context_length: 32768 },
-            ],
-          }),
-      })
-    );
-
+    stubGatewayData([
+      { id: "lmstudio-loaded", object: "model", loaded_context_length: 16384 },
+      { id: "lmstudio-max", object: "model", max_context_length: 32768 },
+    ]);
     const models = await fetchGatewayModels("http://127.0.0.1:1234/v1");
     expect(models).toEqual([
       { id: "lmstudio-loaded", name: "lmstudio-loaded", contextWindow: 16384 },

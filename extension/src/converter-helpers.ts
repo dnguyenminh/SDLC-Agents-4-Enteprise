@@ -33,8 +33,10 @@ export const SIZE_LIMITS: Record<string, number> = {
 /** Text-based formats that can be read directly */
 const TEXT_FORMATS = new Set(["txt", "csv", "json", "xml", "yaml", "yml"]);
 
+import { HARNESS_TIMEOUTS_MS } from "./config/harness-constants.js";
+
 /** Conversion timeout in milliseconds */
-export const CONVERSION_TIMEOUT_MS = 30000;
+export const CONVERSION_TIMEOUT_MS = HARNESS_TIMEOUTS_MS.conversion;
 
 // --- Lazy-loaded filetomarkdown reference ---
 let filetomarkdownModule: any = null;

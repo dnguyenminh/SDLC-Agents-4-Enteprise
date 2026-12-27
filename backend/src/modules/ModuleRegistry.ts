@@ -124,6 +124,22 @@ export class ModuleRegistry {
     return handlers;
   }
 
+  /**
+   * Returns module metadata when a tool EXISTS in a registered module that is
+   * currently not `ready` (initializing / stopped / error), so HTTP callers can
+   * return 503 MODULE_NOT_READY instead of a misleading 404 NOT_FOUND.
+   */
+  getUnavailableToolInfo(toolName: string): { moduleName: string; status: ModuleStatus } | null {
+    for (const module of this.modules.values()) {
+      if (module.status === 'ready') continue;
+      const defs = module.getToolDefinitions();
+      if (defs.some((d) => d.name === toolName)) {
+        return { moduleName: module.name, status: module.status };
+      }
+    }
+    return null;
+  }
+
   getModule(name: string): IModule | undefined {
     return this.modules.get(name);
   }

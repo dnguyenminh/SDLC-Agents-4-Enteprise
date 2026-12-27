@@ -1,0 +1,13 @@
+test_case_id,query,expected_fallback_leg,expected_match_type,expected_source_used,leg1_results,leg2_results,leg3_results,description
+FALLBACK-001,vector-only query,kb_semantic,vector_fallback,true,3,0,0,Leg 1 (KB semantic) returns results
+FALLBACK-002,code-related query,kb_semantic,vector_fallback,true,0,0,0,Leg 1 returns 0, leg 2 (code_search) returns results
+FALLBACK-002b,code-related query,code_search,code_fallback,true,0,2,0,Leg 1 returns 0, leg 2 (code_search) returns results
+FALLBACK-003,graph-only query,kb_semantic,vector_fallback,true,0,0,0,Leg 1,2 return 0, leg 3 (kb_graph_query) returns results
+FALLBACK-003b,graph-only query,kb_graph_query,graph_fallback,true,0,0,1,Leg 1,2 return 0, leg 3 (kb_graph_query) returns results
+FALLBACK-004,completely unknown query,,none,false,0,0,0,All legs return 0 → structured refusal
+FALLBACK-005,non-Pega graph query,kb_graph_query,graph_fallback,true,0,0,1,Non-Pega query triggers graph fallback (gate removed)
+FALLBACK-006,Pega graph query,kb_graph_query,graph_fallback,true,0,0,1,Pega query still triggers graph fallback (regression)
+FALLBACK-007,vector error then code success,code_search,code_fallback,true,error,2,0,Leg 1 throws error, leg 2 succeeds
+FALLBACK-008,vector error then graph success,kb_graph_query,graph_fallback,true,error,0,1,Leg 1 throws error, leg 2 returns 0, leg 3 succeeds
+FALLBACK-009,code error then graph success,kb_graph_query,graph_fallback,true,0,error,1,Leg 1 returns 0, leg 2 throws error, leg 3 succeeds
+FALLBACK-010,all legs error,,none,false,error,error,error,All legs throw errors → structured refusal

@@ -3,6 +3,7 @@
  *
  * Extracted from delegation-specs.ts to keep that file ≤200 lines.
  */
+import { PROTOCOL_LINES_HEADER } from './worker-report-protocol-lines.js';
 import type { WorkerSpec } from './delegation-types.js';
 
 /** SA4E-445 AA2: the max chars of the findings embedded in a verifier brief. */
@@ -78,6 +79,8 @@ function verifierTask(input: string): string {
   return (
     `VERIFY these findings against the REAL source — do not trust them blindly:\n\n${input}\n\n` +
     `READ ONLY the cited lines: for EACH finding call read_code_block on the cited file with a range of <=10 lines around the cited line. ` +
+    `ALWAYS pass the EXACT full workspace-relative path verbatim as written in the findings above ` +
+    `(never strip directory prefixes to a bare filename, and never invent or copy any path not listed above). ` +
     `Do NOT read whole files, do NOT read any other file, do NOT use code_search unless the cited line moved. ` +
     `For EACH finding: return [CONFIRMED] (symptom really exists - quote the evidence line), ` +
     `[REFUTED] (wrong/stale/invented - say why) or [CORRECTED] (real but details wrong - give the right file:line). ` +
@@ -88,9 +91,26 @@ function verifierTask(input: string): string {
   );
 }
 
+/**
+ * SA4E-454 dot 8.4 — split the `[HOST-VERIFIED FINDINGS …]` block (full
+ * workspace-relative `file_path:start-end` lines, appended by the report
+ * protocol) out of the worker report so the brief can lead with it.
+ */
+function splitHostVerified(findings: string): { rest: string; block?: string } {
+  const text = findings ?? '';
+  const idx = text.indexOf(PROTOCOL_LINES_HEADER);
+  if (idx < 0) return { rest: text };
+  return { rest: text.slice(0, idx).trim(), block: text.slice(idx).trim() };
+}
+
 /** Verifier spec: a FRESH agent re-checks the findings against real source. */
 export function buildVerifierSpec(spec: WorkerSpec, findings: string): WorkerSpec {
-  const input = capVerifierFindings(findings);
+  // SA4E-454 dot 8.4: the HOST-VERIFIED full-path block goes FIRST — the Doer's
+  // prose cites bare filenames and the verifier must not depend on them
+  // (dogfood 2026-12-16: read_code_block("WaitForText.ts") → OUT_OF_SCOPE).
+  const { rest, block } = splitHostVerified(findings);
+  const cited = capVerifierFindings(rest);
+  const input = block ? `${block}\n\n${cited}` : cited;
   return {
     role: spec.role,
     title: `${spec.title} (verify)`,

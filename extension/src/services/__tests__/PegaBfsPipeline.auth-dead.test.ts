@@ -60,19 +60,12 @@ const RULE_ENVELOPE_401 = '{"error":{"code":"TOKEN_INVALID","message":"Invalid o
 /** Build a BFS indexer wired to a stubbed Pega client + full ingest auth provider. */
 function makeFixture(opts: { refreshToken: () => Promise<string | undefined>; fetchStatus: number }) {
   const fetchMock = vi.fn(async () => jsonResponse(
-    opts.fetchStatus === 401 ? RULE_ENVELOPE_401 : '{"error":{"code":"E","message":"boom"}}',
-    opts.fetchStatus,
-  ));
+    opts.fetchStatus === 401 ? RULE_ENVELOPE_401 : '{"error":{"code":"E","message":"boom"}}', opts.fetchStatus));
   vi.stubGlobal("fetch", fetchMock);
-
   const items = ["A", "B", "C", "D"].map((k) => ({
-    insKey: `RULE-OBJ-ACTIVITY ${k}`,
-    pxObjClass: "Rule-Obj-Activity",
-    pyClassName: "Test-App-Work",
+    insKey: `RULE-OBJ-ACTIVITY ${k}`, pxObjClass: "Rule-Obj-Activity", pyClassName: "Test-App-Work",
     pyRuleName: "", // empty → fetchRulesInParallel uses getRuleByInsKey
-    pyRuleSet: "App",
-    pyRuleSetVersion: "01-01-01",
-    checksum: "chk-" + k,
+    pyRuleSet: "App", pyRuleSetVersion: "01-01-01", checksum: "chk-" + k,
   }));
 
   const pegaClient = {
@@ -103,30 +96,22 @@ describe("SA4E-362 — BFS auth-dead graceful stop", () => {
   // STC: UT-08 — ingestFn throw IngestAuthError → authDead → shouldStop → graceful stop,
   // remaining KHÔNG skip silently, đúng 1 log ⛔ + 1 notification, A giữ eligible, KHÔNG auto-login.
   it("UT-08: auth-dead stops the pipeline early; remaining items are NOT counted as skipped", async () => {
-    const fx = makeFixture({ refreshToken: async () => undefined, fetchStatus: 401 });
-    root = fx.root;
+    const fx = makeFixture({ refreshToken: async () => undefined, fetchStatus: 401 }); root = fx.root;
     const dedupSet = fakeDedup();
     const report = { report: vi.fn() };
-
     const result = await fx.indexer.run("proj-1", fx.items, dedupSet, report as any, fx.root);
-
-    // Superseded assertion (TDD §5): stopReason='auth', aborted giữ null → run() RETURN bình thường
+    // Superseded assertion (TDD §5): stopReason='auth', aborted=null → run() RETURN bình thường.
     expect(result.stopReason).toBe("auth");
     expect(result.totalIngested).toBe(0);
-    expect(result.skippedCount).toBe(1); // chỉ rule A (đã xử lý, {ingested:false}) — B/C/D discarded, KHÔNG đếm skipped
-    // Rule A giữ eligible: KHÔNG vào local index (chỉ ingested:true mới record) → rerun incremental.
-    // Đúng 1 log ⛔ + 1 notification (BR-6)
+    expect(result.skippedCount).toBe(1); // chỉ rule A — B/C/D discarded, KHÔNG đếm skipped
     const logs = fx.log.mock.calls.map((c: unknown[]) => String(c[0]));
-    const deadLogs = logs.filter((l) => l.includes("⛔ Auth hết hạn và refresh thất bại"));
-    expect(deadLogs.length).toBe(1);
+    expect(logs.filter((l) => l.includes("⛔ Auth hết hạn và refresh thất bại"))).toHaveLength(1);
     expect(showWarningMessage).toHaveBeenCalledTimes(1);
     expect(showWarningMessage).toHaveBeenCalledWith(expect.stringContaining("login lại rồi chạy lại (state đã preserve)"));
-    // BR-3: KHÔNG auto-login — không có lời gọi login nào trong flow
+    // BR-3: KHÔNG auto-login; refresh failed đúng 1 lần; producer ngừng → chỉ 1 ingest HTTP call.
     expect(logs.some((l) => l.toLowerCase().includes("auto-login"))).toBe(false);
-    expect(fx.auth.refreshToken).toHaveBeenCalledTimes(1); // refresh attempt (failed) đúng 1 lần
-    // Producer ngừng phát: chỉ 1 ingest HTTP call thực hiện (A) — B/C/D không bị POST
+    expect(fx.auth.refreshToken).toHaveBeenCalledTimes(1);
     expect(fx.fetchMock).toHaveBeenCalledTimes(1);
-    // Pipeline log "paused due to auth"
     expect(logs.some((l) => l.includes("paused due to auth"))).toBe(true);
   });
 

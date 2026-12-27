@@ -110,6 +110,60 @@ describe('PiWorkflowAdapter — SA4E-367 bridge tools in the LEGACY pool', () =>
     return ((last?.[3] as { tools?: unknown[] })?.tools ?? []) as ToolLike[];
   };
 
+  /** PBT-02 run: seed the sentinel pool, clear spies, invoke one turn. */
+  async function runPbt02Turn(poolNames: string[], sentinels: Map<string, ToolLike>, run: number, adapter: PiWorkflowAdapter, spy: ReturnType<typeof engineSpy>): Promise<ToolLike[]> {
+    vi.mocked(getPiExtensionAgentTools).mockImplementation(async () => ({
+      tools: [...sentinels.values()],
+      loaded: poolNames.length > 0 ? ['ext'] : [],
+      skipped: [],
+    }));
+    debugLogMock.mockClear();
+    spy.mockClear();
+    await adapter.invoke(`KEY-367-PBT-${run}`, 'requirements', 'pbt run');
+    expect(chatErrors(onEvent)).toEqual([]);
+    return lastTools(spy);
+  }
+
+  /** PBT-02 #1/#3: sentinel references preserved and no duplicate names. */
+  function assertPreservedAndUnique(sentinels: Map<string, ToolLike>, tools: ToolLike[]): void {
+    const byName = new Map(tools.map((t) => [t.name as string, t]));
+    // 1. Every pre-existing entry keeps its sentinel reference (never overwritten).
+    for (const [name, sentinel] of sentinels) expect(byName.get(name)).toBe(sentinel);
+    // 3. No duplicates in the merged pool.
+    expect(tools.length).toBe(new Set(tools.map((t) => t.name)).size);
+  }
+
+  /** PBT-02 #2: bridge tools only fill names NOT already in the pool (BR-06/OI-06). */
+  function assertBridgeFillOnlyAbsent(poolNames: string[], tools: ToolLike[]): void {
+    const byName = new Map(tools.map((t) => [t.name as string, t]));
+    // SA4E-408: the opt-in discovery pair now joins the bridge fillable set.
+    const bridgeFillable = [...BRIDGE_TOOL_NAMES, ...DISCOVERY_PAIR];
+    const bridgeAdded = bridgeFillable.filter((n) => !poolNames.includes(n));
+    for (const name of bridgeAdded) {
+      const entry = byName.get(name) as { marker?: string; label?: unknown } | undefined;
+      expect(entry).toBeDefined();
+      expect(entry?.marker).toBeUndefined(); // bridge shape — not a sentinel
+      expect(typeof entry?.label).toBe('string');
+    }
+  }
+
+  /** PBT-02 #4/#5: BR-06 skip warns + discovery-pair sentinel semantics. */
+  function assertSkipWarnsAndDiscoveryPair(poolNames: string[], tools: ToolLike[]): void {
+    const byName = new Map(tools.map((t) => [t.name as string, t]));
+    // 4. Every collided name produced exactly the BR-06 skip warn.
+    const bridgeFillable = [...BRIDGE_TOOL_NAMES, ...DISCOVERY_PAIR];
+    for (const name of poolNames.filter((n) => bridgeFillable.includes(n))) {
+      expect(debugLogMock).toHaveBeenCalledWith(`[PiWorkflowAdapter] bridge tool skipped (exists): ${name}`);
+    }
+    // 5. SA4E-367 → SA4E-408: pre-existing pair-named ext entries keep their
+    // sentinel (case 1); absent pair names are now filled by the opted-in bridge.
+    for (const name of DISCOVERY_PAIR) {
+      const entry = byName.get(name) as { marker?: string } | undefined;
+      if (poolNames.includes(name)) expect(entry?.marker).toContain('sentinel-');
+      else expect(entry).toBeDefined();
+    }
+  }
+
   // STC: PBT-02 — property: the bridge merge NEVER overwrites an existing entry;
   // bridge tools only fill names not already present; warn for every skipped name.
   it('PBT-02: property — merge is skip-if-exists (existing references preserved, no duplicates)', async () => {
@@ -123,42 +177,11 @@ describe('PiWorkflowAdapter — SA4E-367 bridge tools in the LEGACY pool', () =>
     await fc.assert(
       fc.asyncProperty(poolNameArb, async (poolNames) => {
         const sentinels = new Map(poolNames.map((name) => [name, { name, marker: `sentinel-${run}` }]));
-        vi.mocked(getPiExtensionAgentTools).mockImplementation(async () => ({
-          tools: [...sentinels.values()],
-          loaded: poolNames.length > 0 ? ['ext'] : [],
-          skipped: [],
-        }));
-        debugLogMock.mockClear();
-        spy.mockClear();
-        await adapter!.invoke(`KEY-367-PBT-${run++}`, 'requirements', 'pbt run');
-        expect(chatErrors(onEvent)).toEqual([]);
-        const tools = lastTools(spy);
-        const byName = new Map(tools.map((t) => [t.name as string, t]));
-        // 1. Every pre-existing entry keeps its sentinel reference (never overwritten).
-        for (const [name, sentinel] of sentinels) expect(byName.get(name)).toBe(sentinel);
-        // 2. Bridge tools only fill names NOT already in the pool (BR-06/OI-06) —
-        //    SA4E-408: the opt-in discovery pair now joins the bridge fillable set.
-        const bridgeFillable = [...BRIDGE_TOOL_NAMES, ...DISCOVERY_PAIR];
-        const bridgeAdded = bridgeFillable.filter((n) => !poolNames.includes(n));
-        for (const name of bridgeAdded) {
-          const entry = byName.get(name) as { marker?: string; label?: unknown } | undefined;
-          expect(entry).toBeDefined();
-          expect(entry?.marker).toBeUndefined(); // bridge shape — not a sentinel
-          expect(typeof entry?.label).toBe('string');
-        }
-        // 3. No duplicates in the merged pool.
-        expect(tools.length).toBe(new Set(tools.map((t) => t.name)).size);
-        // 4. Every collided name produced exactly the BR-06 skip warn.
-        for (const name of poolNames.filter((n) => bridgeFillable.includes(n))) {
-          expect(debugLogMock).toHaveBeenCalledWith(`[PiWorkflowAdapter] bridge tool skipped (exists): ${name}`);
-        }
-        // 5. SA4E-367 → SA4E-408: pre-existing pair-named ext entries keep their
-        // sentinel (case 1); absent pair names are now filled by the opted-in bridge.
-        for (const name of DISCOVERY_PAIR) {
-          const entry = byName.get(name) as { marker?: string } | undefined;
-          if (poolNames.includes(name)) expect(entry?.marker).toContain('sentinel-');
-          else expect(entry).toBeDefined();
-        }
+        const tools = await runPbt02Turn(poolNames, sentinels, run, adapter!, spy);
+        run++;
+        assertPreservedAndUnique(sentinels, tools);
+        assertBridgeFillOnlyAbsent(poolNames, tools);
+        assertSkipWarnsAndDiscoveryPair(poolNames, tools);
       }),
       { numRuns: 40 },
     );

@@ -108,15 +108,17 @@ describe('McpServerConfigRepository', () => {
     expect(cfg).toBeNull();
   });
 
-  it('projectId filter is applied in listEnabledServers', async () => {
+  it('listEnabledServers queries all enabled global servers', async () => {
     const allAsyncMock = vi.fn().mockResolvedValue([
-      { server_id: '1', project_id: 'p1', name: 'a', transport_type: 'stdio', url: null, command: 'c', args: null, env: null, disabled: 0, auto_approve: null },
+      { server_id: '1', name: 'a', transport_type: 'stdio', url: null, command: 'c', args: null, env: null, disabled: 0, auto_approve: null },
     ]);
     mockedGetDbAdapter.mockReturnValue({
       isConnected: () => true,
       allAsync: allAsyncMock,
     });
-    await McpServerConfigRepository.listEnabledServers('p1');
-    expect(allAsyncMock).toHaveBeenCalledWith(expect.stringContaining('AND project_id = ?'), ['p1']);
+    const rows = await McpServerConfigRepository.listEnabledServers();
+    expect(allAsyncMock).toHaveBeenCalledWith('SELECT * FROM mcp_servers WHERE disabled = 0', []);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].name).toBe('a');
   });
 });

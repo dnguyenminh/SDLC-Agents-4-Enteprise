@@ -95,34 +95,19 @@ describe('buildSessionToolLoadout — schema cap + trim order (STC-019 / STC-204
   });
 
   it('STC-204: cap unreachable at min set → core + discovery kept, PI_TOOL_SCHEMA_CAP logged', () => {
-    const core = [
-      tool('read', 300),
-      tool('write', 300),
-      tool('edit', 300),
-      tool('grep', 300),
-      tool('find', 150),
-      tool('ls', 150),
-    ]; // 1,500 tokens — the fixture's core cost
+    const core = [tool('read', 300), tool('write', 300), tool('edit', 300),
+      tool('grep', 300), tool('find', 150), tool('ls', 150)]; // 1,500 tokens — fixture core cost
     const discovery = [tool('find_tools', 250), tool('execute_dynamic_tool', 250)]; // 500
-    const res = buildSessionToolLoadout(
-      options({
-        role: 'QA',
-        phase: 'test-planning',
-        schemaTokenCap: 500,
-        coreTools: core,
-        discoveryTools: discovery,
-        mcpTools: [tool('jira_get_issue', 600)],
-      })
-    );
+    const res = buildSessionToolLoadout(options({
+      role: 'QA', phase: 'test-planning', schemaTokenCap: 500,
+      coreTools: core, discoveryTools: discovery, mcpTools: [tool('jira_get_issue', 600)],
+    }));
     // BR-06: the min set survives regardless — every droppable tool is removed.
     expect(res.loadout).toEqual([...core, ...discovery].map((t) => t.name));
     expect(res.loadout).not.toContain('jira_get_issue');
     expect(res.schemaTokens).toBe(2000); // still over cap — the gate owns the remainder (EF-1 UC-04)
     expect(res.capExceeded).toBe(true);
-    expect(logger.warn).toHaveBeenCalledWith(
-      'PI_TOOL_SCHEMA_CAP',
-      expect.objectContaining({ cap: 500 })
-    );
+    expect(logger.warn).toHaveBeenCalledWith('PI_TOOL_SCHEMA_CAP', expect.objectContaining({ cap: 500 }));
   });
 
   it('minimal mode (escalation step 3) keeps core + discovery only', () => {

@@ -7,12 +7,16 @@
 import type { LLMMessage } from '../../../modules/memory/llm/types.js';
 
 /**
- * Approx characters per token (~4) — matches TokenBudgetManager.estimateTokens.
+ * Approx characters per token (~3) — matches TokenBudgetManager.estimateTokens
+ * and `token-estimator.ts` (`CONSERVATIVE_CHARS_PER_TOKEN`).
+ * SA4E-468: the ratio moved from 4 to 3.0. The old `char/4` heuristic
+ * UNDER-estimated the dense Pega prompts by at least 6.7 % and let 14,886
+ * prompts exceed the provider's 32,768-token context window (TDD §5.1).
  * Word-count was unreliable for dense code/JSON (a single space-free field could be
  * tens of thousands of tokens yet count as one "word"), which caused prompts to blow
  * past the model context window (exceed_context_size_error).
  */
-export const CHARS_PER_TOKEN = 4;
+export const CHARS_PER_TOKEN = 3.0;
 
 /** Maximum token estimate for body text sent to LLM (fallback when no inputBudget). */
 export const MAX_BODY_TOKENS = 4000;
@@ -29,7 +33,7 @@ export const PROMPT_TOKEN_CAP = (() => {
   return Number.isFinite(parsed) && parsed > 500 ? parsed : 24000;
 })();
 
-/** Estimate token count (~4 chars/token), consistent with TokenBudgetManager. */
+/** Estimate token count (~3 chars/token), consistent with TokenBudgetManager. */
 export function estimateTokens(text: string): number {
   return Math.ceil(text.length / CHARS_PER_TOKEN);
 }

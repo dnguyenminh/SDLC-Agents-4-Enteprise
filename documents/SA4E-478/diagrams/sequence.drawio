@@ -1,0 +1,116 @@
+<mxGraphModel adaptiveColors="auto">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <!-- Actors -->
+    <mxCell id="actor" value="Actor&#10;(User/Agent)" style="shape=umlActor;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="50" y="50" width="120" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="api" value="API Gateway&#10;/api/projects/:id/web-ingest" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#283593;" vertex="1" parent="1">
+      <mxGeometry x="200" y="50" width="180" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="svc" value="WebIngestService" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="420" y="50" width="180" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="gate" value="AllowlistGate" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="640" y="50" width="180" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="fetcher" value="SafeFetcher" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="860" y="50" width="180" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="web" value="Web Source" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;" vertex="1" parent="1">
+      <mxGeometry x="1080" y="50" width="180" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="converter" value="HtmlToMarkdown" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="860" y="180" width="180" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="hardening" value="Wave 1 Hardening&#10;(B-19, AC4.4, B-22, AC4.6)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;" vertex="1" parent="1">
+      <mxGeometry x="640" y="180" width="180" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="chunk" value="ChunkingService" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#283593;" vertex="1" parent="1">
+      <mxGeometry x="420" y="180" width="180" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="embed" value="EmbeddingService" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#283593;" vertex="1" parent="1">
+      <mxGeometry x="200" y="180" width="180" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="prov" value="ProvenanceManager" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="200" y="300" width="180" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="vector" value="PgVectorStore" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#283593;" vertex="1" parent="1">
+      <mxGeometry x="420" y="300" width="180" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="audit" value="AuditLogger" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#ECEFF1;strokeColor=#37474F;" vertex="1" parent="1">
+      <mxGeometry x="640" y="300" width="180" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="db" value="DB Tables" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#ECEFF1;strokeColor=#37474F;" vertex="1" parent="1">
+      <mxGeometry x="860" y="300" width="180" height="80" as="geometry"/>
+    </mxCell>
+    <!-- Messages -->
+    <mxCell id="m1" value="POST /web-ingest {url}" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1565C0;strokeWidth=2;startArrow=none;endArrow=block;" edge="1" parent="1" source="actor" target="api">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m2" value="WebIngestService.ingest()" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;strokeWidth=2;startArrow=none;endArrow=block;" edge="1" parent="1" source="api" target="svc">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m3" value="AllowlistGate.check(url)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;strokeWidth=2;startArrow=none;endArrow=block;" edge="1" parent="1" source="svc" target="gate">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m4" value="AllowlistEntry / throw" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;strokeWidth=2;startArrow=none;endArrow=block;dashed=1;" edge="1" parent="1" source="gate" target="svc">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m5" value="SafeFetcher.fetch(url)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;strokeWidth=2;startArrow=none;endArrow=block;" edge="1" parent="1" source="svc" target="fetcher">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m6" value="HTTP GET (with SSRF guards)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C2185B;strokeWidth=2;startArrow=none;endArrow=block;" edge="1" parent="1" source="fetcher" target="web">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m7" value="Response (HTML, headers)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#C2185B;strokeWidth=2;startArrow=none;endArrow=block;dashed=1;" edge="1" parent="1" source="web" target="fetcher">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m8" value="FetchResult {body, text, redirectChain}" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;strokeWidth=2;startArrow=none;endArrow=block;dashed=1;" edge="1" parent="1" source="fetcher" target="svc">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m9" value="HtmlToMarkdown.convert(html)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;strokeWidth=2;startArrow=none;endArrow=block;" edge="1" parent="1" source="svc" target="converter">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m10" value="markdown" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#E65100;strokeWidth=2;startArrow=none;endArrow=block;dashed=1;" edge="1" parent="1" source="converter" target="svc">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m11" value="Hardening pipeline&#10;(mask &#8594; quarantine &#8594; audit &#8594; isolate)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6A1B9A;strokeWidth=2;startArrow=none;endArrow=block;" edge="1" parent="1" source="svc" target="hardening">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m12" value="clean markdown" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6A1B9A;strokeWidth=2;startArrow=none;endArrow=block;dashed=1;" edge="1" parent="1" source="hardening" target="svc">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m13" value="ChunkingService.chunk()" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#283593;strokeWidth=2;startArrow=none;endArrow=block;" edge="1" parent="1" source="svc" target="chunk">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m14" value="chunks" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#283593;strokeWidth=2;startArrow=none;endArrow=block;dashed=1;" edge="1" parent="1" source="chunk" target="svc">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m15" value="EmbeddingService.embed()" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#283593;strokeWidth=2;startArrow=none;endArrow=block;" edge="1" parent="1" source="svc" target="embed">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m16" value="vectors (384-dim)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#283593;strokeWidth=2;startArrow=none;endArrow=block;dashed=1;" edge="1" parent="1" source="embed" target="svc">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m17" value="ProvenanceManager.upsert()&#10;(content_hash, idempotent logic)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;strokeWidth=2;startArrow=none;endArrow=block;" edge="1" parent="1" source="svc" target="prov">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m18" value="entryId, provenance" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;strokeWidth=2;startArrow=none;endArrow=block;dashed=1;" edge="1" parent="1" source="prov" target="svc">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m19" value="PgVectorStore.upsert(vectors)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#283593;strokeWidth=2;startArrow=none;endArrow=block;" edge="1" parent="1" source="svc" target="vector">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m20" value="AuditLogger.log(web_ingest_completed)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#37474F;strokeWidth=1;dashed=1;startArrow=none;endArrow=block;" edge="1" parent="1" source="svc" target="audit">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m21" value="DB writes&#10;(provenance, entries, chunks)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#37474F;strokeWidth=1;dashed=1;startArrow=none;endArrow=block;" edge="1" parent="1" source="svc" target="db">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="m22" value="Response {entry_id, provenance}" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1565C0;strokeWidth=2;startArrow=none;endArrow=block;dashed=1;" edge="1" parent="1" source="api" target="actor">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

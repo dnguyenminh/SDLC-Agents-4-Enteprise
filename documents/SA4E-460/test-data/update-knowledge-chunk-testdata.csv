@@ -1,0 +1,10 @@
+test_case_id,name,email,role,expected_http_code,expected_error_message,description
+TC-104,Same File Different Project (Update),diff-proj-update@example.com,READER,200,,Re-ingest same document under different project; per-project isolation; FK cleanup child-first — A7
+TC-206,Masking Failure — Update,mask-fail2-update@example.com,READER,500,error.code=KB_MASKING_FAILED,Masking not wired → fail-closed; nothing persisted on re-ingest — B-19, AC1.7
+TC-306,BR-W1-06 — Idempotent Re-ingest (Update),cleanup06-update@example.com,READER,201,,Re-ingest same source/project; no duplicates; FK-ordered cleanup; ledger version updated — BR-W1-06
+TC-314,BR-W1-14 — Resource Controls (Update),ctrl14-update@example.com,READER,429/400/200,,Rate limit exceeded → 429; query cap → 400; context budget → truncation; file size → 413 — BR-W1-14, AC4.9
+TC-315,BR-W1-15 — Deploy Gate (Update),gate15-update@example.com,READER,200,,Boot reconcile-only; CLI plan exits 0 with zero writes; CLI apply requires guards — BR-W1-15, C2
+TC-404,Content Hash Change Detection (Update),hash-change-update@example.com,READER,201,,Modified chunk text → new content_hash; re-ingest produces new representation with FK integrity — boundary/negative
+TC-408,Migration 010 Boot Path (Update),boot-update@example.com,READER,503,error.code=KB_CHUNK_SCHEMA_MISMATCH,Boot does NOT auto-apply migration 010; reconcile-only mode; C2 gate — boundary/negative, C2
+TC-417,SQLite NO-OP transactionAsync (Update),sqlite-transaction-update@example.com,READER,200/500,Depends,SQLite transactionAsync NO-OP; AC4.8 verified PostgreSQL only; F-11 deviation accepted — boundary/negative, F-11
+TC-419,Pre-Seeded Data CSV Coverage (Update),csv-coverage-update@example.com,READER,200,,5 CSV files cover all STC test case IDs; every TC ID appears in at least one CSV — boundary/negative, 5 CSV files

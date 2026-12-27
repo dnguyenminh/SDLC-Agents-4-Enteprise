@@ -30,6 +30,15 @@ export function discoverDocumentsTest(root: string) {
   return results;
 }
 
+function resolveDocType(baseName: string): string {
+  for (const key of Object.keys(DOCUMENT_TYPES)) {
+    if (baseName === key || baseName.startsWith(key + "-") || baseName.startsWith(key + "_") || baseName.startsWith(key)) {
+      return DOCUMENT_TYPES[key];
+    }
+  }
+  return "CONTEXT";
+}
+
 function scanRecursive(dir: string, ticket: string, relativePath: string, results: Array<{ path: string; type: string; ticket: string; format: string }>) {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   for (const entry of entries) {
@@ -40,16 +49,8 @@ function scanRecursive(dir: string, ticket: string, relativePath: string, result
     } else if (entry.isFile()) {
       const ext = path.extname(entry.name).toLowerCase();
       if (!INDEXABLE_EXTENSIONS.has(ext)) { continue; }
-      const baseName = path.basename(entry.name, ext).toUpperCase();
-      let docType = "CONTEXT";
-      for (const key of Object.keys(DOCUMENT_TYPES)) {
-        if (baseName === key || baseName.startsWith(key + "-") || baseName.startsWith(key + "_") || baseName.startsWith(key)) {
-          docType = DOCUMENT_TYPES[key];
-          break;
-        }
-      }
       const format = ext === ".md" ? "markdown" : ext.replace(".", "");
-      results.push({ path: `${relativePath}/${entry.name}`, type: docType, ticket, format });
+      results.push({ path: `${relativePath}/${entry.name}`, type: resolveDocType(path.basename(entry.name, ext).toUpperCase()), ticket, format });
     }
   }
 }

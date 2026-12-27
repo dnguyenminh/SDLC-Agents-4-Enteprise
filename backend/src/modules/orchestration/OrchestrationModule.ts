@@ -1,10 +1,8 @@
 /**
  * Orchestration Module — manages child MCP servers and tool discovery.
- * DIP fix: find_tools handler depends on ToolSearchService interface,
- * not on MemoryModule internals (getEngine().getDb()). Service is injected
- * after modules are initialized via setToolSearchService().
+ * SA4E-483: wires `searchVisibleTools` for `find_tools` and enforces
+ * `ToolPolicyEnforcer` + `applyOutputMasking` inside `execute_dynamic_tool` (SEC-483-01).
  */
-
 import type { IModule, ModuleStatus } from '../../types/module.js';
 import type { ToolHandler, ToolDefinition } from '../../types/tool.js';
 import type { Logger } from 'pino';
@@ -14,6 +12,21 @@ import { trackToolUsage } from '../../server/toolUsageTracker.js';
 import { createReindexSubscriber } from './reindex/ReindexSubscriberFactory.js';
 import type { ReindexSubscriber } from './reindex/ReindexSubscriber.js';
 import type { ToolSearchService } from './ToolSearchService.js';
+import { searchVisibleTools } from './find-tools-filter.js';
+import { getSharedToolPolicyStore, type ToolPolicyStore } from '../../server/tool-policy/ToolPolicyStore.js';
+import { enforceToolAccessAndPolicy, resolveServerId, type PermissionLookup } from '../../server/tool-policy/ToolPolicyEnforcer.js';
+import { applyOutputMasking } from '../../server/tool-policy/ToolOutputMasker.js';
+import { getUserPermissions } from '../../admin/admin-db.js';
+
+const SCOPE_KEYS = ['__projectId', '__userId', '__workspaceRoot', '_projectContext'] as const;
+
+function propagateScope(outer: Record<string, unknown>, inner: Record<string, unknown>): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...inner };
+  for (const key of SCOPE_KEYS) {
+    if (outer[key] !== undefined) merged[key] = outer[key];
+  }
+  return merged;
+}
 
 export class OrchestrationModule implements IModule {
   readonly name = 'orchestration';
@@ -22,8 +35,9 @@ export class OrchestrationModule implements IModule {
   private registry?: ModuleRegistry;
   private clientManager: McpClientManager;
   private reindexSubscriber?: ReindexSubscriber;
-  /** Injected after module init — depends on abstraction, not MemoryModule concrete. */
   private toolSearchService?: ToolSearchService;
+  private policyStore?: ToolPolicyStore;
+  private permissionLookup?: PermissionLookup;
 
   constructor(logger: Logger, registry?: ModuleRegistry) {
     this.logger = logger.child({ module: this.name });
@@ -33,26 +47,27 @@ export class OrchestrationModule implements IModule {
 
   getClientManager(): McpClientManager { return this.clientManager; }
   get status(): ModuleStatus { return this._status; }
-
-  /**
-   * DIP: called from index.ts after MemoryModule is ready.
-   * Injects a ToolSearchService backed by the memory DB without coupling this module to MemoryModule.
-   */
-  setToolSearchService(svc: ToolSearchService): void {
-    this.toolSearchService = svc;
+  setToolSearchService(svc: ToolSearchService): void { this.toolSearchService = svc; }
+  setToolPolicyDeps(store: ToolPolicyStore, permLookup?: PermissionLookup): void {
+    this.policyStore = store;
+    this.permissionLookup = permLookup;
   }
+
+  private getPolicyStore(): ToolPolicyStore {
+    return this.policyStore ?? getSharedToolPolicyStore();
+  }
+
+  private getPerms(): PermissionLookup {
+    return this.permissionLookup ?? (async (uid) => (await getUserPermissions(uid)) as Array<{ permissionId: string; roleData?: unknown }>);
+  }
+
+  private getOwningServerFn = (name: string): string | undefined => this.clientManager.getOwningServer?.(name);
 
   async initialize(): Promise<void> {
     this.logger.info('Initializing orchestration module');
-
-    // SA4E-218: reserve locally-provided tool names so child MCP servers can never
-    // shadow them (e.g. a mis-schema'd external Atlassian server must not override our
-    // own jira_create_issue / jira_search handlers).
     if (this.registry) {
-      const reserved = new Set<string>(this.registry.getToolHandlers().keys());
-      this.clientManager.setReservedToolNames(reserved);
+      this.clientManager.setReservedToolNames(new Set<string>(this.registry.getToolHandlers().keys()));
     }
-
     await this.clientManager.initializeAll();
     this.clientManager.startHealthMonitor();
     this.reindexSubscriber = createReindexSubscriber(this.clientManager, this.logger, this.registry);
@@ -68,9 +83,83 @@ export class OrchestrationModule implements IModule {
     this._status = 'stopped';
   }
 
+  private async handleFindTools(args: any) {
+    const query = args.query as string;
+    const limit = (args.top_k as number) || 5;
+    const threshold = typeof args.threshold === 'number' && Number.isFinite(args.threshold) ? args.threshold : undefined;
+    if (!this.toolSearchService) {
+      this.logger.warn('find_tools called but ToolSearchService not yet injected');
+      return { content: [{ type: 'text' as const, text: JSON.stringify({ tools: [], query }) }], isError: false };
+    }
+    const tools = await searchVisibleTools({
+      searchService: this.toolSearchService,
+      query,
+      limit,
+      threshold,
+      userId: typeof args.__userId === 'string' ? args.__userId : undefined,
+      policyStore: this.getPolicyStore(),
+      getOwningServer: this.getOwningServerFn,
+      getPermissions: this.getPerms(),
+    });
+    return { content: [{ type: 'text' as const, text: JSON.stringify({ tools, query }) }], isError: false };
+  }
+
+  private async handleExecuteDynamicTool(args: any) {
+    const toolName = String(args.toolName || args.tool_name || '');
+    const innerArgs = args.arguments || {};
+    if (!toolName) {
+      return { content: [{ type: 'text' as const, text: 'Error: toolName is required' }], isError: true };
+    }
+
+    // SEC-483-01: enforce policy & RBAC on the inner tool BEFORE proxying/routing
+    const def = this.registry?.getAllToolDefinitions?.().find((d) => d.name === toolName);
+    const serverId = resolveServerId(toolName, def?.category, this.getOwningServerFn);
+    const uid = typeof args.__userId === 'string' ? args.__userId : undefined;
+    const caller = uid ? { userId: uid, apiKey: uid === 'api-key-user' } : null;
+    const check = await enforceToolAccessAndPolicy(serverId, toolName, caller, this.getPolicyStore(), this.getPerms(), this.logger);
+    if (!check.allowed) {
+      return { content: [{ type: 'text' as const, text: `FORBIDDEN: ${check.reason || 'Access denied'}` }], isError: true };
+    }
+    const maskingLevel = check.policy?.outputMasking ?? 'none';
+
+    const finalize = (result: any) => {
+      try {
+        return applyOutputMasking(result, maskingLevel) as typeof result;
+      } catch (err: any) {
+        this.logger.error({ err, toolName, maskingLevel }, 'MASKING_ERROR in execute_dynamic_tool (fail-closed)');
+        return { content: [{ type: 'text' as const, text: `MASKING_ERROR: ${err.message || err}` }], isError: true };
+      }
+    };
+
+    if (this.clientManager.ownsTool(toolName)) {
+      try {
+        const result = await this.clientManager.executeTool(toolName, innerArgs);
+        if (this.registry && !result.isError) trackToolUsage(this.registry, this.logger, toolName);
+        return finalize(result);
+      } catch (err: any) {
+        return { content: [{ type: 'text' as const, text: `Error proxying tool ${toolName}: ${err.message || err}` }], isError: true };
+      }
+    }
+
+    if (!this.registry) {
+      return { content: [{ type: 'text' as const, text: 'Registry not available' }], isError: true };
+    }
+    const handler = this.registry.getToolHandlers().get(toolName);
+    if (!handler) {
+      return { content: [{ type: 'text' as const, text: `Tool ${toolName} not found` }], isError: true };
+    }
+    try {
+      const result = await handler(propagateScope(args, innerArgs));
+      if (!result.isError) trackToolUsage(this.registry, this.logger, toolName);
+      return finalize(result);
+    } catch (err: any) {
+      this.logger.error({ err, toolName }, 'Failed to execute dynamic tool');
+      return { content: [{ type: 'text' as const, text: `Error executing tool ${toolName}: ${err.message || err}` }], isError: true };
+    }
+  }
+
   getToolHandlers(): Map<string, ToolHandler> {
     const handlers = new Map<string, ToolHandler>();
-
     handlers.set('orchestration_status', async () => {
       const servers = this.clientManager.getServersStatus();
       const totalProxiedTools = servers.reduce((sum, s) => sum + s.toolCount, 0);
@@ -79,70 +168,12 @@ export class OrchestrationModule implements IModule {
         isError: false,
       };
     });
-
-    handlers.set('find_tools', async (args: any) => {
-      const query = args.query as string;
-      const limit = (args.top_k as number) || 5;
-
-      if (!this.toolSearchService) {
-        this.logger.warn('find_tools called but ToolSearchService not yet injected');
-        return { content: [{ type: 'text', text: JSON.stringify({ tools: [], query }) }], isError: false };
-      }
-
-      const tools = await this.toolSearchService.search(query, limit);
-      return { content: [{ type: 'text', text: JSON.stringify({ tools, query }) }], isError: false };
-    });
-
-    handlers.set('execute_dynamic_tool', async (args: any) => {
-      const toolName = args.toolName || args.tool_name;
-      const innerArgs = args.arguments || {};
-
-      // Proxy to child MCP server if it owns this tool.
-      // Child servers are separate processes with their own schemas — forward ONLY
-      // the caller's declared arguments, never our internal scope keys (avoid leaking
-      // __projectId/_projectContext to third-party servers and tripping strict schemas).
-      if (this.clientManager.ownsTool(toolName)) {
-        try {
-          const result = await this.clientManager.executeTool(toolName, innerArgs);
-          if (this.registry && !result.isError) {
-            trackToolUsage(this.registry, this.logger, toolName);
-          }
-          return result;
-        } catch (err: any) {
-          return { content: [{ type: 'text', text: `Error proxying tool ${toolName}: ${err.message || err}` }], isError: true };
-        }
-      }
-
-      if (!this.registry) {
-        return { content: [{ type: 'text', text: 'Registry not available' }], isError: true };
-      }
-
-      const handler = this.registry.getToolHandlers().get(toolName);
-      if (!handler) {
-        return { content: [{ type: 'text', text: `Tool ${toolName} not found` }], isError: true };
-      }
-
-      // SA4E-41: the trusted tenant scope (__projectId/__userId/_projectContext) is
-      // stamped on the OUTER execute_dynamic_tool args by the dispatch layer. Forward
-      // it into the nested LOCAL tool's arguments, otherwise scoped reads like
-      // code_search run fail-closed (empty) when invoked via find_tools/dynamic.
-      const toolArgs = propagateScope(args, innerArgs);
-
-      try {
-        const result = await handler(toolArgs);
-        if (!result.isError) trackToolUsage(this.registry, this.logger, toolName);
-        return result;
-      } catch (err: any) {
-        this.logger.error({ err, toolName }, 'Failed to execute dynamic tool');
-        return { content: [{ type: 'text', text: `Error executing tool ${toolName}: ${err.message || err}` }], isError: true };
-      }
-    });
-
+    handlers.set('find_tools', (args: any) => this.handleFindTools(args));
+    handlers.set('execute_dynamic_tool', (args: any) => this.handleExecuteDynamicTool(args));
     handlers.set('toggle_tool', async (args: any) => ({
       content: [{ type: 'text', text: `Tool ${args.toolName} enabled=${args.enabled}` }],
       isError: false,
     }));
-
     return handlers;
   }
 
@@ -154,30 +185,4 @@ export class OrchestrationModule implements IModule {
       { name: 'toggle_tool', description: 'Enable or disable a tool', inputSchema: { type: 'object', properties: { tool_name: { type: 'string' }, enabled: { type: 'boolean' } }, required: ['tool_name'] }, category: 'orchestration' },
     ];
   }
-}
-
-/** Trusted scope keys stamped by the dispatch layer (SA4E-41). */
-const SCOPE_KEYS = ['__projectId', '__userId', '__workspaceRoot', '_projectContext'] as const;
-
-/**
- * Forward trusted tenant scope from the outer execute_dynamic_tool args into the
- * nested tool's arguments. Without this, scoped reads (code_search, get_curated_context,
- * pega_*) run fail-closed when invoked via find_tools/execute_dynamic_tool, because
- * the scope keys live on the OUTER args, not inside `arguments`.
- *
- * @param outer - The execute_dynamic_tool args carrying stamped scope keys.
- * @param inner - The nested tool's own arguments (`args.arguments`).
- * @returns inner args enriched with any scope keys present on outer (inner wins on conflict).
- */
-function propagateScope(
-  outer: Record<string, unknown>,
-  inner: Record<string, unknown>,
-): Record<string, unknown> {
-  const merged: Record<string, unknown> = { ...inner };
-  for (const key of SCOPE_KEYS) {
-    if (outer[key] !== undefined && merged[key] === undefined) {
-      merged[key] = outer[key];
-    }
-  }
-  return merged;
 }

@@ -45,7 +45,14 @@
         // the tab on screen — a background tab's error must not stop the active
         // tab's spinner.
         S.renderError(msg);
-        if (S.getMessageTargetTabId(msg) === S.activeTabId) S.setWorking(false);
+        // SA4E-454: the turn ended in error — clear the running mark for THAT tab
+        // so a stale #stop-btn / Working bar does not resurrect on refresh.
+        var errTabId = S.getMessageTargetTabId(msg);
+        if (errTabId && S.tabRunning) {
+          S.tabRunning[errTabId] = false;
+          if (S.updateTabRunningBadge) S.updateTabRunningBadge(errTabId);
+        }
+        if (errTabId === S.activeTabId) S.setWorking(false);
         break;
       case "chat:peerInbound":
         // SA4E-369 AC4: a peer task arrived in tab msg.tabId — badge + prefix row.
@@ -117,6 +124,10 @@
       case "chat:models":
         S.availableModels = Array.isArray(msg.models) ? msg.models : [];
         S.supportsAuto = msg.supportsAuto !== false;
+        // SA4E-454 dot 8 Muc 5: remember the provider BEFORE buildPickerModels()
+        // runs, so the popup groups/labels correctly even when the host omits
+        // per-model provider fields.
+        S.currentProvider = msg.provider || S.currentProvider || "";
         S.renderModelDropdown();
         // SA4E-390 AC6: keep the Model Picker popup in sync when it exists.
         if (S.modelPicker && S._modelPickerCreated && S.buildPickerModels) {
@@ -165,6 +176,8 @@
         // a background tab's gated tool must not hijack it.
         if (S.getMessageTargetTabId(msg) === S.activeTabId) {
           // Fix J: a tool is blocked on consent — show Approve/Reject on the bar.
+          // A sandbox_exec approval carries detail ⇒ inline 5-choice card in the chat.
+          if (msg.detail && S.renderToolApprovalCard) { S.renderToolApprovalCard(msg); break; }
           S.pendingApproval = { toolId: msg.toolId, toolName: msg.toolName };
           S.setWorking(true, "Waiting approval: " + msg.toolName);
           approveBtn.style.display = "inline-flex";
@@ -180,6 +193,12 @@
       case "chat:mcpServers":
         // SA4E-391: full MCP server list for the sidebar.
         if (S.renderMcpServers) S.renderMcpServers(msg.servers);
+        break;
+      case "chat:harnessConfig":
+        if (S.updateHarnessConfig) S.updateHarnessConfig(msg);
+        break;
+      case "chat:jobsState":
+        if (S.updateJobsState) S.updateJobsState(msg.jobs);
         break;
       case "tab:updated":
         S.handleTabsUpdated(msg.payload);
@@ -202,6 +221,12 @@
         break;
       case "chat:engineEvent":
         if (S.handleEngineEvent) S.handleEngineEvent(msg);
+        break;
+      case "chat:steerStatus":
+        if (S.handleSteerStatus) S.handleSteerStatus(msg);
+        break;
+      case "chat:queueState":
+        if (S.handleQueueState) S.handleQueueState(msg);
         break;
       case "chat:engineResync":
         if (S.handleEngineResync) S.handleEngineResync(msg);

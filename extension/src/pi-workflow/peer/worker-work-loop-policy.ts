@@ -7,7 +7,60 @@
  * file.)
  */
 import { isIntentOnly } from './worker-intent-filter.js';
-import { WORKER_EXPLORE_MAX_THINKING_CHARS } from './worker-thinking-fallback.js';
+import { proportionalThinkingCapChars, usableFromNCtx } from '../../pi-agent/proportional-budget.js';
+import { CONTEXT_TIER_16K, withinWindowTier } from '../session-host/window-scaling-policy.js';
+
+/**
+ * SA4E-454 dot 8.5 Muc 3 — the CONTINUE prompts of the two HIGH-window
+ * recovery paths (both keep the TOOLS OPEN — synthesis is the LAST resort):
+ *  - A: a successful `session.compact()` shrank the context below 65% of
+ *    usable ⇒ resume immediately from the `Next Move` section of the
+ *    compaction summary;
+ *  - B: an `aborted` (thinking-cap) turn BELOW the 80% high-water ⇒ stop the
+ *    monologue, take the next concrete action (no compact, no synthesis).
+ */
+export const COMPACT_RESUME_PROMPT =
+  'Context has been compacted above. Resume immediately from Next Move — complete remaining unread files/checks and submit verified findings before writing your final report.';
+export const THINKING_CAP_CONTINUE_PROMPT =
+  'Stop prolonged internal monologue now. Take your next concrete tool call (or submit_finding) or output your concise findings.';
+/** The maximum number of REAL `session.compact()` cycles per worker run. */
+export const MAX_COMPACTION_CYCLES = 2;
+
+/**
+ * Nhánh A — TRUE when a HIGH-window headroom stop may compact-and-CONTINUE
+ * (`dfbfb54d`: 9/11 workers were locked out at 35–58% with ZERO shrinkage).
+ * Requires: a REAL headroom trip, `nCtx > 16384`, cycles left, a host that
+ * exposes `compact()`, and the context ABOVE the 80% high-water (below it the
+ * turn is the thinking-cap continue path's business, not a compaction).
+ */
+export function compactResumeEligible(
+  state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext, host?: { compact?: unknown },
+): boolean {
+  const nCtx = sessionCtx?.nCtx;
+  if (typeof nCtx !== 'number' || !withinWindowTier(nCtx, CONTEXT_TIER_16K)) return false;
+  if (!host || typeof host.compact !== 'function') return false;
+  if ((state.compactionCycles ?? 0) >= MAX_COMPACTION_CYCLES) return false;
+  if (!isHeadroomStop(state.result)) return false;
+  const used = state.result.usedTokens ?? state.usedTokens;
+  return typeof used === 'number' && used >= Math.floor(usableFromNCtx(nCtx) * 0.80);
+}
+
+/**
+ * Nhánh B — TRUE when an `aborted` (thinking-cap) turn on a HIGH window may
+ * continue ONCE with the tools open (context still BELOW the 80% high-water
+ * — there is nothing to compact yet; the monologue was the only problem).
+ */
+export function canContinueAfterThinkingCap(
+  state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext,
+): boolean {
+  const nCtx = sessionCtx?.nCtx;
+  if (typeof nCtx !== 'number' || !withinWindowTier(nCtx, CONTEXT_TIER_16K)) return false;
+  if ((state.thinkingCapContinues ?? 0) >= 1) return false;
+  if (state.result.stopReason !== 'aborted') return false;
+  const used = state.result.usedTokens ?? state.usedTokens;
+  if (typeof used !== 'number') return false;
+  return used < Math.floor(usableFromNCtx(nCtx) * 0.80);
+}
 import {
   WORKER_BATCH_CONTINUE_PROMPT,
   WORKER_CONTINUATION_PROMPT,
@@ -74,15 +127,16 @@ export function continuationPromptFor(result: WorkerTurnResult): string {
 /**
  * SA4E-445 KK6 — TRUE when the EXPLORATION turn already hit the thinking cap.
  *
- * The exploration sink (`exploreThinkingSink`) stops a small-tier worker at
- * `WORKER_EXPLORE_MAX_THINKING_CHARS` — the turn was CUT there. The signal is
- * the remembered thinking buffer (`state.lastThinking`): it only applies to
- * the SMALL TIER (`nCtx <= 16.384`), the only tier that has the sink.
+ * The exploration sink (`exploreThinkingSink`) stops a worker at its
+ * PROPORTIONAL cap — the turn was CUT there. The signal is the remembered
+ * thinking buffer (`state.lastThinking`). SA4E-454 dot 8.4: the threshold is
+ * the SAME `proportionalThinkingCapChars` as the sink (no `16384` cliff).
  */
 function exploreThinkingHitCap(state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext): boolean {
   const nCtx = sessionCtx?.nCtx;
-  if (typeof nCtx !== 'number' || nCtx <= 0 || nCtx > 16384) return false;
-  return (state.lastThinking?.length ?? 0) >= WORKER_EXPLORE_MAX_THINKING_CHARS;
+  if (typeof nCtx !== 'number' || nCtx <= 0) return false;
+  const cap = proportionalThinkingCapChars(usableFromNCtx(nCtx), sessionCtx?.maxOutputTokens, sessionCtx?.isVerifier === true);
+  return (state.lastThinking?.length ?? 0) >= cap;
 }
 
 /**

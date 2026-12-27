@@ -112,18 +112,9 @@ describe("OpenAIProvider — chatWithTools", () => {
     const fetchMock = stubFetch(async (url: string, init: any) => {
       expect(url).toBe(CHAT_URL);
       const body = JSON.parse(init.body);
-      expect(body.tools).toEqual([
-        { type: "function", function: { name: "search", description: "Search", parameters: { type: "object" } } },
-      ]);
+      expect(body.tools).toEqual([{ type: "function", function: { name: "search", description: "Search", parameters: { type: "object" } } }]);
       expect(body.messages).toEqual([{ role: "user", content: "find docs" }]);
-      return jsonResponse({
-        choices: [{
-          message: {
-            content: null,
-            tool_calls: [{ id: "call_1", type: "function", function: { name: "search", arguments: "{\"q\":\"docs\"}" } }],
-          },
-        }],
-      });
+      return jsonResponse({ choices: [{ message: { content: null, tool_calls: [{ id: "call_1", type: "function", function: { name: "search", arguments: "{\"q\":\"docs\"}" } }] } }] });
     });
 
     const provider = new OpenAIProvider(() => Promise.resolve("k"));

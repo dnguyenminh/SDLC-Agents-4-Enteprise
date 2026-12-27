@@ -1,16 +1,8 @@
-/**
- * SA4E-445 (S1-F3) — bounded per-turn tool-activity digest for batch checkpoints.
- *
- * The checkpoint used to persist a stub ("toolCalls=N, usedTokens=N"), so the
- * Final Synthesis prompt received ZERO real findings even when the turn had
- * read compiler errors or test failures. This digest records — with hard caps —
- * what the guard already observes: per-tool call/error counts, files touched,
- * and short snippets of failing results. It is the minimum evidence needed for
- * the synthesis prompt / markdown fallback to be useful.
- */
+/** SA4E-445 (S1-F3) — bounded per-turn tool-activity digest (call/error counts, paths, failure snippets). */
 import { extractToolResultText } from '../pi-event-mapper.js';
 import { getOrCreateEvidenceStore, type SessionEvidenceStore } from './session-evidence-store.js';
 import { isToolFailureResult } from './repetitive-tool-call-detector.js';
+import { toolsWithCategory } from './tool-capability-registry.js';
 import type { EvidenceCategory } from './session-evidence-types.js';
 import type { TurnTripReason } from '../turn-trip.js';
 
@@ -38,28 +30,11 @@ const MAX_PATHS = 25;
 const MAX_FAILURES = 3;
 const MAX_SNIPPET = 200;
 /** Tools whose argument identifies a file/scope worth remembering. */
-const PATH_TOOLS = new Set(['read', 'read_code_block', 'grep', 'find', 'ls', 'code_search', 'edit', 'write']);
+const PATH_TOOLS = toolsWithCategory('scopePath');
 const PATH_KEYS = ['path', 'file_path', 'filePath', 'pattern', 'query'] as const;
 
-/**
- * SA4E-445 item 5 — tools whose SUCCESSFUL output carries reusable findings.
- * Their raw result may be thousands of lines and later be replaced by an
- * `[evicted tool result]` tombstone during 16K compaction; harvesting a short
- * summary here keeps the finding alive in the evidence store.
- */
-const HARVEST_TOOLS = new Set([
-  'code_search', 'search_symbols', 'get_curated_context', 'get_file_skeleton',
-  'read_code_block', 'get_repo_map', 'powershell', 'bash', 'sandbox_exec',
-  // SA4E-445 v2.11: the 3-tier module context bundle (symbols + graph + KB
-  // cards) is the highest-value reusable finding on a 16K tier — without
-  // harvesting it, compaction replaces it with a tombstone and the synthesis
-  // turn loses the map it just paid for.
-  'get_module_context',
-  // SA4E-445 P0 (§13): harvest from RAW read/grep/ls results too — workers on
-  // 16K rely on them, and their output is exactly what scratchpad eviction
-  // replaces with tombstones before the synthesis turn can use it.
-  'read', 'grep', 'ls',
-]);
+/** SA4E-445 item 5 — successful output carrying reusable findings (survives 16K eviction). */
+const HARVEST_TOOLS = toolsWithCategory('harvest');
 /** Hard cap on the harvested snippet (chars) and on records per turn. */
 const MAX_HARVEST_SNIPPET = 250;
 const MAX_HARVEST_PER_TURN = 12;
@@ -74,12 +49,7 @@ export function summarizeToolFinding(result: unknown): string {
   return picked.slice(0, MAX_HARVEST_SNIPPET);
 }
 
-/**
- * Coarse category for a harvested finding (compiler / test / code symbol).
- * SA4E-445 item 5 fix: deliberately conservative — the bare word "error"
- * appears in ordinary source (grep results, log lines), so only a real
- * compiler/test signature counts. Everything else is a neutral code symbol.
- */
+/** Coarse category of a harvested finding (conservative: only real compiler/test signatures). */
 export function categorizeToolFinding(summary: string): EvidenceCategory {
   if (/\bTS\d+\b|error TS\d|\bError:.*\.ts\(/i.test(summary)) return 'compiler_error';
   if (/\bFATAL\b|\bFAIL(ED|URE)?\b|✗|✖|\b\d+ (failing|failed) tests?\b/i.test(summary)) return 'test_failure';
@@ -113,14 +83,7 @@ export class ToolActivityDigest {
   private readonly failures: ToolFailureNote[] = [];
   private harvested = 0;
 
-  /**
-   * @param sessionId canonical evidence key (tab id) — when present, successful
-   *   findings from key tools are harvested straight into the store (item 5).
-   * @param resolvedProbe SA4E-411 P1-2 — when it returns true for a tool, that
-   *   tool's earlier failures have HEALED and are dropped from the snapshot
-   *   (replaced by a one-line "recovered" note) instead of being re-fed into
-   *   the synthesis context as if they were still open problems.
-   */
+  /** `sessionId` enables harvesting; `resolvedProbe` marks healed failures as recovered (P1-2). */
   constructor(
     private readonly sessionId?: string,
     private readonly workspaceRoot?: string,
@@ -143,9 +106,7 @@ export class ToolActivityDigest {
     if (id) this.pendingPaths.delete(id);
     const entry = this.counts.get(toolName) ?? { calls: 0, errors: 0 };
     entry.calls++;
-    // SA4E-445 item 5 fix: a result that reads like a tool error is a FAILURE
-    // even when the event has no isError flag (MCP bridge wraps errors as
-    // content). Such results must NOT be harvested as findings.
+    // A result that reads like an error is a FAILURE even without isError (MCP wraps errors as content).
     const failed = Boolean(e.isError) || isToolFailureResult(e.result);
     if (failed) {
       entry.errors++;
@@ -179,9 +140,7 @@ export class ToolActivityDigest {
   }
 
   snapshot(): ToolDigestSnapshot {
-    // SA4E-411 P1-2: a failure whose tool has since SUCCEEDED is noise — the
-    // model already fixed it. Drop it from the failures the synthesis turn
-    // sees, and surface it as a one-line recovery note instead.
+    // P1-2: a failure whose tool has since succeeded becomes a one-line recovery note.
     const recovered: string[] = [];
     const failures = this.failures.filter((f) => {
       if (this.resolvedProbe?.(f.toolName) === true) {

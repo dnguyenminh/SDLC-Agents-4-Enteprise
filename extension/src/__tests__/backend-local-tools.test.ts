@@ -110,11 +110,8 @@ describe('Backend Local Tools (E2E Tests)', () => {
       expect(result.content[0].text).toContain('PATH_NO_WORKSPACE:');
     });
 
-    // SA4E-356 DISC-1 (BA-acked behavior change): with no workspace visible
-    // (always the case under vitest — see TC-05 note), containment does NOT
-    // apply on cwd_fallback, so an absolute path outside process.cwd() passes
-    // through and writes normally. Unit-level containment is covered in
-    // services/__tests__/path-resolver.test.ts (T3/T3b, 100% branches).
+    // SA4E-356 DISC-1: no workspace visible under vitest ⇒ containment does NOT
+    // apply on cwd_fallback (absolute path passes). Unit-level containment: services/__tests__/path-resolver.test.ts.
     it('TC-07: Absolute path outside cwd passes on fallback (DISC-1)', async () => {
       const outsidePath = path.resolve(process.cwd(), '..', 'sa4e-tc07-outside-workspace.txt');
       try {

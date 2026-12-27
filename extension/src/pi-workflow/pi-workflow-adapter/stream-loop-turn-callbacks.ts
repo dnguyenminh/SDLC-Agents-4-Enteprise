@@ -41,6 +41,12 @@ export interface TurnSignal {
   abortOnCap?: boolean;
   /** The thinking chars of THIS turn. */
   turnThinkingChars: number;
+  /**
+   * SA4E-445 — the FULL thinking text of THIS turn (pre-cut), accumulated for
+   * the Temp-KB offload at the cap. Tail-capped at 100K chars for memory
+   * safety; the repetition monitor alone only keeps a 20K sliding window.
+   */
+  turnThinkingText: string;
   /** Did the turn stream a prose token? */
   sawToken: boolean;
   /** Is the turn still alive (a trip aborts it)? */
@@ -117,6 +123,9 @@ function thinkingCapTrip<T extends { text?: string }>(
   input.abortActiveSession();
 }
 
+/** Hard cap of the per-turn thinking text kept for the Temp-KB offload. */
+const MAX_TURN_THINKING_TEXT_CHARS = 100_000;
+
 /** The thinking-token callback (the thinking budget + the repetition monitor). */
 function thinkingCallback<T extends { text?: string }>(
   input: StreamLoopTurnInput<T>, state: StreamLoopState<T>, signal: TurnSignal, monitors: TurnMonitors,
@@ -124,6 +133,9 @@ function thinkingCallback<T extends { text?: string }>(
   return (token: string) => {
     if (!signal.live) return;
     signal.turnThinkingChars += token.length;
+    // SA4E-445: accumulate the FULL turn thinking (tail-capped) for the
+    // Temp-KB offload — the repetition monitor alone keeps only a 20K window.
+    signal.turnThinkingText = (signal.turnThinkingText + token).slice(-MAX_TURN_THINKING_TEXT_CHARS);
     input.streamHandler.emitThinking(state.nodeId, token, state.streamId);
     if (signal.loopKind) return;
     if (monitors.thinking.push(token)) {

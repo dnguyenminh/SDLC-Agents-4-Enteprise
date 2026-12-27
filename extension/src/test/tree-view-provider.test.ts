@@ -69,27 +69,12 @@ describe("KiroTreeViewProvider", () => {
   });
 
   describe("Server status display", () => {
+    const ICONS: Record<string, string> = { running: "check", starting: "loading~spin", crashed: "warning", stopped: "circle-slash" };
+    const LABELS: Record<string, string> = { running: "Running", starting: "Starting...", crashed: "Crashed", stopped: "Stopped" };
+    const getStatusIcon = (status: string) => ICONS[status] ?? "circle-slash";
+    const getStatusLabel = (status: string) => LABELS[status] ?? "Stopped";
+
     it("should show Running with check icon", () => {
-      const getStatusIcon = (status: string): string => {
-        switch (status) {
-          case "running": return "check";
-          case "starting": return "loading~spin";
-          case "crashed": return "warning";
-          case "stopped": return "circle-slash";
-          default: return "circle-slash";
-        }
-      };
-
-      const getStatusLabel = (status: string): string => {
-        switch (status) {
-          case "running": return "Running";
-          case "starting": return "Starting...";
-          case "crashed": return "Crashed";
-          case "stopped": return "Stopped";
-          default: return "Stopped";
-        }
-      };
-
       assert.strictEqual(getStatusIcon("running"), "check");
       assert.strictEqual(getStatusLabel("running"), "Running");
     });

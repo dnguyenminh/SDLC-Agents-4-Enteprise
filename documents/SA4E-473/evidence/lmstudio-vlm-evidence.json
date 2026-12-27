@@ -1,0 +1,308 @@
+{
+  "generatedAt": "2026-12-25T02:03:21.853Z",
+  "provider": "lmstudio",
+  "reports": [
+    {
+      "scenario": "vlm-real-png",
+      "model": "qwen-text",
+      "baseUrlHost": "localhost:1234",
+      "runs": 3,
+      "passed": 3,
+      "passRate": 1,
+      "results": [
+        {
+          "run": 1,
+          "pass": true,
+          "checks": {
+            "providerConfigured": true,
+            "ingestedOneEntry": true,
+            "methodVlm": true,
+            "readsInvoiceNumber": true,
+            "readsAmount": true,
+            "readsApproval": true
+          },
+          "detail": {
+            "response": {
+              "status": "ingested",
+              "entries": 1,
+              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-xHHLT2\\scan-sample.png"
+            },
+            "providerStatus": {
+              "state": "ready",
+              "ocr": true,
+              "vlm": true
+            },
+            "storedText": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-vl",
+              "latencyMs": 108324,
+              "tokensUsed": 820,
+              "prompt": [
+                {
+                  "role": "system",
+                  "content": "You extract text from images for a knowledge base. Transcribe every piece of visible text verbatim, then describe diagrams or tables in plain markdown. Never add information that is not in the image. If the image has no text and nothing describable, answer exactly NO_CONTENT."
+                },
+                {
+                  "role": "user",
+                  "content": "Extract the text of this image.",
+                  "images": [
+                    "55704 b64 chars"
+                  ]
+                }
+              ],
+              "reply": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
+            }
+          ],
+          "totalMs": 108530
+        },
+        {
+          "run": 2,
+          "pass": true,
+          "checks": {
+            "providerConfigured": true,
+            "ingestedOneEntry": true,
+            "methodVlm": true,
+            "readsInvoiceNumber": true,
+            "readsAmount": true,
+            "readsApproval": true
+          },
+          "detail": {
+            "response": {
+              "status": "ingested",
+              "entries": 1,
+              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-IgumLR\\scan-sample.png"
+            },
+            "providerStatus": {
+              "state": "ready",
+              "ocr": true,
+              "vlm": true
+            },
+            "storedText": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-vl",
+              "latencyMs": 79600,
+              "tokensUsed": 820,
+              "prompt": [
+                {
+                  "role": "system",
+                  "content": "You extract text from images for a knowledge base. Transcribe every piece of visible text verbatim, then describe diagrams or tables in plain markdown. Never add information that is not in the image. If the image has no text and nothing describable, answer exactly NO_CONTENT."
+                },
+                {
+                  "role": "user",
+                  "content": "Extract the text of this image.",
+                  "images": [
+                    "55704 b64 chars"
+                  ]
+                }
+              ],
+              "reply": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
+            }
+          ],
+          "totalMs": 79645
+        },
+        {
+          "run": 3,
+          "pass": true,
+          "checks": {
+            "providerConfigured": true,
+            "ingestedOneEntry": true,
+            "methodVlm": true,
+            "readsInvoiceNumber": true,
+            "readsAmount": true,
+            "readsApproval": true
+          },
+          "detail": {
+            "response": {
+              "status": "ingested",
+              "entries": 1,
+              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-CDGOfk\\scan-sample.png"
+            },
+            "providerStatus": {
+              "state": "ready",
+              "ocr": true,
+              "vlm": true
+            },
+            "storedText": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-vl",
+              "latencyMs": 15467,
+              "tokensUsed": 820,
+              "prompt": [
+                {
+                  "role": "system",
+                  "content": "You extract text from images for a knowledge base. Transcribe every piece of visible text verbatim, then describe diagrams or tables in plain markdown. Never add information that is not in the image. If the image has no text and nothing describable, answer exactly NO_CONTENT."
+                },
+                {
+                  "role": "user",
+                  "content": "Extract the text of this image.",
+                  "images": [
+                    "55704 b64 chars"
+                  ]
+                }
+              ],
+              "reply": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
+            }
+          ],
+          "totalMs": 15501
+        }
+      ]
+    },
+    {
+      "scenario": "vlm-real-scanned-pdf-pages",
+      "model": "qwen-text",
+      "baseUrlHost": "localhost:1234",
+      "runs": 3,
+      "passed": 3,
+      "passRate": 1,
+      "results": [
+        {
+          "run": 1,
+          "pass": true,
+          "checks": {
+            "providerConfigured": true,
+            "ingestedOneEntry": true,
+            "methodVlm": true,
+            "readsInvoiceNumber": true,
+            "readsAmount": true,
+            "readsApproval": true
+          },
+          "detail": {
+            "response": {
+              "status": "ingested",
+              "entries": 1,
+              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-IoA1Ce\\scan-sample.pdf"
+            },
+            "providerStatus": {
+              "state": "ready",
+              "ocr": true,
+              "vlm": true
+            },
+            "storedText": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-vl",
+              "latencyMs": 31732,
+              "tokensUsed": 820,
+              "prompt": [
+                {
+                  "role": "system",
+                  "content": "You extract text from images for a knowledge base. Transcribe every piece of visible text verbatim, then describe diagrams or tables in plain markdown. Never add information that is not in the image. If the image has no text and nothing describable, answer exactly NO_CONTENT."
+                },
+                {
+                  "role": "user",
+                  "content": "Extract the text of this image.",
+                  "images": [
+                    "182340 b64 chars"
+                  ]
+                }
+              ],
+              "reply": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
+            }
+          ],
+          "totalMs": 32468
+        },
+        {
+          "run": 2,
+          "pass": true,
+          "checks": {
+            "providerConfigured": true,
+            "ingestedOneEntry": true,
+            "methodVlm": true,
+            "readsInvoiceNumber": true,
+            "readsAmount": true,
+            "readsApproval": true
+          },
+          "detail": {
+            "response": {
+              "status": "ingested",
+              "entries": 1,
+              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-OPr9kf\\scan-sample.pdf"
+            },
+            "providerStatus": {
+              "state": "ready",
+              "ocr": true,
+              "vlm": true
+            },
+            "storedText": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-vl",
+              "latencyMs": 19122,
+              "tokensUsed": 820,
+              "prompt": [
+                {
+                  "role": "system",
+                  "content": "You extract text from images for a knowledge base. Transcribe every piece of visible text verbatim, then describe diagrams or tables in plain markdown. Never add information that is not in the image. If the image has no text and nothing describable, answer exactly NO_CONTENT."
+                },
+                {
+                  "role": "user",
+                  "content": "Extract the text of this image.",
+                  "images": [
+                    "182340 b64 chars"
+                  ]
+                }
+              ],
+              "reply": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
+            }
+          ],
+          "totalMs": 19493
+        },
+        {
+          "run": 3,
+          "pass": true,
+          "checks": {
+            "providerConfigured": true,
+            "ingestedOneEntry": true,
+            "methodVlm": true,
+            "readsInvoiceNumber": true,
+            "readsAmount": true,
+            "readsApproval": true
+          },
+          "detail": {
+            "response": {
+              "status": "ingested",
+              "entries": 1,
+              "file": "C:\\Users\\ASUS\\AppData\\Local\\Temp\\mm-ingest-WkR7HX\\scan-sample.pdf"
+            },
+            "providerStatus": {
+              "state": "ready",
+              "ocr": true,
+              "vlm": true
+            },
+            "storedText": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-vl",
+              "latencyMs": 15479,
+              "tokensUsed": 820,
+              "prompt": [
+                {
+                  "role": "system",
+                  "content": "You extract text from images for a knowledge base. Transcribe every piece of visible text verbatim, then describe diagrams or tables in plain markdown. Never add information that is not in the image. If the image has no text and nothing describable, answer exactly NO_CONTENT."
+                },
+                {
+                  "role": "user",
+                  "content": "Extract the text of this image.",
+                  "images": [
+                    "182340 b64 chars"
+                  ]
+                }
+              ],
+              "reply": "SA4E multimodal scan fixture  \nInvoice number 2026-0042  \nTotal amount 1500000 VND  \nApproved by Finance department"
+            }
+          ],
+          "totalMs": 15827
+        }
+      ]
+    }
+  ]
+}

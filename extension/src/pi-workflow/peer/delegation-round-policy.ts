@@ -24,12 +24,13 @@
 import { classifyWorkerResult, nextSpecFor } from './delegation-next-spec.js';
 
 export { classifyWorkerResult };
-import { getAgentRuns } from './agent-runs.js';
+import { getAgentRuns, type AgentRunRegistry } from './agent-runs.js';
 import { mayRecreate } from './scope-ownership.js';
 import { buildRetrySpec, buildVerifierSpec } from './delegation-specs.js';
 import { isQuoteMatchedScope } from './delegation-quote-matched.js';
 import { verifiedReadFilesWithRanges } from './worker-read-coverage.js';
-import { MAX_DELEGATION_ROUNDS, MAX_CONSECUTIVE_DEATHS_PER_SCOPE } from './constants.js';
+import { MAX_DELEGATION_ROUNDS, MAX_CONSECUTIVE_DEATHS_PER_SCOPE, MAX_TRANSIENT_DEATHS_PER_SCOPE } from './constants.js';
+import { isTransientText } from './peer-transient-policy.js';
 import type {
   DelegationRound,
   RoundContext,
@@ -47,15 +48,60 @@ function fetchVerifiedRanges(res: ParallelWorkerResult, ctx: RoundContext) {
 }
 
 /**
+ * SA4E-454 — can a dead worker's tab be RECALLED instead of recreated?
+ *
+ * The tab survives `markDead` (the registry marks the run dead; the session and
+ * its context stay alive), so the worker can be re-messaged to CONTINUE —
+ * reusing the files it already read and the analysis it already did. A
+ * CANCELLED run means the user closed the tab → not recallable. A full context
+ * is NOT a blocker: the worker's `compactAndResume` compacts and continues.
+ *
+ * SA4E-454 P0: when an `isTabAlive` checker is supplied, a tab the user CLOSED
+ * by hand (gone from the PeerRegistry) is also NOT recallable — the caller falls
+ * back to `recreateFallbackSpec` (a fresh tab) instead of recalling a dead id.
+ */
+function isTabRecallable(
+  registry: AgentRunRegistry, tabId: string | undefined, isTabAlive?: (tabId: string) => boolean,
+): boolean {
+  if (!tabId || tabId === 'skipped') return false;
+  // Defensive: the registry is injected (ctx.registry) and some tests pass a
+  // partial mock without getByTab — treat "no lookup" as "not recallable".
+  if (typeof registry.getByTab !== 'function') return false;
+  const run = registry.getByTab(tabId);
+  if (run === undefined || run.state !== 'dead') return false;
+  // SA4E-454 P0: the tab must STILL be registered in the PeerRegistry — a
+  // user-closed tab is gone, so recalling it would hit PEER_001 and lock the
+  // scope. Fall back to a fresh recreate instead. (No checker = legacy
+  // run-state-only behaviour, kept for the existing unit tests.)
+  if (isTabAlive && !isTabAlive(tabId)) return false;
+  return true;
+}
+
+/**
  * SA4E-445 fix #7 — recreate spec for a DEAD worker (bounded by the death budget).
  *
- * The parent kills the dead tab and creates the agent again — ONCE. When the
- * death budget is exhausted the scope is abandoned (reported as a GAP), never
- * looped on: "death is rare, continuous death is not acceptable".
+ * SA4E-454: PREFER RECALL — when the dead worker's tab is still alive, message
+ * THAT tab to continue (reusing its context) instead of spawning a fresh one.
+ * A recreate is the FALLBACK (tab gone/cancelled). Both count against the same
+ * death budget, so the loop is still bounded: "death is rare, continuous death
+ * is not acceptable".
  *
  * Q4/P5: include verified read line ranges from the ledger in the retry brief
  * to satisfy AC#3 (exactly 3 items with line ranges, no duplicates).
  */
+/** The recreate FALLBACK: a fresh tab carrying the covered-files brief (Q4/P5). */
+function recreateFallbackSpec(
+  spec: WorkerSpec, res: ParallelWorkerResult, ctx: RoundContext,
+  registry: AgentRunRegistry, scope: string,
+): WorkerSpec {
+  return buildRetrySpec(spec, res.error ?? 'worker failed', {
+    filesCovered: registry.filesForScope(scope),
+    verifiedReadRanges: fetchVerifiedRanges(res, ctx),
+    death: true,
+    attempt: (spec.attempt ?? 1) + 1,
+  }, spec.accessMode);
+}
+
 function recreateSpec(
   spec: WorkerSpec,
   res: ParallelWorkerResult,
@@ -63,17 +109,19 @@ function recreateSpec(
 ): WorkerSpec | undefined {
   const scope = spec.scope ?? spec.title;
   const registry = ctx.registry ?? getAgentRuns();
-  const maxDeaths = ctx.maxDeathsPerScope ?? MAX_CONSECUTIVE_DEATHS_PER_SCOPE;
+  // SA4E-454 dot 8.7.17: a TRANSIENT death gets the larger follow budget.
+  const transientDeath = isTransientText(res.error ?? '');
+  const maxDeaths = ctx.maxDeathsPerScope
+    ?? (transientDeath ? MAX_TRANSIENT_DEATHS_PER_SCOPE : MAX_CONSECUTIVE_DEATHS_PER_SCOPE);
   if (!mayRecreate(registry, scope, maxDeaths)) return undefined;
 
-  const verifiedReadRanges = fetchVerifiedRanges(res, ctx);
-
-  return buildRetrySpec(spec, res.error ?? 'worker failed', {
-    filesCovered: registry.filesForScope(scope),
-    verifiedReadRanges,
-    death: true,
-    attempt: (spec.attempt ?? 1) + 1,
-  });
+  // SA4E-454: RECALL the dead worker's live tab — reuse its context (token saving).
+  const tabId = res.tabId ?? res.workerId;
+  if (isTabRecallable(registry, tabId, ctx.isTabAlive)) {
+    return { ...spec, recallTabId: tabId, attempt: (spec.attempt ?? 1) + 1 };
+  }
+  // Fallback: recreate with a FRESH tab (the old tab is gone or was cancelled).
+  return recreateFallbackSpec(spec, res, ctx, registry, scope);
 }
 
 /** SA4E-445 PHẦN 16 (`II4`) — the status of a worker that never ran. */

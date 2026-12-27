@@ -91,6 +91,26 @@
       return;
     }
 
+    if (msg.eventType === "retry") {
+      // SA4E-454 dot 8.7.9: the rate-limit/self-correction cooldown was
+      // INVISIBLE — the webview dropped eventType "retry" entirely, so a
+      // rate-limited turn looked FROZEN (live: 17+ silent minutes on a
+      // rate-limited model). Render the notice inside the transcript.
+      var info = null;
+      try { info = JSON.parse(msg.content || "{}"); } catch (e) { info = null; }
+      if (info && typeof info.attempt === "number") {
+        var sec = Math.max(1, Math.round((info.delayMs || 0) / 1000));
+        var why = info.error || "Retry";
+        var text = info.success
+          ? "⏳ " + why + " — chờ " + sec + "s rồi thử lại (lần " + info.attempt + "/" + info.maxAttempts + ")…"
+          : "⛔ " + why + " — lần " + info.attempt + "/" + info.maxAttempts + " thất bại";
+        S.appendBlock(targetTabId, { role: "assistant", content: text, nodeId: L.nodeId });
+        if (L.answerEntry) { L.answerEntry = null; } // the next token opens a NEW answer block
+        if (targetTabId === S.activeTabId) S.scrollIfAtBottom();
+      }
+      return;
+    }
+
     if (msg.eventType === "error") {
       // Flush any partial answer, then show the error as an answer block.
       S.appendBlock(targetTabId, { role: "assistant", content: "**Error:** " + (msg.content || ""), nodeId: L.nodeId });

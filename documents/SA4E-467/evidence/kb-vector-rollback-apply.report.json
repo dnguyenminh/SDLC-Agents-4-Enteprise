@@ -1,0 +1,60 @@
+{
+  "mode": "apply",
+  "statements": [
+    "DELETE FROM knowledge_vectors WHERE provenance_source IN ('legacy_bytea_converted', 'legacy_bytea_hash_space', 'onnx_reembed', 'benchmark_seed')",
+    "DROP INDEX IF EXISTS idx_kv_embedding_hnsw",
+    "DROP INDEX IF EXISTS idx_kv_embedding_ivfflat",
+    "DROP INDEX IF EXISTS idx_kv_needs_reindex",
+    "DROP INDEX IF EXISTS idx_kv_model",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS embedding",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS content_hash",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS source",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS backend_kind",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS needs_reindex",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS provenance_source",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS provenance_confidence",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS embedded_at"
+  ],
+  "executed": [],
+  "before": {
+    "columns": [
+      "created_at",
+      "dimensions",
+      "entry_id",
+      "id",
+      "model",
+      "vector"
+    ],
+    "indexes": [
+      "idx_kv_entry",
+      "idx_kv_entry_uidx",
+      "knowledge_vectors_pkey"
+    ],
+    "rows": 1
+  },
+  "after": null,
+  "rowsBySourceBefore": {},
+  "deletedBySource": {},
+  "preservedLiveRows": 1,
+  "refusedBecauseLiveRows": true,
+  "preserveLive": false,
+  "ticketProvenanceSources": [
+    "legacy_bytea_converted",
+    "legacy_bytea_hash_space",
+    "onnx_reembed",
+    "benchmark_seed"
+  ],
+  "durationMs": 58,
+  "measuredAt": "2026-12-16T19:12:10.283Z",
+  "engine": {
+    "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "pgMajor": 16,
+    "pgvectorVersion": "0.8.2",
+    "minPgMajor": 12,
+    "minPgvector": "0.5.0",
+    "database": "sa4e_db_uat",
+    "host": "database.json",
+    "endpoint": "database.json:sa4e_db_uat",
+    "target": "uat"
+  }
+}

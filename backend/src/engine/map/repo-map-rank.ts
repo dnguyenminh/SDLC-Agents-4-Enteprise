@@ -124,6 +124,11 @@ export function buildFileGraph(input: FileGraphInput): WeightedGraph {
 /**
  * Personalized PageRank: personal vector normalized to Σ=1 internally.
  * Dangling mass is redistributed along the personalization vector.
+ *
+ * Computed in INDEX SPACE (string → integer once, then Float64Array math):
+ * string-keyed Map operations inside the iteration loop made 10k-file graphs
+ * take >1s (SA4E-418 perf gate is < 500ms); typed arrays bring it back well
+ * under the budget with byte-identical semantics.
  */
 export function personalizedPageRank(
   graph: WeightedGraph,
@@ -132,34 +137,55 @@ export function personalizedPageRank(
 ): Map<string, number> {
   const nodes = graph.nodes;
   if (nodes.length === 0) return new Map();
-  const pSum = [...personal.values()].reduce((a, b) => a + b, 0) || 1;
-  const personalNorm = new Map<string, number>();
-  for (const n of nodes) personalNorm.set(n, (personal.get(n) ?? 0) / pSum);
+  const n = nodes.length;
+  const idx = new Map<string, number>();
+  for (let i = 0; i < n; i++) idx.set(nodes[i], i);
 
-  let rank = new Map(nodes.map((n) => [n, personalNorm.get(n) ?? 0]));
+  const pSum = [...personal.values()].reduce((a, b) => a + b, 0) || 1;
+  const personalNorm = new Float64Array(n);
+  for (let i = 0; i < n; i++) personalNorm[i] = (personal.get(nodes[i]) ?? 0) / pSum;
+
+  // Adjacency flattened into index arrays, built ONCE before iterating.
+  const froms: number[] = [];
+  const tos: number[] = [];
+  const weights: number[] = [];
+  const outWeight = new Float64Array(n);
+  for (const [from, list] of graph.edges) {
+    const fi = idx.get(from);
+    const ow = graph.outWeight.get(from) ?? 0;
+    if (fi === undefined || ow === 0) continue;
+    for (const { to, weight } of list) {
+      const ti = idx.get(to);
+      if (ti === undefined) continue;
+      froms.push(fi);
+      tos.push(ti);
+      weights.push(weight);
+    }
+    outWeight[fi] = ow;
+  }
+  const danglingIdx: number[] = [];
+  for (let i = 0; i < n; i++) if (outWeight[i] === 0) danglingIdx.push(i);
+
+  const rank = new Float64Array(personalNorm);
+  const next = new Float64Array(n);
   for (let iter = 0; iter < PAGE_RANK_MAX_ITER; iter++) {
     let dangling = 0;
-    for (const n of nodes) {
-      if (!graph.outWeight.has(n)) dangling += rank.get(n) ?? 0;
+    for (let d = 0; d < danglingIdx.length; d++) dangling += rank[danglingIdx[d]];
+    for (let i = 0; i < n; i++) {
+      next[i] = (1 - alpha) * personalNorm[i] + alpha * dangling * personalNorm[i];
     }
-    const next = new Map<string, number>();
-    for (const n of nodes) {
-      next.set(n, (1 - alpha) * (personalNorm.get(n) ?? 0) + alpha * dangling * (personalNorm.get(n) ?? 0));
-    }
-    for (const [from, list] of graph.edges) {
-      const ow = graph.outWeight.get(from) ?? 0;
-      if (ow === 0) continue;
-      const share = alpha * ((rank.get(from) ?? 0) / ow);
-      for (const { to, weight } of list) {
-        next.set(to, (next.get(to) ?? 0) + share * weight);
-      }
+    for (let e = 0; e < froms.length; e++) {
+      next[tos[e]] += (alpha * (rank[froms[e]] / outWeight[froms[e]])) * weights[e];
     }
     let delta = 0;
-    for (const n of nodes) delta += Math.abs((next.get(n) ?? 0) - (rank.get(n) ?? 0));
-    rank = next;
+    for (let i = 0; i < n; i++) delta += Math.abs(next[i] - rank[i]);
+    rank.set(next);
     if (delta < PAGE_RANK_TOLERANCE) break;
   }
-  return rank;
+
+  const result = new Map<string, number>();
+  for (let i = 0; i < n; i++) result.set(nodes[i], rank[i]);
+  return result;
 }
 
 export function estimateTokens(text: string): number {

@@ -24,6 +24,13 @@ export interface PreflightInput {
   /** Estimated tokens of everything except project files (tools, workspace prompt, engine/skeleton). */
   otherTokens: number;
   ratio?: number;
+  /**
+   * SA4E-454 dot 8.4.1 Muc 5: the resolved `staticBudget` — the total estimated
+   * static may not exceed `min(floor(nCtx × ratio), staticBudget)` at ANY window
+   * (dogfood 2026-12-16: n_ctx 17.664 let the static reach 13.034 while the
+   * budget said 9.941 → the turn died `exceed_context_size_error`).
+   */
+  staticBudget?: number;
 }
 export interface PreflightResult<T extends ProjectFile> {
   files: T[];
@@ -44,12 +51,14 @@ function keepsAllSecurity(orig: readonly ProjectFile[], next: readonly ProjectFi
   return orig.every((f, i) => securityLinesOf(f.content).every((l) => (next[i]?.content ?? '').includes(l)));
 }
 
-/** Trims project files to fit the 85% allowance; security lines are never dropped. */
+/** Trims project files to fit the allowance; security lines are never dropped. */
 export function trimProjectContextToFit<T extends ProjectFile>(
   files: T[], input: PreflightInput,
 ): PreflightResult<T> {
   const beforeTokens = tokensOf(files);
-  const allowed = Math.max(0, Math.floor(input.nCtx * (input.ratio ?? PREFLIGHT_PROMPT_RATIO)) - input.otherTokens);
+  const windowCap = Math.floor(input.nCtx * (input.ratio ?? PREFLIGHT_PROMPT_RATIO));
+  const cap = input.staticBudget && input.staticBudget > 0 ? Math.min(windowCap, input.staticBudget) : windowCap;
+  const allowed = Math.max(0, cap - input.otherTokens);
   if (beforeTokens <= allowed) return { files, trimmed: false, beforeTokens, afterTokens: beforeTokens };
   const capped = capBaseAgentsFiles(files, allowed);
   const usable = tokensOf(capped) <= allowed && keepsAllSecurity(files, capped);
@@ -60,12 +69,12 @@ export function trimProjectContextToFit<T extends ProjectFile>(
 /** Preflight over the composed list: only `projectPaths` files are trimmed; engine/skeleton files stay intact. */
 export function preflightProjectContext<T extends ProjectFile>(
   all: T[], projectPaths: ReadonlySet<string>,
-  ctx: { nCtx: number; workspacePrompt: string; toolSchemaTokens: number },
+  ctx: { nCtx: number; workspacePrompt: string; toolSchemaTokens: number; staticBudget?: number },
 ): T[] {
   const project = all.filter((f) => projectPaths.has(f.path));
   const others = tokensOf(all.filter((f) => !projectPaths.has(f.path)))
     + estimateWireTokens(ctx.workspacePrompt) + ctx.toolSchemaTokens + PREFLIGHT_FIXED_RESERVE_TOKENS;
-  const r = trimProjectContextToFit(project, { nCtx: ctx.nCtx, otherTokens: others });
+  const r = trimProjectContextToFit(project, { nCtx: ctx.nCtx, otherTokens: others, staticBudget: ctx.staticBudget });
   if (!r.trimmed) return all;
   logger.warn('PI_PREFLIGHT_PROJECT_CONTEXT_TRIMMED', {
     nCtx: ctx.nCtx, beforeTokens: r.beforeTokens, afterTokens: r.afterTokens,

@@ -4,6 +4,7 @@
 import { Type } from 'typebox';
 import { wrapPeerReply } from './envelope.js';
 import { envelopeOf, textResult } from './tool-results.js';
+import { compactWaitReply } from './peer-wait-reply.js';
 import { workerWatchdogMs } from './dispatch.js';
 import { archivedStatusOf, resolveTaskId } from './peer-task-id.js';
 import { recordWorkerResolved, recordWorkerWaiting } from '../session-host/thread-state-ledger.js';
@@ -56,7 +57,9 @@ function foldWaiting(callerTabId: string, bus: PeerBus, taskId: string): void {
   recordWorkerWaiting(callerTabId, { taskId, role, scope: '', round: 0 });
 }
 
-/** The peer_wait handler — the terminal state (or "still running"). */
+/**
+ * The peer_wait handler — the terminal state (or "still running").
+ */
 async function executePeerWait(callerTabId: string, bus: PeerBus, params: unknown): Promise<unknown> {
   // SA4E-445 A6: the model may pass the worker TAB id (that is what
   // peer_agents shows) — resolve it to the real task id.
@@ -71,7 +74,9 @@ async function executePeerWait(callerTabId: string, bus: PeerBus, params: unknow
     const waitMs = Math.max(30_000, workerWatchdogMs() - 60_000);
     const res = await bus.deps.tasks.awaitTerminal(taskId, waitMs);
     recordWorkerResolved(callerTabId, taskId);
-    return textResult(waitAnswer(bus, taskId, callerTabId, res));
+    // A large reply is claim-checked like peer_send: full text in the findings
+    // KB, pointer naming worker_findings_recall(ids:[kbId]) (peer-wait-reply.ts).
+    return textResult(await compactWaitReply(bus, callerTabId, waitAnswer(bus, taskId, callerTabId, res)));
   } catch (err) {
     recordWorkerResolved(callerTabId, taskId);
     // SA4E-445 U1: the task may already be settled and dropped from the

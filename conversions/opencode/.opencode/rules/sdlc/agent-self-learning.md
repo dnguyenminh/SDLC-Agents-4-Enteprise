@@ -2,15 +2,20 @@
 
 # Agent Self-Learning & Tool Discovery
 
-## ⛔ Quy tắc #1: Tìm hiểu giải pháp hiện có TRƯỚC KHI hành động
+## ⛔ Quy tắc #1: Tìm hiểu giải pháp hiện có TRƯỚC KHI hành động (BẮT BUỘC ở lượt tool ĐẦU TIÊN)
 
-Trước khi giải quyết bất kỳ vấn đề nào, PHẢI thực hiện 3 bước:
+Ở **lượt tool đầu tiên** của mọi tác vụ — **TRƯỚC KHI** gọi `get_workspace_info`, `ls`, `read`, `grep`, `find` hay `sandbox_exec` — PHẢI thực hiện:
 
-1. **Search Memory** — `mem_search("<mô tả vấn đề>")` → Nếu có pattern proven → dùng ngay
+1. **Search KB Lessons Learned & Related Context** —
+   - `mem_search("<mô tả vấn đề>", type="LESSON_LEARNED", detail=true)`
+   - `mem_search("<mô tả vấn đề>", detail=true)` (tìm `PROCEDURE`, `DECISION`, `ERROR_PATTERN`, tài liệu liên quan)
+   → Nếu có bài học / pattern đã kiểm chứng → **áp dụng ngay**, KHÔNG tự mò mẫm hay viết script kiểm tra lại.
 2. **Search Documents** — `grep_search("<keyword>", includePattern="documents/**/*.md")` → Nếu có design → tuân thủ
 3. **Search Code** — `code_search("<class/pattern>")` → Nếu có implementation → tái sử dụng
 
 **CHỈ khi cả 3 bước không tìm thấy gì**, mới được đề xuất giải pháp mới.
+
+**Chống lan man (đặc biệt trên context 32K):** nếu đã thực hiện **> 5 lượt đọc/khám phá** hoặc gặp cảnh báo tràn thinking budget → **DỪNG** gọi `read`/`grep`/`find`/`read_code_block`/`search_symbols`, chuyển ngay sang action tool hoặc trả lời ngắn gọn kết quả/blocker hiện có.
 
 ## ⛔ Quy tắc #2: Tool Discovery — KHÔNG hardcode
 

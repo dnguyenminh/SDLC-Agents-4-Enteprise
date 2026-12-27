@@ -1,0 +1,73 @@
+{
+  "decisionId": 1,
+  "question": "Which documents relate to decision ADR-12 (move the KB to PostgreSQL)?",
+  "depth1": [
+    2,
+    3,
+    4
+  ],
+  "depth2": [
+    5,
+    6
+  ],
+  "unrelated": [
+    7,
+    8
+  ],
+  "corpus": [
+    {
+      "id": 1,
+      "project": "proj-docgraph",
+      "source": "docs/adr/ADR-12.md",
+      "content": "Decision ADR-12: move the knowledge base to PostgreSQL. Tracked in SA4E-901."
+    },
+    {
+      "id": 2,
+      "project": "proj-docgraph",
+      "source": "docs/tdd/kb-store.md",
+      "content": "The TDD of the store implements ADR-12 with the PostgresAdapter class."
+    },
+    {
+      "id": 3,
+      "project": "proj-docgraph",
+      "source": "docs/runbook/migrate.md",
+      "content": "Runbook for SA4E-901: run the controlled migration before the cut-over."
+    },
+    {
+      "id": 4,
+      "project": "proj-docgraph",
+      "source": "docs/review/security.md",
+      "content": "Security review of docs/adr/ADR-12.md approved the encryption at rest."
+    },
+    {
+      "id": 5,
+      "project": "proj-docgraph",
+      "source": "docs/test/pg-parity.md",
+      "content": "Parity tests exercise the PostgresAdapter against SQLite."
+    },
+    {
+      "id": 6,
+      "project": "proj-docgraph",
+      "source": "docs/ops/backup.md",
+      "content": "Backups follow docs/runbook/migrate.md before every cut-over."
+    },
+    {
+      "id": 7,
+      "project": "proj-docgraph",
+      "source": "docs/ui/theme.md",
+      "content": "The dark theme uses the slate palette for the admin screen."
+    },
+    {
+      "id": 8,
+      "project": "proj-docgraph",
+      "source": "docs/ui/fonts.md",
+      "content": "Fonts are loaded locally; no external CDN is used."
+    },
+    {
+      "id": 9,
+      "project": "proj-other",
+      "source": "other/notes.md",
+      "content": "Another project also mentions ADR-12 and SA4E-901 and PostgresAdapter."
+    }
+  ]
+}

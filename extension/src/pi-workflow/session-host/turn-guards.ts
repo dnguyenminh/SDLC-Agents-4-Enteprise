@@ -27,6 +27,20 @@ export interface SessionTurnHooks {
   onToken?: (t: string) => void;
   onToolEvent?: (e: ToolLiveEvent) => void;
   onThinking?: (t: string) => void;
+  /**
+   * SA4E-454 1D-1: working-bar status driven by the Pi SDK auto-retry events
+   * (auto_retry_start → working:true; auto_retry_end keeps working:true on
+   * success and only sends working:false on final failure). Fed by the
+   * session pump; the adapter wires it to `chat:workingStatus`.
+   */
+  onWorkingStatus?: (working: boolean, label: string) => void;
+  /**
+   * SA4E-454 m3 Bug #5: REAL context usage from the Pi SDK — fired on every
+   * `message_end` whose assistant message carries `usage` (realtime gauge for
+   * the coordinator AND every worker tab). `usedTokens` = totalTokens ||
+   * input+cacheRead+output of the live context.
+   */
+  onContextUsage?: (usedTokens: number, maxTokens?: number) => void;
   /** Called when the current turn is aborted (circuit-breaker, headroom, etc.).
    *  Close any in-flight tool calls and emit a synthetic tool_result with the reason. */
   onTurnAbort?: (_ctx: any) => void;

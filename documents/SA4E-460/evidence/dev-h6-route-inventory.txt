@@ -1,0 +1,28 @@
+SA4E-460 — H6 runtime route inventory (dev proof)
+generated_at: 2026-12-24T15:01:25.637Z
+instance: pid=49712 port=63199 (isolated data dir, free port)
+total_routes: 304
+
+H6 paths mounted:
+  [MOUNTED] /api/v1/kb/vector/stats
+  [MOUNTED] /api/v1/kb/vector/health
+  [MOUNTED] /api/v1/kb/chunk/stats
+  [MOUNTED] /api/v1/kb/chunk/health
+  [MOUNTED] /api/v1/kb/quarantine
+  [MOUNTED] /api/v1/kb/audit
+
+Forbidden vector/chunk read paths found:
+  (none)
+
+Excluded from the H6 scope:
+  - POST /api/engine/search (pinned engine snapshot route — TDD §3.7)
+
+The registered /api/v1/kb routes of the live instance:
+  GET /api/v1/kb/vector/stats
+  GET /api/v1/kb/vector/health
+  GET /api/v1/kb/chunk/stats
+  GET /api/v1/kb/chunk/health
+  GET /api/v1/kb/quarantine
+  POST /api/v1/kb/quarantine/:quarantineId/review
+  POST /api/v1/kb/quarantine/review
+  GET /api/v1/kb/audit

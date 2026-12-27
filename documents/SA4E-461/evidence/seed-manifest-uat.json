@@ -1,0 +1,166 @@
+{
+  "corpus": "recall",
+  "database": "sa4e_db_uat",
+  "seededAt": "2026-12-20T07:21:34.145Z",
+  "projects": [
+    "proj-sa4e461-a"
+  ],
+  "entries": [
+    {
+      "label": "SEED-A-DOC01-CH01",
+      "entryId": 754774,
+      "chunkId": 1,
+      "chunkIndex": 0,
+      "source": "docs/runbooks/kb-rollback.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC01-CH02",
+      "entryId": 754774,
+      "chunkId": 2,
+      "chunkIndex": 1,
+      "source": "docs/runbooks/kb-rollback.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC02-CH01",
+      "entryId": 754775,
+      "chunkId": 3,
+      "chunkIndex": 0,
+      "source": "docs/guides/token-budget.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC02-CH02",
+      "entryId": 754775,
+      "chunkId": 4,
+      "chunkIndex": 1,
+      "source": "docs/guides/token-budget.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC03-CH01",
+      "entryId": 754776,
+      "chunkId": 5,
+      "chunkIndex": 0,
+      "source": "docs/guides/embedding-model.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC03-CH02",
+      "entryId": 754776,
+      "chunkId": 6,
+      "chunkIndex": 1,
+      "source": "docs/guides/embedding-model.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC04-CH01",
+      "entryId": 754777,
+      "chunkId": 7,
+      "chunkIndex": 0,
+      "source": "docs/runbooks/vector-degrade.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC04-CH02",
+      "entryId": 754777,
+      "chunkId": 8,
+      "chunkIndex": 1,
+      "source": "docs/runbooks/vector-degrade.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC05-CH01",
+      "entryId": 754778,
+      "chunkId": 9,
+      "chunkIndex": 0,
+      "source": "docs/guides/tenant-isolation.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC05-CH02",
+      "entryId": 754778,
+      "chunkId": 10,
+      "chunkIndex": 1,
+      "source": "docs/guides/tenant-isolation.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC06-CH01",
+      "entryId": 754779,
+      "chunkId": 11,
+      "chunkIndex": 0,
+      "source": "docs/guides/context-packaging.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC06-CH02",
+      "entryId": 754779,
+      "chunkId": 12,
+      "chunkIndex": 1,
+      "source": "docs/guides/context-packaging.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC07-CH01",
+      "entryId": 754780,
+      "chunkId": 13,
+      "chunkIndex": 0,
+      "source": "docs/runbooks/migration-guard.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC07-CH02",
+      "entryId": 754780,
+      "chunkId": 14,
+      "chunkIndex": 1,
+      "source": "docs/runbooks/migration-guard.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC08-CH01",
+      "entryId": 754781,
+      "chunkId": 15,
+      "chunkIndex": 0,
+      "source": "docs/guides/recall-eval.md",
+      "projectId": "proj-sa4e461-a"
+    },
+    {
+      "label": "SEED-A-DOC08-CH02",
+      "entryId": 754781,
+      "chunkId": 16,
+      "chunkIndex": 1,
+      "source": "docs/guides/recall-eval.md",
+      "projectId": "proj-sa4e461-a"
+    }
+  ],
+  "counts": {
+    "before": {
+      "proj-sa4e461-a": {
+        "entries": 0,
+        "chunks": 0,
+        "vectors": 0
+      }
+    },
+    "after": {
+      "proj-sa4e461-a": {
+        "entries": 8,
+        "chunks": 16,
+        "vectors": 16
+      }
+    }
+  },
+  "health": {
+    "before": {
+      "chunks_without_vector": 0,
+      "vectors_without_chunk": 0,
+      "vector_rows_missing_project": 0
+    },
+    "after": {
+      "chunks_without_vector": 0,
+      "vectors_without_chunk": 0,
+      "vector_rows_missing_project": 0
+    }
+  }
+}

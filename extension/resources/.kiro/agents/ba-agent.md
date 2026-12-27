@@ -36,3 +36,11 @@ The Technical Architect (ta-agent) reviews the BA agent's FSD in the Specificati
 - Capture by type: Web/Electron → browser automation; native desktop → OS screenshot; mobile → adb/simctl; CLI/API/pipeline → real terminal or request/response evidence.
 - If capture is impossible, write `[SCREENSHOT REQUIRED: reason]` and report the gap.
 - **Role:** During UG review, reject wireframes/mockups/placeholders and verify every screenshot matches the real app and BRD/FSD use cases.
+
+## Mandatory Draw.io Auto-Layout & Visual Check
+
+When creating or updating any `.drawio` diagram:
+1. Author bare `<mxGraphModel>` (no `<mxfile>`, no self-closing edges), 10px grid, orthogonal edges with distributed ports and `labelBackgroundColor=#ffffff`.
+2. Run `drawio_auto_layout` for flow/state/graph diagrams. For container/swimlane, wireframe, matrix (0-edge), or UML sequence diagrams, preserve structure/lifelines (current ELK schema lacks `relayout: false`) and route connectors cleanly through orthogonal gutters using `<Array as="points">`, `exitX/Y`, `entryX/Y`.
+3. Export PNG via draw.io CLI (`--width 2000 -b 10`).
+4. Open **every** exported `.png` with `read_file` to visually verify zero connector-on-shape/label overlaps; fix and re-export if needed.

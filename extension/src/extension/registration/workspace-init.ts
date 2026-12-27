@@ -10,6 +10,7 @@
 import * as vscode from "vscode";
 import { getBackendUrl, DEFAULT_BACKEND_URL } from "../../config/backend-url";
 import { ChatPanelProvider } from "../../chat-panel/chat-panel-provider";
+import { installSandboxApprovalStore } from "../../chat-panel/sandbox-approval-bridge";
 import { deriveProjectId, setProjectId, getProjectId } from "./project-id";
 import { buildWorkspaceManagers, startWorkspaceServices, wireAuthProviders } from "./workspace-managers";
 import { registerChatPanelCommands } from "./workspace-commands";
@@ -26,6 +27,8 @@ function createChatPanel(
     context.extensionUri, runtime.mcpManager!, workspaceRoot,
     context.secrets, context.workspaceState, context, engineSessionConfig,
   );
+  // sandbox_exec "Allow in this workspace / in all workspaces" persist on the Mementos.
+  installSandboxApprovalStore(context.workspaceState, context.globalState);
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(ChatPanelProvider.viewType, chatPanelProvider, { webviewOptions: { retainContextWhenHidden: true } }),
     chatPanelProvider,

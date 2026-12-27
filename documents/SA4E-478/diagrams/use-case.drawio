@@ -1,0 +1,162 @@
+<mxGraphModel adaptiveColors="auto">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="actor-sm" value="SM (Scrum Master)" style="shape=mxgraph.flowchart.annotation_2;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;strokeColor=#1B4F72;fillColor=#D6E4F0;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="40" y="40" width="140" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="actor-ba" value="BA Agent" style="shape=mxgraph.flowchart.annotation_2;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;strokeColor=#1B4F72;fillColor=#D6E4F0;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="40" y="160" width="140" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="actor-sa" value="SA Agent" style="shape=mxgraph.flowchart.annotation_2;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;strokeColor=#1B4F72;fillColor=#D6E4F0;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="40" y="280" width="140" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="actor-dev" value="DEV Agent" style="shape=mxgraph.flowchart.annotation_2;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;strokeColor=#1B4F72;fillColor=#D6E4F0;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="40" y="400" width="140" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="actor-qa" value="QA Agent" style="shape=mxgraph.flowchart.annotation_2;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;strokeColor=#1B4F72;fillColor=#D6E4F0;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="40" y="520" width="140" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="actor-security" value="Security Agent" style="shape=mxgraph.flowchart.annotation_2;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;strokeColor=#C62828;fillColor=#FCE4EC;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="40" y="640" width="140" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="actor-devops" value="DevOps Agent" style="shape=mxgraph.flowchart.annotation_2;whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;strokeColor=#1B4F72;fillColor=#D6E4F0;strokeWidth=2;" vertex="1" parent="1">
+<mxGeometry x="40" y="760" width="140" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="system-boundary" value="KB Web Ingest System (SA4E-478)" style="swimlane;startSize=30;horizontal=1;fillColor=#F5F5F5;strokeColor=#9E9E9E;strokeWidth=1;dashed=1;html=1;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="220" y="20" width="900" height="820" as="geometry"/>
+</mxCell>
+<mxCell id="uc-approve-allowlist" value="Approve Web Source Catalogue + Domain Allowlist" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#2E7D32;fillColor=#E8F5E9;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="260" y="60" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="uc-validate-url" value="Validate URL Against Allowlist" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#2E7D32;fillColor=#E8F5E9;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="260" y="180" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="uc-fetch-content" value="Fetch Web Content (SSRF/Redirect Protection)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#2E7D32;fillColor=#E8F5E9;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="260" y="300" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="uc-convert-html" value="Convert HTML to Markdown" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#2E7D32;fillColor=#E8F5E9;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="260" y="420" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="uc-ingest-entry" value="Ingest Web Entry with Provenance" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#2E7D32;fillColor=#E8F5E9;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="520" y="60" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="uc-apply-hardening" value="Apply Wave 1 Hardening (Masking, Quarantine, Audit, Isolation)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#2E7D32;fillColor=#E8F5E9;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="520" y="180" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="uc-detect-anomaly" value="Detect Mass-Insert Anomaly (AC4.2)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#2E7D32;fillColor=#E8F5E9;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="520" y="300" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="uc-idempotent-refetch" value="Idempotent Re-fetch + Change Detection" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#2E7D32;fillColor=#E8F5E9;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="520" y="420" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="uc-configure-limits" value="Configure Fetch Lifecycle Limits (Timeout, Size, Content-Type, Retry, Retention)" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#2E7D32;fillColor=#E8F5E9;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="780" y="60" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="uc-ssrf-policy" value="Define SSRF/Redirect Policy" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#C62828;fillColor=#FCE4EC;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="780" y="180" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="uc-security-review" value="Security Review + Exploit Tests" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#C62828;fillColor=#FCE4EC;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="780" y="300" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="uc-create-dpg" value="Create DPG/RLN for Wave" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#2E7D32;fillColor=#E8F5E9;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="780" y="420" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="uc-execute-tests" value="Execute T-AC1.8-DEDICATED Tests + Real Evidence" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#2E7D32;fillColor=#E8F5E9;strokeWidth=2;" vertex="1" parent="system-boundary">
+<mxGeometry x="780" y="540" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="actor-sm" target="uc-approve-allowlist">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="actor-ba" target="uc-validate-url">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="actor-sa" target="uc-fetch-content">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="actor-dev" target="uc-convert-html">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="actor-dev" target="uc-ingest-entry">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="actor-dev" target="uc-apply-hardening">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="actor-qa" target="uc-detect-anomaly">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="actor-dev" target="uc-idempotent-refetch">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="actor-sa" target="uc-configure-limits">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;" edge="1" parent="1" source="actor-security" target="uc-ssrf-policy">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;" edge="1" parent="1" source="actor-security" target="uc-security-review">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="actor-devops" target="uc-create-dpg">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;" edge="1" parent="1" source="actor-qa" target="uc-execute-tests">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9E9E9E;strokeWidth=1;dashed=1;" edge="1" parent="system-boundary" source="uc-approve-allowlist" target="uc-validate-url">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="360" y="140" as="sourcePoint"/>
+<mxPoint x="360" y="180" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9E9E9E;strokeWidth=1;dashed=1;" edge="1" parent="system-boundary" source="uc-validate-url" target="uc-fetch-content">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="360" y="260" as="sourcePoint"/>
+<mxPoint x="360" y="300" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9E9E9E;strokeWidth=1;dashed=1;" edge="1" parent="system-boundary" source="uc-fetch-content" target="uc-convert-html">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="360" y="380" as="sourcePoint"/>
+<mxPoint x="360" y="420" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e17" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9E9E9E;strokeWidth=1;dashed=1;" edge="1" parent="system-boundary" source="uc-convert-html" target="uc-ingest-entry">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="460" y="460" as="sourcePoint"/>
+<mxPoint x="520" y="100" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e18" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9E9E9E;strokeWidth=1;dashed=1;" edge="1" parent="system-boundary" source="uc-ingest-entry" target="uc-apply-hardening">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="620" y="140" as="sourcePoint"/>
+<mxPoint x="620" y="180" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e19" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9E9E9E;strokeWidth=1;dashed=1;" edge="1" parent="system-boundary" source="uc-apply-hardening" target="uc-detect-anomaly">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="620" y="260" as="sourcePoint"/>
+<mxPoint x="620" y="300" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e20" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9E9E9E;strokeWidth=1;dashed=1;" edge="1" parent="system-boundary" source="uc-ingest-entry" target="uc-idempotent-refetch">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="620" y="100" as="sourcePoint"/>
+<mxPoint x="620" y="460" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e21" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9E9E9E;strokeWidth=1;dashed=1;" edge="1" parent="system-boundary" source="uc-apply-hardening" target="uc-security-review">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="720" y="220" as="sourcePoint"/>
+<mxPoint x="780" y="340" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="e22" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9E9E9E;strokeWidth=1;dashed=1;" edge="1" parent="system-boundary" source="uc-detect-anomaly" target="uc-execute-tests">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="720" y="340" as="sourcePoint"/>
+<mxPoint x="880" y="580" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+</root>
+</mxGraphModel>

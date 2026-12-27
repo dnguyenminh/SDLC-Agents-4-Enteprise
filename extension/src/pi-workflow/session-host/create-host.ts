@@ -25,6 +25,9 @@ import {
 import { EngineSseClient } from '../../pi-agent/engine-sse-client.js';
 import type { PeerSessionWiring } from './peer-approval.js';
 import type { SessionHost, SessionHostOptions } from './types.js';
+import { createToolLockState } from './session-tool-lock.js';
+import { createCoordinatorGateState } from './coordinator-tool-gate.js';
+import { startKbLessonPrewarm } from './kb-lesson-prewarm.js';
 
 /** The engine SSE client of ONE host (the durable engine run stream). */
 function startHostEngineSse(opts: SessionHostOptions, runId: string | undefined): EngineSseClient | undefined {
@@ -60,6 +63,8 @@ function buildAssemblyInput(
     effectiveMinLoadout,
     effectiveToolSchemaTokens: effectiveSchemaTokens(parts, effectiveMinLoadout),
     modelMaxTokens: resolveModelMaxTokens(parts.model, parts.governance.budget),
+    // SA4E-454 dot 8.5 Muc 2: the fail-open digest LLM of the DEEP compaction.
+    deepCompactionLlm: peer.compactLlm,
   };
 }
 
@@ -78,7 +83,10 @@ function activeToolsOf(
     parts.loadout.loadout.smallTierProtected,
   );
   const customTools = buildTools(input);
-  const activeTools = withMountedTools(allowlist, customTools);
+  const activeTools = withMountedTools(allowlist, customTools, {
+    chatInput: parts.opts.chatInput,
+    nCtx: parts.governance.budget.nCtx,
+  });
   logAllowlist(activeTools);
   return { allowlist: activeTools, customTools };
 }
@@ -89,14 +97,31 @@ export async function createHost(opts: SessionHostOptions): Promise<SessionHost>
   const gate = await resolveHostGate(parts);
   const peer = wirePeerSession(opts, opts.providerId);
   const input = buildAssemblyInput(parts, gate, peer);
-  const resourceLoader = buildLoader(input);
-  await reloadResourceLoader(opts, resourceLoader);
+  // SA4E-454 1B-D: the allowlist is needed BEFORE the loader so the shared
+  // lock/gate states exist when the tool_call hook extensions are registered.
   const { allowlist, customTools } = activeToolsOf(input, parts);
+  const toolLockState = createToolLockState(allowlist);
+  const coordinatorGateState = createCoordinatorGateState(allowlist);
+  const resourceLoader = buildLoader({ ...input, toolLockState, coordinatorGateState });
+  await reloadResourceLoader(opts, resourceLoader);
   const session = await createAgentSession(input, resourceLoader, customTools, allowlist);
   const sseClient = startHostEngineSse(opts, parts.runtime.engineCtx.pin?.runId);
+  const memSearchTool = parts.loadout.bridgeTools.find((t) => t.name === 'mem_search');
+  if (memSearchTool) {
+    const key = opts.tabId ?? opts.workspaceRoot;
+    void startKbLessonPrewarm(
+      key,
+      async (query, signal) => {
+        const res = await memSearchTool.execute(`prewarm-${Date.now()}`, { query, detail: true }, signal);
+        return (res?.content ?? []).map((c) => ('text' in c ? String(c.text ?? '') : '')).join('\n');
+      },
+      { nCtx: parts.governance.budget.nCtx, maxTokens: input.modelMaxTokens },
+    );
+  }
   return createHostSurface({
     session, getFile: sessionFileAccessor(parts.governance.sessionManager), sseClient,
     enginePin: parts.runtime.engineCtx.pin, opts, allowlist, peer,
     tier: parts.governance.tier, budget: parts.governance.budget,
+    toolLockState, coordinatorGateState,
   });
 }

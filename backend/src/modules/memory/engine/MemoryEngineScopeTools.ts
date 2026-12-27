@@ -10,6 +10,7 @@ import type {
 } from '../models.js';
 import type { ProjectContext, ScopeFilter } from '../ProjectContext.js';
 import { buildReadFilter } from '../IsolationLayer.js';
+import { protectIngestText } from '../dispatchers/ingest-protect.js';
 import { MemoryEngineSessionsAudit } from './MemoryEngineSessionsAudit.js';
 
 /** Scope lifecycle operations and tool usage counters. */
@@ -23,18 +24,29 @@ export class MemoryEngineScopeTools extends MemoryEngineSessionsAudit {
     if (!entry) return false;
 
     const validTransitions: Record<string, KBScope[]> = {
+      WORKSPACE: ['PROJECT'],
       USER: ['PROJECT'],
       PROJECT: ['SHARED'],
       SHARED: [],
     };
 
-    const currentScope = (entry.scope ?? 'USER') as KBScope;
+    const currentScope = (entry.scope ?? 'WORKSPACE') as KBScope;
     if (!validTransitions[currentScope]?.includes(targetScope)) return false;
 
-    if (currentScope === 'USER' && targetScope === 'PROJECT' && projectId) {
+    // SA4E-481/SEC-11: re-run secret/PII mask + injection scan before elevating scope to PROJECT/SHARED.
+    const guarded = (currentScope === 'WORKSPACE' || currentScope === 'USER') && targetScope === 'PROJECT'
+      ? await protectIngestText(entry.content ?? '', entry.summary ?? '', entry.tags ?? '')
+      : null;
+
+    if (guarded && projectId) {
       await this.adapter.runAsync(
-        `UPDATE knowledge_entries SET scope = ?, project_id = ?, updated_at = ${this.dialect.now()} WHERE id = ?`,
-        [targetScope, projectId, entryId],
+        `UPDATE knowledge_entries SET scope = ?, project_id = ?, content = ?, summary = ?, tags = ?, updated_at = ${this.dialect.now()} WHERE id = ?`,
+        [targetScope, projectId, guarded.content, guarded.summary, guarded.tags, entryId],
+      );
+    } else if (guarded) {
+      await this.adapter.runAsync(
+        `UPDATE knowledge_entries SET scope = ?, content = ?, summary = ?, tags = ?, updated_at = ${this.dialect.now()} WHERE id = ?`,
+        [targetScope, guarded.content, guarded.summary, guarded.tags, entryId],
       );
     } else {
       await this.adapter.runAsync(
@@ -58,11 +70,12 @@ export class MemoryEngineScopeTools extends MemoryEngineSessionsAudit {
 
     const validTransitions: Record<string, KBScope[]> = {
       SHARED: ['PROJECT'],
-      PROJECT: ['USER'],
+      PROJECT: ['WORKSPACE', 'USER'],
+      WORKSPACE: [],
       USER: [],
     };
 
-    const currentScope = (entry.scope ?? 'USER') as KBScope;
+    const currentScope = (entry.scope ?? 'WORKSPACE') as KBScope;
     if (!validTransitions[currentScope]?.includes(targetScope)) return false;
 
     await this.adapter.runAsync(

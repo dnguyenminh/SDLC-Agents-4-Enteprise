@@ -1,0 +1,158 @@
+<mxGraphModel adaptiveColors="auto">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<!-- Package: memory -->
+<mxCell id="pkg_memory" value="backend/src/modules/memory" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#9E9E9E;strokeWidth=1;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="20" width="960" height="640" as="geometry"/>
+</mxCell>
+<!-- Package: search (NEW) -->
+<mxCell id="pkg_search" value="search/ (NEW - SA4E-470)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;strokeWidth=2;fontSize=11;fontStyle=1;" vertex="1" parent="pkg_memory">
+<mxGeometry x="20" y="20" width="440" height="300" as="geometry"/>
+</mxCell>
+<mxCell id="crag_types" value="types.ts&#10;Shared CRAG Types" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#E65100;fontSize=10;" vertex="1" parent="pkg_search">
+<mxGeometry x="20" y="20" width="180" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="crag_config" value="config.ts&#10;CRAGConfig + Env Mapping" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#E65100;fontSize=10;" vertex="1" parent="pkg_search">
+<mxGeometry x="220" y="20" width="180" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="retrieval_evaluator" value="retrieval-evaluator.ts&#10;RetrievalEvaluator class&#10;- evaluate(input)&#10;- heuristicScore()&#10;- llmGradeRelevance() (optional)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#E65100;fontSize=10;" vertex="1" parent="pkg_search">
+<mxGeometry x="20" y="90" width="180" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="query_rewriter" value="query-rewriter.ts&#10;QueryRewriter class&#10;- rewrite(input)&#10;- heuristic strategies (3 rounds)&#10;- llmRewriteQuery() (optional)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#E65100;fontSize=10;" vertex="1" parent="pkg_search">
+<mxGeometry x="220" y="90" width="180" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="fallback_chain" value="fallback-chain.ts&#10;FallbackChain class&#10;- execute(input)&#10;- vectorSimilaritySearch()&#10;- codeSearchFallback()&#10;- graphQueryFallback()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#E65100;fontSize=10;" vertex="1" parent="pkg_search">
+<mxGeometry x="20" y="190" width="180" height="100" as="geometry"/>
+</mxCell>
+<mxCell id="crag_tests" value="__tests__/&#10;retrieval-evaluator.test.ts&#10;query-rewriter.test.ts&#10;fallback-chain.test.ts&#10;crag-integration.test.ts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#E65100;fontSize=10;" vertex="1" parent="pkg_search">
+<mxGeometry x="220" y="190" width="180" height="100" as="geometry"/>
+</mxCell>
+<!-- Package: dispatchers -->
+<mxCell id="pkg_dispatchers" value="dispatchers/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;strokeWidth=1;fontSize=11;fontStyle=1;" vertex="1" parent="pkg_memory">
+<mxGeometry x="480" y="20" width="220" height="220" as="geometry"/>
+</mxCell>
+<mxCell id="search_ts" value="search.ts (MODIFY)&#10;handleSearch()&#10;runHybridSearch()&#10;buildOutput() (NEW envelope)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="pkg_dispatchers">
+<mxGeometry x="20" y="20" width="180" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="graph_fallback_ts" value="graph-fallback.ts (MODIFY)&#10;executeGraphFallback()&#10;- REMOVE isPegaQuery() guard&#10;- generalize for whole KB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="pkg_dispatchers">
+<mxGeometry x="20" y="120" width="180" height="80" as="geometry"/>
+</mxCell>
+<!-- Package: engine/hybrid (Wave 2) -->
+<mxCell id="pkg_hybrid" value="engine/hybrid/ (Wave 2 - SA4E-461)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;strokeWidth=1;fontSize=11;fontStyle=1;" vertex="1" parent="pkg_memory">
+<mxGeometry x="720" y="20" width="240" height="300" as="geometry"/>
+</mxCell>
+<mxCell id="hybrid_svc" value="HybridSearchService.ts&#10;search() -> HybridSearchResult" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="pkg_hybrid">
+<mxGeometry x="20" y="20" width="200" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="hybrid_types" value="types.ts&#10;HybridSearchResult&#10;HybridResult (matchType, contributing)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="pkg_hybrid">
+<mxGeometry x="20" y="90" width="200" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="hybrid_config" value="hybrid-config.ts&#10;isHybridSearchEnabled()&#10;H6 flag gate" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="pkg_hybrid">
+<mxGeometry x="20" y="170" width="200" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="hybrid_legs" value="legs/&#10;VectorLeg, Bm25Leg, GraphLeg" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="pkg_hybrid">
+<mxGeometry x="20" y="240" width="200" height="50" as="geometry"/>
+</mxCell>
+<!-- Package: evolution -->
+<mxCell id="pkg_evolution" value="evolution/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;strokeWidth=1;fontSize=11;fontStyle=1;" vertex="1" parent="pkg_memory">
+<mxGeometry x="20" y="340" width="300" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="composite_scorer" value="CompositeScorer.ts (PRESERVED)&#10;5 strategies x fts_rank&#10;Tie-breaker only (no re-rank)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=10;" vertex="1" parent="pkg_evolution">
+<mxGeometry x="20" y="20" width="260" height="80" as="geometry"/>
+</mxCell>
+<!-- Package: security -->
+<mxCell id="pkg_security" value="security/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=1;fontSize=11;fontStyle=1;" vertex="1" parent="pkg_memory">
+<mxGeometry x="340" y="340" width="300" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="governed_audit" value="governed-audit.ts&#10;resolveAuditActor()&#10;writeGovernedAudit()&#10;CRAG_EVALUATOR, CRAG_REWRITE,&#10;CRAG_FALLBACK, CRAG_REFUSAL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;" vertex="1" parent="pkg_security">
+<mxGeometry x="20" y="20" width="260" height="80" as="geometry"/>
+</mxCell>
+<!-- Package: engine/parsers/embedding -->
+<mxCell id="pkg_embedding" value="engine/parsers/embedding/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;strokeWidth=1;fontSize=11;fontStyle=1;" vertex="1" parent="pkg_memory">
+<mxGeometry x="660" y="340" width="300" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="embedding_service" value="EmbeddingService.ts&#10;generateEmbeddingDetailed()&#10;cosineSimilarity()&#10;ONNX + hash fallback" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;" vertex="1" parent="pkg_embedding">
+<mxGeometry x="20" y="20" width="260" height="80" as="geometry"/>
+</mxCell>
+<!-- External: kb-graph -->
+<mxCell id="pkg_kb_graph" value="modules/kb-graph/service/ (External)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;strokeWidth=1;fontSize=11;fontStyle=1;" vertex="1" parent="pkg_memory">
+<mxGeometry x="20" y="480" width="460" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="graph_service" value="index.ts (GraphService)&#10;searchNodes(query, type, tier, limit, projectId)&#10;getEdgesForNodeIds(ids, limit)&#10;addNode/addEdge/syncFromEntries" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#C62828;fontSize=10;" vertex="1" parent="pkg_kb_graph">
+<mxGeometry x="20" y="20" width="420" height="80" as="geometry"/>
+</mxCell>
+<!-- External: code-intel tools -->
+<mxCell id="pkg_code_intel" value="engine/tools/ (code_search, search_symbols)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;strokeWidth=1;fontSize=11;fontStyle=1;" vertex="1" parent="pkg_memory">
+<mxGeometry x="500" y="480" width="460" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="code_search_tool" value="code-search.ts&#10;handleCodeSearch(query, limit)&#10;FTS5 on code symbols" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#C62828;fontSize=10;" vertex="1" parent="pkg_code_intel">
+<mxGeometry x="20" y="20" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="search_symbols_tool" value="symbol-search.ts&#10;Hybrid (BM25 + vector)&#10;RRF ranking + cursor pagination" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#C62828;fontSize=10;" vertex="1" parent="pkg_code_intel">
+<mxGeometry x="240" y="20" width="200" height="80" as="geometry"/>
+</mxCell>
+<!-- Dependencies -->
+<mxCell id="d1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="1" source="search_ts" target="hybrid_svc">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="1" source="hybrid_svc" target="retrieval_evaluator">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="1" source="retrieval_evaluator" target="query_rewriter">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="1" source="query_rewriter" target="fallback_chain">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="fallback_chain" target="graph_service">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="fallback_chain" target="code_search_tool">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="fallback_chain" target="search_symbols_tool">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="retrieval_evaluator" target="embedding_service">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="query_rewriter" target="embedding_service">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=1;endArrow=block;" edge="1" parent="1" source="retrieval_evaluator" target="governed_audit">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=1;endArrow=block;" edge="1" parent="1" source="query_rewriter" target="governed_audit">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=1;endArrow=block;" edge="1" parent="1" source="fallback_chain" target="governed_audit">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=1;endArrow=block;" edge="1" parent="1" source="search_ts" target="governed_audit">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=1;endArrow=block;" edge="1" parent="1" source="hybrid_svc" target="composite_scorer">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="1" source="search_ts" target="hybrid_config">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="retrieval_evaluator" target="crag_config">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="query_rewriter" target="crag_config">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=1;endArrow=block;dashed=1;" edge="1" parent="1" source="fallback_chain" target="crag_config">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="d19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="graph_fallback_ts" target="graph_service">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<!-- Legend -->
+<mxCell id="legend" value="Color Legend:&#10;🟠 Orange = SA4E-470 NEW components&#10;🔵 Blue = Wave 2 (SA4E-461) existing&#10;🟢 Green = Preserved (not modified)&#10;🟣 Purple = Cross-cutting utilities&#10;🔴 Red = External dependencies&#10;━ Solid = Direct dependency&#10;┅ Dashed = CRAG corrective flow" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#9E9E9E;fontSize=10;" vertex="1" parent="1">
+<mxGeometry x="20" y="620" width="300" height="120" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>

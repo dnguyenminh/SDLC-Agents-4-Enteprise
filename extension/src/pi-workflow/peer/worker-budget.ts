@@ -6,15 +6,40 @@
  * worker had no ceiling, so it kept exploring. These constants are the only
  * place the ceiling is tuned (C-4).
  */
+import {
+  CONTEXT_TIER_16K, CONTEXT_TIER_32K, CONTEXT_TIER_64K, withinWindowTier,
+} from '../session-host/window-scaling-policy.js';
 
 /** Max files one worker may inspect before it must report. */
 export const WORKER_FILE_BUDGET = 25;
 
-/** Max minutes one worker may spend before it must report. */
-export const WORKER_TIME_BUDGET_MIN = 20;
+/**
+ * Wall-clock work budget of one worker (minutes). DEFAULT 0 = DISABLED.
+ *
+ * LIVE 2026-12-24 (worker `5a39e444`): the 20-minute ceiling cut a worker that
+ * was still progressing — on a local LLM the clock mostly measures model latency
+ * (one compaction took 41 min), and the cut threw away 22 minutes of evidence.
+ * The worker now decides WHEN to stop from the STOP RULES + the BUDGET STATUS
+ * line (worker-stop-rules.ts); the host keeps the file/context budgets and the
+ * idle watchdog (no progress at all). `SDLC_WORKER_TIME_BUDGET_MIN` re-enables it.
+ */
+export const WORKER_TIME_BUDGET_MIN = 0;
 
 /** Max findings one worker reports (keeps the report verifiable). */
 export const WORKER_MAX_FINDINGS = 8;
+
+/**
+ * SA4E-454 m3 Bug #4 — the VERIFIER exploration budget.
+ *
+ * UAT 2026-12-14: a round-2 verifier ran 16+ minutes with 50+ tool calls on
+ * ONE scope (113 report lines) — it never stopped exploring. A verifier only
+ * re-checks cited file:line pairs, so it gets a cap of 20 tool calls (a
+ * PROGRESS budget); past the cap the loop stops and runs the verdict
+ * synthesis turn straight away. The time cap defaults to 0 (disabled — same
+ * reason as WORKER_TIME_BUDGET_MIN); `SDLC_VERIFIER_TIME_BUDGET_MIN` re-enables it.
+ */
+export const WORKER_VERIFIER_MAX_TOOL_CALLS = 20;
+export const WORKER_VERIFIER_TIME_BUDGET_MIN = 0;
 
 /** Max file paths echoed into a retry brief (the "already checked" list). */
 export const MAX_COVERED_FILES_IN_BRIEF = 40;
@@ -48,7 +73,7 @@ export const WORKER_MAX_RECALL_CALLS = 12;
 /** SA4E-445 X5: a small-tier (16K) worker can only hold ~10 files before eviction. */
 export const SMALL_TIER_WORKER_FILE_BUDGET = 10;
 /** The context window at/below which the small-tier file budget applies. */
-export const SMALL_TIER_NCTX = 16384;
+export const SMALL_TIER_NCTX = CONTEXT_TIER_16K;
 
 /**
  * SA4E-445 FIX — the measured cost of ONE file read in tokens.
@@ -65,9 +90,9 @@ export const CONTEXT_SHARE = 0.5;
 /** The usable-token ceiling of one nCtx tier (mirrors the host's own tiers). */
 export function usableTokensForTier(nCtx?: number): number {
   if (typeof nCtx !== 'number' || nCtx <= 0) return 8750;
-  if (nCtx <= 16384) return 8750;
-  if (nCtx <= 32768) return 16000;
-  if (nCtx <= 65536) return 28000;
+  if (withinWindowTier(nCtx, CONTEXT_TIER_16K)) return 8750;
+  if (withinWindowTier(nCtx, CONTEXT_TIER_32K)) return 16000;
+  if (withinWindowTier(nCtx, CONTEXT_TIER_64K)) return 28000;
   return 60000;
 }
 
@@ -119,4 +144,18 @@ export function workerBudgetLimits(nCtx?: number): { timeMs: number; maxFiles: n
 function envLimit(name: string, fallback: number): number {
   const raw = Number(process.env[name] ?? fallback);
   return Number.isFinite(raw) && raw >= 0 ? raw : fallback;
+}
+
+/**
+ * SA4E-454 m3 Bug #4 — the effective VERIFIER exploration budget (ms + tool
+ * calls). Env-overridable so the tests can run with a tiny budget:
+ *   - `SDLC_VERIFIER_TIME_BUDGET_MIN` — minutes (default 4 = 240_000 ms);
+ *   - `SDLC_VERIFIER_MAX_TOOL_CALLS`  — tool calls (default 20).
+ * A value of 0 disables that budget.
+ */
+export function verifierBudgetLimits(): { timeMs: number; maxTools: number } {
+  return {
+    timeMs: envLimit('SDLC_VERIFIER_TIME_BUDGET_MIN', WORKER_VERIFIER_TIME_BUDGET_MIN) * 60_000,
+    maxTools: envLimit('SDLC_VERIFIER_MAX_TOOL_CALLS', WORKER_VERIFIER_MAX_TOOL_CALLS),
+  };
 }

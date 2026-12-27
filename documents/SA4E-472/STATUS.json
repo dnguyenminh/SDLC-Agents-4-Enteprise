@@ -1,0 +1,58 @@
+{
+  "ticket": "SA4E-472",
+  "title": "[P2] Self-RAG Gate: Retrieval Grader Node (cần retrieve không?) trước tool loop",
+  "currentPhase": "requirements",
+  "jiraStatus": "To Do",
+  "epic": "SA4E-459",
+  "epicName": "KB RAG Pipeline: Data Preparation → Retrieval → Generation + Anti-Hack Hardening",
+  "workstream": "KB-RAG-PIPELINE",
+  "wave": 5,
+  "phases": {
+    "requirements": {
+      "status": "completed",
+      "file": "BRD.md",
+      "version": "1.0",
+      "completedAt": "2026-12-22",
+      "review": "pending SM review",
+      "notes": "Retry session — previous attempt failed with content safety screening error after BRD + diagrams were written; BRD verified complete this session"
+    },
+    "specification": { "status": "not_started", "file": null },
+    "design": { "status": "not_started", "file": null },
+    "test_planning": { "status": "not_started", "file": null },
+    "implementation": { "status": "not_started", "file": null },
+    "user_guide": { "status": "not_started", "file": null },
+    "testing": { "status": "not_started", "file": null },
+    "deployment": { "status": "not_started", "file": null }
+  },
+  "dependencies": [
+    { "ticket": "SA4E-461", "type": "blocking", "wave": 2, "reason": "Hybrid retrieval — per-segment source labels required for relevance scoring" },
+    { "ticket": "SA4E-462", "type": "blocking", "wave": 4, "reason": "Generation service — context policy interaction" },
+    { "ticket": "SA4E-470", "type": "coordination", "wave": 3, "reason": "CRAG query rewrite — share rewrite function for RETRIEVE_THEN_RETRY" },
+    { "ticket": "SA4E-463", "type": "compliance", "wave": "1'", "reason": "Anti-hack hardening — decision log masking (no secrets/PII)" }
+  ],
+  "gatingNote": "Wave 5 — implementation cannot start before SA4E-461 (Wave 2) and SA4E-462 (Wave 4) deliver source-labelled context + context policy",
+  "artifacts": {
+    "brd": "BRD.md",
+    "diagrams": [
+      "diagrams/use-case.drawio",
+      "diagrams/use-case.png",
+      "diagrams/business-flow.drawio",
+      "diagrams/business-flow.png"
+    ]
+  },
+  "createdAt": "2026-12-22",
+  "lastUpdated": "2026-12-22T05:55:26+07:00",
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "7 PASS, 1 PARTIAL (F.8 LLM thật)",
+    "tests": "extension 4 files / 30 passed (total extension 103 files / 764 passed)",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 10,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  },
+  "realLlmEvidence": { "date": "2026-12-25", "recordedAt": "2026-12-25T02:07:42Z", "provider": "lmstudio", "models": ["qwen-text", "qwen-vl"], "commit": "178efbd5", "summary": "documents/SA4E-462/evidence/lmstudio-real-llm-summary.md", "acReport": "documents/SA4E-459/AC-VERIFICATION-REPORT.md section 7.7" }
+}

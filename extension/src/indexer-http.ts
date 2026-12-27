@@ -8,8 +8,10 @@ import * as path from "path";
 import { httpPostJson } from "./utils/http-client-utils";
 import { getEffectiveScope } from "./utils/scope-detector";
 import { getBackendUrl, DEFAULT_BACKEND_URL } from "./config/backend-url";
+import { HARNESS_TIMEOUTS_MS } from "./config/harness-constants.js";
 import { getProjectId } from "./extension";
 import { UNIFIED_EXTENSIONS } from "./services/unified-extensions";
+import { resolveActiveRef } from "./proxy/git-ref-resolver";
 
 /**
  * Build request headers for indexing calls. The backend is multi-tenant and
@@ -51,6 +53,7 @@ export async function ingestDocumentsViaHttp(
   let ingested = 0;
   let errors = 0;
   const authHeaders = buildIndexHeaders(token);
+  const activeRef = await resolveActiveRef(getWorkspaceRoot());
 
   try {
     for (let i = 0; i < docs.length; i++) {
@@ -71,9 +74,16 @@ export async function ingestDocumentsViaHttp(
       if (fileContent) await uploadDocumentFile(d.path, fileContent, token);
       const payload = {
         tool_name: "mem_ingest_file",
-        arguments: { file_path: d.path, type: d.type, format: "markdown", scope: getEffectiveScope(), ...(fileContent ? { content: fileContent } : {}) },
+        arguments: {
+          file_path: d.path,
+          type: d.type,
+          format: "markdown",
+          scope: getEffectiveScope(),
+          ...(activeRef ? { ref_name: activeRef } : {}),
+          ...(fileContent ? { content: fileContent } : {}),
+        },
       };
-      const success = await httpPostJson<unknown>(url, payload, { headers: authHeaders, timeoutMs: 30000 })
+      const success = await httpPostJson<unknown>(url, payload, { headers: authHeaders, timeoutMs: HARNESS_TIMEOUTS_MS.conversion })
         .then(() => true)
         .catch(() => false);
       if (success) ingested++; else errors++;

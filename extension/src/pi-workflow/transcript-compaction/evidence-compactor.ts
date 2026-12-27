@@ -9,9 +9,11 @@ import {
   buildToolNameMap, computeTurnIndices, extractResultEvidenceIds, findLatestScratchpadContext,
   toEvictionItem, toolNameOf, type EvidenceCompactorOptions, type EvidenceCompactionResult,
 } from './evidence-compactor-model.js';
+import { toolsWithCategory } from '../session-host/tool-capability-registry.js';
+import { CONTEXT_TIER_16K, withinWindowTier } from '../session-host/window-scaling-policy.js';
 
 export type { EvidenceCompactorOptions, EvidenceCompactionResult } from './evidence-compactor-model.js';
-const IN_USE_TOOL_NAMES = new Set(['read_code_block', 'read', 'worker_findings_recall']);
+const IN_USE_TOOL_NAMES = toolsWithCategory('evidenceInUse');
 const SCRATCHPAD_BLOCK_RE = /<scratchpad>[\s\S]*?<\/scratchpad>/i;
 const RECENT_READ_BUDGET_SHARE = 0.55;
 
@@ -103,22 +105,47 @@ function fitToHistoryBudget(
     preservedIds: preservedIds.filter((id) => remaining.has(id)) };
 }
 
+/**
+ * SA4E-454 1B-C eviction thresholds per window tier (hysteresis). Fail-safe:
+ * an undefined / NaN / non-finite nCtx counts as the SMALL tier (≤16384).
+ */
+function tierThresholds(nCtx: number | undefined): { threshold: number; target: number } {
+  const small = !withinWindowTier(nCtx, CONTEXT_TIER_16K);
+  // ≤16384: 75%→70% (legacy small tier); >16384: 80%→50% recovery.
+  return small ? { threshold: 0.75, target: 0.7 } : { threshold: 0.8, target: 0.5 };
+}
+
+/** Stage-0 of eviction: scratchpad exemptions + protections + the ranked items. */
+function prepareEvictionStage(
+  messages: ReadonlyArray<Message>, opts: EvidenceCompactorOptions, historyBudgetTokens: number, tokenFn: (text: string) => number,
+): { items: EvictionItem[]; origIndices: number[]; activeTrailing: ReadonlySet<number>; exempt: Set<string> } {
+  const { exemptIds, lastThought } = findLatestScratchpadContext(messages);
+  const exempt = new Set<string>([...exemptIds, ...(opts.exemptEvidenceIds ?? [])]);
+  const protectedReads = findProtectedReadIndices(messages, buildToolNameMap(messages), tokenFn, historyBudgetTokens);
+  const activeTrailing = findActiveTrailingToolIndices(messages);
+  const { items, origIndices } = prepareItems(messages, protectedReads, activeTrailing, lastThought, tokenFn);
+  return { items, origIndices, activeTrailing, exempt };
+}
+
 export function evictToolResultsByScore(
   messages: ReadonlyArray<Message>, historyBudgetTokens: number, opts: EvidenceCompactorOptions = {},
 ): EvidenceCompactionResult {
   const tokenFn = opts.estimateTokens ?? estimateWireTokens;
-  const { exemptIds, lastThought } = findLatestScratchpadContext(messages);
-  const combinedExemptIds = new Set<string>([...exemptIds, ...(opts.exemptEvidenceIds ?? [])]);
-  const protectedReads = findProtectedReadIndices(messages, buildToolNameMap(messages), tokenFn, historyBudgetTokens);
-  const activeTrailing = findActiveTrailingToolIndices(messages);
-  const { items, origIndices } = prepareItems(messages, protectedReads, activeTrailing, lastThought, tokenFn);
-  const res = batchEvict(items, historyBudgetTokens, { ...opts, exemptEvidenceIds: combinedExemptIds, estimateTokens: tokenFn });
+  const stage = prepareEvictionStage(messages, opts, historyBudgetTokens, tokenFn);
+  const tier = tierThresholds(opts.nCtx);
+  const res = batchEvict(stage.items, historyBudgetTokens, {
+    ...opts,
+    exemptEvidenceIds: stage.exempt,
+    estimateTokens: tokenFn,
+    threshold: opts.threshold ?? tier.threshold,
+    target: opts.target ?? tier.target,
+  });
   const exemptSet = new Set(res.exemptedToolCallIds);
-  const preservedIds = [...new Set(items.filter((item, k) =>
+  const preservedIds = [...new Set(stage.items.filter((item, k) =>
     item.role === 'tool' && !item.evicted && !res.messages[k].evicted && exemptSet.has(item.toolCallId),
   ).map((item) => item.toolCallId))];
-  const stage1 = applyTombstones(messages, items, res.messages, origIndices);
-  return fitToHistoryBudget(messages, stage1, res, items, activeTrailing, preservedIds, historyBudgetTokens, tokenFn);
+  const stage1 = applyTombstones(messages, stage.items, res.messages, stage.origIndices);
+  return fitToHistoryBudget(messages, stage1, res, stage.items, stage.activeTrailing, preservedIds, historyBudgetTokens, tokenFn);
 }
 
 export function hasScratchpadOrEvidence(messages: ReadonlyArray<Message>): boolean {

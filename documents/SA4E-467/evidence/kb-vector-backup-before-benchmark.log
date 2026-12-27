@@ -1,0 +1,10 @@
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:backup
+> node scripts/db/uat-db-backup.mjs
+
+[db:uat:backup] argv: [] · env: DB_UAT_APPLY= DB_UAT_DOWN= DB_UAT_SOURCE= DB_UAT_TARGET=
+[db:uat:backup] Dumping sa4e_db_uat via sa4e-postgres/pg_dump ...
+[db:uat:backup] Archive: C:\projects\kiro\SDLC-Agents-4-Enterprise\backend\backups\sa4e_db_uat_2026-12-16-21-39-51.dump
+[db:uat:backup] Bytes: 3317131235
+[db:uat:backup] pg_restore --list TOC entries: 684
+[db:uat:backup] OK

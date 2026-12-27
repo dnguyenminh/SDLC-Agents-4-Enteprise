@@ -97,32 +97,26 @@ describe('PBT-STR-01: Token Buffer Flushes Before STREAM_END', () => {
 
 /** PBT-CTX-01: Pruning never removes locked files */
 describe('PBT-CTX-01: Pruning Never Removes Locked Files', () => {
-  test('locked files never appear in prune suggestions', () => {
-    const contextFileArb = fc.record({
-      filePath: fc.string({ minLength: 3, maxLength: 50 }),
-      tokenCount: fc.integer({ min: 100, max: 5000 }),
-      pinnedAt: fc.integer({ min: 1000000, max: Date.now() }),
-      relevanceScore: fc.float({ min: 0, max: 1, noNaN: true }),
-      importanceScore: fc.float({ min: Math.fround(0.05), max: 1, noNaN: true }),
-      locked: fc.boolean(),
-    });
+  const contextFileArb = fc.record({
+    filePath: fc.string({ minLength: 3, maxLength: 50 }),
+    tokenCount: fc.integer({ min: 100, max: 5000 }),
+    pinnedAt: fc.integer({ min: 1000000, max: Date.now() }),
+    relevanceScore: fc.float({ min: 0, max: 1, noNaN: true }),
+    importanceScore: fc.float({ min: Math.fround(0.05), max: 1, noNaN: true }),
+    locked: fc.boolean(),
+  });
 
+  test('locked files never appear in prune suggestions', () => {
     fc.assert(
       fc.property(fc.array(contextFileArb, { minLength: 1, maxLength: 50 }), (files) => {
-        const unlocked = files.filter((f) => !f.locked);
-        const prunableFiles: PrunableFile[] = unlocked.map((f) => ({
-          filePath: f.filePath,
-          tokenCount: f.tokenCount,
-          pinnedAt: f.pinnedAt,
-          relevanceScore: f.relevanceScore,
-          importanceScore: f.importanceScore,
+        const prunableFiles: PrunableFile[] = files.filter((f) => !f.locked).map((f) => ({
+          filePath: f.filePath, tokenCount: f.tokenCount, pinnedAt: f.pinnedAt,
+          relevanceScore: f.relevanceScore, importanceScore: f.importanceScore,
         }));
         const totalTokens = files.reduce((s, f) => s + f.tokenCount, 0);
         const candidates = suggestPrune(prunableFiles, totalTokens, totalTokens);
         const lockedPaths = new Set(files.filter((f) => f.locked).map((f) => f.filePath));
-        for (const c of candidates) {
-          expect(lockedPaths.has(c.filePath)).toBe(false);
-        }
+        for (const c of candidates) expect(lockedPaths.has(c.filePath)).toBe(false);
       }),
       { numRuns: 300 },
     );

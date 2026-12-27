@@ -1,0 +1,12 @@
+test_case_id,original_query,rewrite_round,expected_strategy,expected_rewritten_contains,token_budget,max_rounds,expected_exhausted,description
+REWRITE-001,cách tạo flow Pega,1,synonym_expansion,"khởi tạo|tạo mới|quy trình",500,3,false,Round 1: Vietnamese synonym expansion
+REWRITE-002,cách tạo flow Pega,2,query_decomposition,"flow|rule|OR|hoặc",500,3,false,Round 2: Query decomposition
+REWRITE-003,cách tạo flow Pega,3,hypernym_generalization,"Pega rule type|Rule-Obj-*|loại rule",500,3,false,Round 3: Hypernym generalization
+REWRITE-004,cách tạo flow Pega,4,,,,3,true,Round 4: Max rounds exceeded
+REWRITE-005,query with very long variant that exceeds token budget in first round,1,synonym_expansion,,50,3,true,Token budget exhausted round 1
+REWRITE-006,duplicate variant test,1,synonym_expansion,"tạo flow",500,3,false,Duplicate detection (mock previous variant)
+REWRITE-007,LLM rewrite test,1,llm,"LLM generated variant",500,3,false,LLM rewrite strategy
+REWRITE-008,LLM timeout fallback,1,heuristic-fallback,"synonym|decomposition|generalization",500,3,false,LLM timeout → heuristic fallback
+REWRITE-009,LLM error fallback,1,heuristic-fallback,"synonym|decomposition|generalization",500,3,false,LLM error → heuristic fallback
+REWRITE-10,custom config: maxRounds=5,1,synonym_expansion,,500,5,false,Custom maxRounds=5
+REWRITE-11,custom config: tokenBudget=100,1,synonym_expansion,,100,3,false,Custom tokenBudget=100

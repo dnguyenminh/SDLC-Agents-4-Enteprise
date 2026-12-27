@@ -26,13 +26,15 @@ describe('SA4E-445 createWebviewTabManager', () => {
     expect(sent[0].payload.tabId).toBe('tab-1');
   });
 
-  it('headless workers do NOT create a UI tab', () => {
+  it('headless workers DO create a UI tab (visible in subagent rail)', () => {
     const sent: Array<{ type: string; payload: Record<string, unknown> }> = [];
     const mgr = createWebviewTabManager((m) => sent.push(m as never));
     const tab = mgr.createTab({ role: 'dev-agent', headless: true });
     expect(tab.tabId).toBeTruthy();
     expect(tab.headless).toBe(true);
-    expect(sent).toHaveLength(0); // no chat:createTab for headless
+    expect(sent).toHaveLength(1); // chat:createTab IS sent for headless (appears in rail)
+    expect(sent[0].type).toBe('chat:createTab');
+    expect(sent[0].payload.headless).toBe(true); // headless flag passed to webview
   });
 
   it('visible tabs (headless:false) DO create a UI tab', () => {
@@ -41,6 +43,7 @@ describe('SA4E-445 createWebviewTabManager', () => {
     mgr.createTab({ role: 'dev-agent', headless: false });
     expect(sent).toHaveLength(1);
     expect(sent[0].type).toBe('chat:createTab');
+    expect(sent[0].payload.headless).toBeUndefined(); // no headless flag for visible
   });
 
   it('propagates parentTabId in the chat:createTab payload (drives nav links)', () => {

@@ -16,15 +16,10 @@ vi.mock("vscode", () => ({
     createStatusBarItem: () => ({ show: vi.fn(), dispose: vi.fn(), text: "", tooltip: "" }),
     createOutputChannel: () => ({ appendLine: vi.fn(), show: vi.fn() }),
   },
-  StatusBarAlignment: { Left: 1 },
-  Uri: { file: (p: string) => ({ fsPath: p }) },
+  StatusBarAlignment: { Left: 1 }, Uri: { file: (p: string) => ({ fsPath: p }) },
   TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
   TreeItem: class { constructor(public label: string) {} },
-  EventEmitter: class {
-    event = () => ({ dispose: () => {} });
-    fire() {}
-    dispose() {}
-  },
+  EventEmitter: class { event = () => ({ dispose: () => {} }); fire() {} dispose() {} },
 }));
 
 // Mock the dynamic import("../extension") used by buildHeaders

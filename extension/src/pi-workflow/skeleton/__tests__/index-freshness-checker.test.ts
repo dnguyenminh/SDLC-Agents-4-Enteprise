@@ -47,6 +47,27 @@ function make(
   return { checker, emit };
 }
 
+/** Cooldown scenario harness: shared clock + converging reindex delegate. */
+function cooldownHarness(root: string) {
+  const f = fakeFs(root);
+  const clock = { now: 1_000_000 };
+  const reindex = vi.fn(async () => {
+    f.set(4, clock.now, 'hash-4'); // converge, but the file can change again immediately
+    return true;
+  });
+  const { checker } = make({
+    reindex,
+    statFile: f.stat,
+    hashFile: f.hash,
+    now: () => clock.now,
+    cooldownMs: REINDEX_COOLDOWN_MS,
+    initialMtimes: f.initialMtimes,
+  });
+  const mutate = (tag: string) => f.set(4, clock.now + 1, `hash-4-CHANGED-${tag}`);
+  const advance = (ms: number) => { clock.now += ms; };
+  return { f, clock, reindex, checker, mutate, advance };
+}
+
 describe('IndexFreshnessChecker (SA4E-360 T2)', () => {
   const root = 'C:/ws/fresh';
 
@@ -125,37 +146,25 @@ describe('IndexFreshnessChecker (SA4E-360 T2)', () => {
 
   // STC UT-10 — re-index cooldown: repeated stale events trigger ONE reindex (FRS-05)
   it('blocks repeat re-index calls within the 30s cooldown window', async () => {
-    const f = fakeFs(root);
-    let clock = 1_000_000;
-    const reindex = vi.fn(async () => {
-      f.set(4, clock, 'hash-4'); // converge, but the file can change again immediately
-      return true;
-    });
-    const { checker } = make({
-      reindex,
-      statFile: f.stat,
-      hashFile: f.hash,
-      now: () => clock,
-      cooldownMs: REINDEX_COOLDOWN_MS,
-      initialMtimes: f.initialMtimes,
-    });
-    f.set(4, clock + 1, 'hash-4-CHANGED-A');
-    clock += 10;
-    const first = await checker.sweep(root, f.files);
+    const h = cooldownHarness(root);
+    // First stale event → reindex allowed.
+    h.mutate('A');
+    h.advance(10);
+    const first = await h.checker.sweep(root, h.f.files);
     expect(first.action).toBe('reindex');
-    expect(reindex).toHaveBeenCalledTimes(1);
+    expect(h.reindex).toHaveBeenCalledTimes(1);
     // Second stale event within the cooldown → blocked, still exactly 1 delegate call.
-    f.set(4, clock + 1, 'hash-4-CHANGED-B');
-    clock += 10;
-    const second = await checker.sweep(root, f.files);
+    h.mutate('B');
+    h.advance(10);
+    const second = await h.checker.sweep(root, h.f.files);
     expect(second.action).toBe('cooldown');
-    expect(reindex).toHaveBeenCalledTimes(1);
+    expect(h.reindex).toHaveBeenCalledTimes(1);
     // After the cooldown elapses the delegate is allowed again.
-    f.set(4, clock + 1, 'hash-4-CHANGED-C');
-    clock += REINDEX_COOLDOWN_MS + 1;
-    const third = await checker.sweep(root, f.files);
+    h.mutate('C');
+    h.advance(REINDEX_COOLDOWN_MS + 1);
+    const third = await h.checker.sweep(root, h.f.files);
     expect(third.action).toBe('reindex');
-    expect(reindex).toHaveBeenCalledTimes(2);
+    expect(h.reindex).toHaveBeenCalledTimes(2);
   });
 
   it('marks a file missing from disk as STALE (indexed but deleted)', async () => {

@@ -5,64 +5,81 @@
 
 import * as vscode from "vscode";
 import { createProviderByType } from "../mcp/providers";
-import type { LlmProvider } from "../mcp/llm-provider";
+// SA4E-454 dot 8.3: the probe + the explicit-key wrapper live in llm-probe.ts
+// (the ≤200-line file standard) — behaviour preserved exactly.
+import { probeLlmEndToEnd, describeLlmError, secretsWithExplicitKey } from "./llm-probe";
 import { PROVIDER_BASE_URL_KEYS, PROVIDER_BASE_URL_DEFAULTS, PROVIDER_BASE_URL_LEGACY_KEYS } from "../models";
 import { getSetting } from "../config/settings-migration";
 
 const TEST_TIMEOUT_MS = 10000;
 const AUTO_TEST_TIMEOUT_MS = 8000;
 
-/**
- * End-to-end LLM probe: send a real minimal completion and require a response.
- *
- * The UI promises Connection Test "verifies your LLM configuration works
- * end-to-end", so a reachable-but-unusable endpoint (server down, wrong/missing
- * API key → 401/403, model not loaded) MUST fail. `provider.isAvailable()` only
- * pings a health endpoint and treats 401/403 as "available" — that is NOT a real
- * check. `provider.chat()` instead exercises the full path (auth + model +
- * completion) and throws on any failure, which is exactly what we want here.
- *
- * @returns null on success (model answered); an actionable error string otherwise.
- */
-async function probeLlmEndToEnd(provider: LlmProvider, timeoutMs: number): Promise<string | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const reply = await provider.chat(
-      [{ role: "user", content: "ping" }],
-      { maxTokens: 1, temperature: 0, signal: controller.signal }
-    );
-    // A successful HTTP 200 with an empty/garbage body is still a failure:
-    // a working model returns a string (may be empty on max_tokens=1, so we
-    // only require the call to resolve without throwing).
-    if (typeof reply !== "string") {
-      return "LLM returned an unexpected response. Check the model name and server.";
-    }
-    return null;
-  } catch (err) {
-    return describeLlmError(err as Error);
-  } finally {
-    clearTimeout(timer);
-  }
+/** The active profile of the Memento store (undefined = flat-config mode). */
+interface ActiveProfile { provider: string; model: string; baseUrl?: string; useDefaultUrl: boolean; }
+
+/** The resolved probe target of testLlm (provider/model/baseUrls). */
+interface TestTarget {
+  providerType: string; model?: string; ollamaUrl: string;
+  anthropicBaseUrl: string; openaiBaseUrl: string;
 }
 
-/** Map a raw chat() failure to an actionable, user-facing message. */
-function describeLlmError(err: Error): string {
-  const raw = err?.message || String(err);
-  const lower = raw.toLowerCase();
-  if (lower.includes("abort") || lower.includes("timed out") || lower.includes("timeout")) {
-    return "Connection timed out — the LLM server did not respond. Is it running at the configured Base URL?";
+/**
+ * SA4E-390: with the multi-provider table, the standalone "Test LLM" button
+ * sends no override — resolve provider/model/baseUrl from the ACTIVE profile
+ * first, then fall back to the flat llm.* settings (legacy single-provider).
+ * The probe sends a real completion, so it MUST use the model the user
+ * configured (a local llama-server rejects the hard-coded default with 400).
+ */
+function resolveTestTarget(
+  active: ActiveProfile | undefined, providerOverride?: string, baseUrlOverride?: string, modelOverride?: string,
+): TestTarget {
+  const providerType = providerOverride || active?.provider || getSetting<string>("llm.provider", "llm.provider", "anthropic");
+  const activeBaseUrl = active && !active.useDefaultUrl ? active.baseUrl : undefined;
+  const model = (modelOverride && modelOverride.trim()) || active?.model
+    || getSetting<string>("llm.model", "llm.model", "") || undefined;
+  return {
+    providerType, model,
+    ollamaUrl: getSetting<string>("llm.ollama.baseUrl", "llm.ollama.baseUrl", "http://localhost:11434"),
+    anthropicBaseUrl: providerType === "anthropic"
+      ? (baseUrlOverride || activeBaseUrl || getSetting<string>("llm.anthropic.baseUrl", "llm.anthropic.baseUrl", "")) : "",
+    openaiBaseUrl: providerType !== "anthropic"
+      ? (baseUrlOverride || activeBaseUrl || getSetting<string>("llm.openai.baseUrl", "llm.openai.baseUrl", "")) : "",
+  };
+}
+
+/** The provider + baseUrls of the auto-test after a provider switch. */
+function autoTestConfig(provider: string): { model?: string; anthropicBaseUrl: string; openaiBaseUrl: string } {
+  const baseUrlKey = PROVIDER_BASE_URL_KEYS[provider];
+  const defaultUrl = PROVIDER_BASE_URL_DEFAULTS[provider] || "";
+  const baseUrl = baseUrlKey
+    ? (getSetting<string>(baseUrlKey, PROVIDER_BASE_URL_LEGACY_KEYS[provider], "") || defaultUrl) : "";
+  return {
+    model: getSetting<string>("llm.model", "llm.model", "") || undefined,
+    anthropicBaseUrl: provider === "anthropic" ? baseUrl : "",
+    openaiBaseUrl: provider !== "anthropic" ? baseUrl : "",
+  };
+}
+
+/** Build the probe provider of a profile config (explicit-key aware). */
+function buildProfileProvider(config: any, secrets: vscode.SecretStorage, ollamaUrl: string) {
+  const provider = config.provider;
+  const wrapped = secretsWithExplicitKey(secrets, provider, { explicitApiKey: config.apiKey, profileId: config.profileId });
+  return createProviderByType(
+    provider as any, wrapped, config.model || undefined, ollamaUrl,
+    provider === "anthropic" ? (config.baseUrl || "") : "",
+    provider !== "anthropic" ? (config.baseUrl || "") : "",
+  );
+}
+
+/** The profile-test result — the model note makes "No models loaded" actionable. */
+function profileTestResult(
+  provider: string, model: string | undefined, error: string | null, testedAt: string,
+): { success: boolean; message?: string; error?: string; status: string; testedAt: string } {
+  const modelNote = model ? ` (model: ${model})` : "";
+  if (!error) {
+    return { success: true, message: `Connected to ${provider} successfully${modelNote}.`, status: "connected", testedAt };
   }
-  if (lower.includes("401") || lower.includes("403") || lower.includes("unauthorized") || lower.includes("forbidden")) {
-    return "Reachable but authentication failed (401/403). Check the API key for this provider.";
-  }
-  if (lower.includes("404")) {
-    return "Endpoint reached but returned 404 — check the Base URL path and the model name.";
-  }
-  if (lower.includes("econnrefused") || lower.includes("fetch failed") || lower.includes("network") || lower.includes("enotfound")) {
-    return "Cannot reach the LLM server. Verify it is running and the Base URL is correct.";
-  }
-  return `LLM test failed: ${raw}`;
+  return { success: false, error: `${error}${modelNote}`, status: "failed", testedAt };
 }
 
 export class LlmTestService {
@@ -82,44 +99,16 @@ export class LlmTestService {
     baseUrlOverride?: string,
     modelOverride?: string
   ): Promise<{ success: boolean; message?: string; error?: string }> {
-    // SA4E-390: with the multi-provider table, the standalone "Test LLM" button
-    // sends no override — resolve provider/model/baseUrl from the ACTIVE profile
-    // first, then fall back to the flat llm.* settings (legacy single-provider).
-    const active = this.getActiveProfile();
-    const providerType = providerOverride
-      || active?.provider
-      || getSetting<string>("llm.provider","llm.provider", "anthropic");
-    const ollamaUrl = getSetting<string>("llm.ollama.baseUrl","llm.ollama.baseUrl", "http://localhost:11434");
-    // The end-to-end probe sends a real completion, so it MUST use the model
-    // the user configured (e.g. "qwen-text"). Prefer the typed override, then the
-    // active profile's model, then the flat setting. Without this the provider
-    // falls back to its hard-coded default ("gpt-4o"), which a local
-    // llama-server / LM Studio rejects with 400 "No models loaded".
-    const configuredModel = (modelOverride && modelOverride.trim())
-      || active?.model
-      || getSetting<string>("llm.model", "llm.model", "")
-      || undefined;
-    // Active profile's custom base URL (only when it does not use the default).
-    const activeBaseUrl = active && !active.useDefaultUrl ? active.baseUrl : undefined;
-
-    const anthropicBaseUrl = providerType === "anthropic"
-      ? (baseUrlOverride || activeBaseUrl || getSetting<string>("llm.anthropic.baseUrl","llm.anthropic.baseUrl", ""))
-      : "";
-    const openaiBaseUrl = providerType !== "anthropic"
-      ? (baseUrlOverride || activeBaseUrl || getSetting<string>("llm.openai.baseUrl","llm.openai.baseUrl", ""))
-      : "";
-
+    const t = resolveTestTarget(this.getActiveProfile(), providerOverride, baseUrlOverride, modelOverride);
     try {
       const provider = createProviderByType(
-        providerType as any, this.secrets, configuredModel,
-        ollamaUrl, anthropicBaseUrl, openaiBaseUrl
+        t.providerType as any, this.secrets, t.model, t.ollamaUrl, t.anthropicBaseUrl, t.openaiBaseUrl,
       );
       const error = await probeLlmEndToEnd(provider, TEST_TIMEOUT_MS);
       provider.dispose();
-
       if (!error) {
         vscode.commands.executeCommand("sdlcAgents.notifyLlmConnected");
-        return { success: true, message: `Connected to ${providerType} successfully.` };
+        return { success: true, message: `Connected to ${t.providerType} successfully.` };
       }
       vscode.commands.executeCommand("sdlcAgents.notifyLlmDisconnected");
       return { success: false, error };
@@ -133,7 +122,7 @@ export class LlmTestService {
    * SA4E-390: read the active LLM profile (provider/model/baseUrl) from config.
    * Returns undefined when no profile is active (legacy flat-config mode).
    */
-  private getActiveProfile(): { provider: string; model: string; baseUrl?: string; useDefaultUrl: boolean } | undefined {
+  private getActiveProfile(): ActiveProfile | undefined {
     try {
       // SA4E-390: profiles live in globalState; fall back to config for older state.
       const activeId = this.globalState
@@ -156,22 +145,11 @@ export class LlmTestService {
    */
   async autoTestAndNotify(provider: string): Promise<{ success: boolean; message?: string; error?: string }> {
     const ollamaUrl = getSetting<string>("llm.ollama.baseUrl","llm.ollama.baseUrl", "http://localhost:11434");
-    // Use the configured model for the real completion (see testLlm note).
-    const configuredModel = getSetting<string>("llm.model", "llm.model", "") || undefined;
-
-    const baseUrlKey = PROVIDER_BASE_URL_KEYS[provider];
-    const defaultUrl = PROVIDER_BASE_URL_DEFAULTS[provider] || "";
-    const baseUrl = baseUrlKey
-      ? (getSetting<string>(baseUrlKey, PROVIDER_BASE_URL_LEGACY_KEYS[provider], "") || defaultUrl)
-      : "";
-
-    const anthropicBaseUrl = provider === "anthropic" ? baseUrl : "";
-    const openaiBaseUrl = provider !== "anthropic" ? baseUrl : "";
-
+    const t = autoTestConfig(provider);
     try {
       const testProvider = createProviderByType(
-        provider as any, this.secrets, configuredModel,
-        ollamaUrl, anthropicBaseUrl, openaiBaseUrl
+        provider as any, this.secrets, t.model,
+        ollamaUrl, t.anthropicBaseUrl, t.openaiBaseUrl,
       );
       const error = await probeLlmEndToEnd(testProvider, AUTO_TEST_TIMEOUT_MS);
       testProvider.dispose();
@@ -188,32 +166,24 @@ export class LlmTestService {
     }
   }
 
-  /** Test a specific provider profile config. */
+  /**
+   * Test a specific provider profile config.
+   * SA4E-454 dot 8.3: `config.apiKey` (typed in the Edit Provider modal, not
+   * yet saved) and `config.profileId` (the profile-stored key) are resolved via
+   * the explicit-key SecretStorage wrapper — explicit ?? flat ?? profile key.
+   */
   async testProfile(profileId: string, config: any): Promise<{ success: boolean; message?: string; error?: string; status?: string; testedAt?: string }> {
     const ollamaUrl = getSetting<string>("llm.ollama.baseUrl","llm.ollama.baseUrl", "http://localhost:11434");
-    const provider = config.provider;
-    
+    // SA4E-454 dot 8.3.2 P2: fall back to the profileId argument so the table
+    // row's 🔄 Test reads the profile-stored key even when config omits it.
+    const cfg = { ...config, profileId: config.profileId ?? profileId };
     try {
-      const providerInstance = createProviderByType(
-        provider as any, this.secrets, config.model || undefined,
-        ollamaUrl, 
-        provider === "anthropic" ? (config.baseUrl || "") : "",
-        provider !== "anthropic" ? (config.baseUrl || "") : ""
-      );
+      const providerInstance = buildProfileProvider(cfg, this.secrets, ollamaUrl);
       const error = await probeLlmEndToEnd(providerInstance, TEST_TIMEOUT_MS);
       providerInstance.dispose();
-
-      const testedAt = new Date().toISOString();
-      const modelNote = config.model ? ` (model: ${config.model})` : "";
-      if (!error) {
-        return { success: true, message: `Connected to ${provider} successfully${modelNote}.`, status: "connected", testedAt };
-      }
-      // Surface which model was sent so "No models loaded" is actionable — the
-      // user can see whether the model id they typed matches the server.
-      return { success: false, error: `${error}${modelNote}`, status: "failed", testedAt };
+      return profileTestResult(config.provider, config.model, error, new Date().toISOString());
     } catch (err: any) {
-      const testedAt = new Date().toISOString();
-      return { success: false, error: describeLlmError(err as Error), status: "failed", testedAt };
+      return { success: false, error: describeLlmError(err as Error), status: "failed", testedAt: new Date().toISOString() };
     }
   }
 }

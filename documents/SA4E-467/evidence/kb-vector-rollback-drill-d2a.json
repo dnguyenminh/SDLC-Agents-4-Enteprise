@@ -1,0 +1,87 @@
+{
+  "drill": "SA4E-467 D-2a — the scoped rollback (B1)",
+  "measuredAt": "2026-12-16T19:12:15.993Z",
+  "steps": [
+    {
+      "step": "before",
+      "state": {
+        "totalRows": 2591,
+        "provenanceColumn": true,
+        "bySource": {
+          "legacy_bytea_converted": 2010,
+          "legacy_bytea_hash_space": 581
+        },
+        "liveOnnxRows": 0,
+        "fakeLiveRow": 0
+      }
+    },
+    {
+      "step": "insert-fake-live-row",
+      "state": {
+        "totalRows": 2592,
+        "provenanceColumn": true,
+        "bySource": {
+          "legacy_bytea_converted": 2010,
+          "legacy_bytea_hash_space": 581,
+          "live_onnx": 1
+        },
+        "liveOnnxRows": 1,
+        "fakeLiveRow": 1
+      }
+    },
+    {
+      "step": "rollback-1",
+      "exitCode": 0,
+      "state": {
+        "totalRows": 1,
+        "provenanceColumn": false,
+        "bySource": {},
+        "liveOnnxRows": null,
+        "fakeLiveRow": 1
+      }
+    },
+    {
+      "step": "rollback-2",
+      "exitCode": 2,
+      "state": {
+        "totalRows": 1,
+        "provenanceColumn": false,
+        "bySource": {},
+        "liveOnnxRows": null,
+        "fakeLiveRow": 1
+      }
+    },
+    {
+      "step": "cleanup-fake-live-row",
+      "state": {
+        "totalRows": 0,
+        "provenanceColumn": false,
+        "bySource": {},
+        "liveOnnxRows": null,
+        "fakeLiveRow": 0
+      }
+    },
+    {
+      "step": "migrate-apply",
+      "exitCode": 0,
+      "state": {
+        "totalRows": 2591,
+        "provenanceColumn": true,
+        "bySource": {
+          "legacy_bytea_converted": 2010,
+          "legacy_bytea_hash_space": 581
+        },
+        "liveOnnxRows": 0,
+        "fakeLiveRow": 0
+      }
+    }
+  ],
+  "checks": {
+    "liveRowSurvivedTheRollback": true,
+    "ticketRowsDeleted": true,
+    "secondRollbackRefused": true,
+    "secondRollbackWroteNothing": true,
+    "corpusRestored": true
+  },
+  "passed": true
+}

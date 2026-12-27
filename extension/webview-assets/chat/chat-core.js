@@ -40,6 +40,14 @@
   S.tabAddBtn = document.getElementById("tab-add-btn");
   S.contextUsageIcon = document.getElementById("context-usage-icon");
   S.contextTooltip = document.getElementById("context-tooltip");
+  // SA4E-454 dot 8.1 Muc 2: compact text label next to the arc gauge
+  // ("35.1K / 128K (27%)") — updated on every tab:contextUpdate (null-safe).
+  S.contextUsageLabel = document.getElementById("context-usage-label");
+  // SA4E-454 1C: UX Context Notice banner (sits directly above the input
+  // area) — real DOM refs so chat-context-usage.js can drive it.
+  S.contextNotice = document.getElementById("context-notice");
+  S.contextNoticeContent = document.getElementById("context-notice-content");
+  S.contextNoticeDismiss = document.getElementById("context-notice-dismiss");
   S.contextFullWarning = document.getElementById("context-full-warning");
   S.fullNewTabLink = document.getElementById("full-new-tab");
   S.contextToast = document.getElementById("context-toast");
@@ -60,6 +68,9 @@
   S.isStreaming = false;
   S.hasMessages = false;
   S.currentModel = "auto";
+  // SA4E-454 dot 8 Muc 5: set from chat:models (msg.provider); buildPickerModels
+  // falls back to it when the host omits per-model provider fields.
+  S.currentProvider = "";
   S.currentMode = "autopilot";
   S.contextItems = [];
   S.toolCalls = {};
@@ -81,7 +92,12 @@
   // label names it and Cancel targets the RIGHT tab (not just the active one).
   S.workingTabId = null;
   S.tabCounter = 1;
+  // SA4E-454 dot 8.1 Muc 3: MAX_TABS counts ROOT tabs only — subagent (worker)
+  // tabs live in the Left Subagent Rail, not the tab bar, so 10 root sessions
+  // are enough (1 coordinator + user sessions running in parallel).
   S.MAX_TABS = 10;
+  // SA4E-454 dot 8.1 Muc 3: master-detail — rootTabId -> last viewed child tab.
+  S.lastViewedByRoot = {};
   S.lastThreshold = "safe";
 
   // SA4E-381 Issue 2 (response routing): the tab a tab-scoped protocol
@@ -114,6 +130,22 @@
   var messagesEl = S.messagesEl;
   S.escapeHtml = function (str) {
     return (str || "").replace(/&/g, "\x26amp;").replace(/</g, "\x26lt;").replace(/>/g, "\x26gt;");
+  };
+
+  // SA4E-454 dot 8.1 Muc 2/3: compact token text "35.1K / 128K (27%)" shared by
+  // the header label (chat-context-usage.js) and the subagent rail meta.
+  // SA4E-454 dot 8.5 Muc 7: an UNKNOWN window shows "0 / —" — never a fake 128K.
+  S.fmtCompactTokens = function (tokenCount, maxTokens) {
+    function k(n) {
+      if (n >= 1000) {
+        var v = n / 1000;
+        return (Math.round(v * 10) / 10).toString().replace(/\.0$/, "") + "K";
+      }
+      return String(Math.round(n));
+    }
+    if (!(maxTokens > 0)) return k(tokenCount || 0) + " / \u2014";
+    var pct = maxTokens > 0 ? Math.min(100, Math.round((tokenCount / maxTokens) * 100)) : 0;
+    return k(tokenCount || 0) + " / " + k(maxTokens || 0) + " (" + pct + "%)";
   };
 
   S.scrollToBottom = function () {

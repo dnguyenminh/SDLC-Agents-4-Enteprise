@@ -1,0 +1,22 @@
+[SA4E-461 QA EXECUTION - TC-709 step 5 (partial): K10 two-project isolation suite - QA oracle re-run]
+run at:     2026-12-20 14:23:40 +07:00
+git HEAD:   adde964ab85b1fe06f15c5af15e436aa76c49553
+command:    npx vitest run src/modules/memory/__tests__/SA4E-461-TwoProjectIsolation.test.ts   (workdir: backend/)
+scope:      K10 test-stack suite - 3 legs x 2 engines (SQLite in-memory + PostgreSQL test stack sa4e_db_test @ localhost:5433, migration 020 applied)
+note:       this is the test-stack half of TC-709 step 5; the UAT-level mem_search leg (context A/B) needs a UAT-backed server + Project-B credentials - see verdict file
+
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/backend
+
+{"level":40,"time":1797751426169,"pid":60176,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-vector-leg","msg":"VectorLeg called without projectId — refusing (fail-closed)"}
+{"level":30,"time":1797751426299,"pid":60176,"hostname":"WIN-LK2TQOOAELR","name":"embedding-service","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","cacheDir":"C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e-test-sZ42uY\\.code-intel\\models-cache","dtype":"q8","msg":"Loading ONNX embedding model"}
+{"level":50,"time":1797751430846,"pid":60176,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","leg":"graph","reason":"relation \"graph_nodes\" does not exist","project_id":"proj-iso-pg-a-rvis9jp","msg":"HYBRID_LEG_ERROR"}
+{"level":40,"time":1797751430850,"pid":60176,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-vector-leg","msg":"VectorLeg called without projectId — refusing (fail-closed)"}
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  14:23:42
+   Duration  8.67s (transform 1.47s, setup 37ms, import 3.57s, tests 4.87s, environment 0ms)
+
+
+exit code: 0

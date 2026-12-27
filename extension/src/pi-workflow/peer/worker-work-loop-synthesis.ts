@@ -20,7 +20,7 @@ import type { ToolLiveEvent } from '../pi-event-mapper.js';
 import { decompose } from './finding-decomposer.js';
 import { hasStructuredFinding } from './worker-report-shape.js';
 import { workerBudgetLimits } from './worker-budget.js';
-import { WORKER_INTERNAL_LANGUAGE, WORKER_REPORT_PROTOCOL } from './worker-report-protocol.js';
+import { WORKER_INTERNAL_LANGUAGE, buildWorkerReportProtocol } from './worker-report-protocol.js';
 import { findingsSignal } from './worker-report-protocol.js';
 import type { PeerSessionTurnExecutor } from './types.js';
 import type { WorkerFinalResult } from './worker-work-loop-types.js';
@@ -35,7 +35,7 @@ export const WORKER_CONDENSE_FINDINGS_PROMPT =
   'remaining VERIFIED finding on ONE line that starts with "ADDITIONAL VERIFIED FINDINGS:". Do NOT drop any ' +
   'finding and do NOT change any verdict: every [CONFIRMED] / [REFUTED] / [CORRECTED] tag and every file:line ' +
   'you cited must survive verbatim. Do NOT call any more tools. ' +
-  WORKER_INTERNAL_LANGUAGE + WORKER_REPORT_PROTOCOL;
+  WORKER_INTERNAL_LANGUAGE + buildWorkerReportProtocol('audit');
 
 /** The findings a report carries (the existing decomposer is the ONE parser). */
 export function countReportFindings(text: string): number {

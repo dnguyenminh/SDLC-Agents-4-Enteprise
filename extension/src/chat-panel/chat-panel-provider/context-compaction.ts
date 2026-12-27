@@ -10,6 +10,7 @@ import { CompactableSession, SessionMonitor, SessionCompactor, normalizeUsageToF
 import { ContextUsagePayload } from "../context-usage-tracker";
 import type { ContextUsageDeps } from "./context-usage";
 import { resolveMaxTokensFromEngine, sendContextUpdateMessage } from "./context-usage";
+import { CONTEXT_TIER_16K } from "../../pi-workflow/session-host/window-scaling-policy.js";
 
 /**
  * SA4E-182: Update context token usage after each LLM turn completes.
@@ -24,21 +25,44 @@ export async function updateContextUsageAfterTurn(deps: ContextUsageDeps): Promi
     if (!engine) return;
     const tabId = deps.getTabId();
     const detectedWindow = syncTurnWindow(deps, engine);
-
     const messages = engine.getChatHistory() || [];
     debugLog(`[ChatPanel] updateContextUsageAfterTurn: ${messages.length} messages, maxTokens=${detectedWindow || "default"}`);
-
-    countTurnTokens(deps, engine, messages, tabId);
-
-    // Send tab:contextUpdate with breakdown
+    countTurnMessages(deps, engine, messages, tabId);
     let payload = deps.getTracker().getUsagePayload(tabId);
     payload = await compactIfThreshold(deps, tabId, messages, payload);
-
     debugLog(`[ChatPanel] context payload: total=${payload.total.tokens}, conv=${payload.conversation.tokens}, mcp=${payload.mcpTools.tokens}, steer=${payload.steering.tokens}`);
+    if (isStaleZeroRecount(deps, messages, tabId, payload)) {
+      debugLog(`[ChatPanel] updateContextUsageAfterTurn: skip zero overwrite for tab ${tabId} (no messages, no live usage)`);
+      return;
+    }
     sendContextUpdateMessage(deps.sendToWebview, tabId, payload);
   } catch (err) {
     debugLog(`[ChatPanel] updateContextUsageAfterTurn error (non-fatal): ${(err as Error).message}`);
   }
+}
+
+/**
+ * SA4E-454 dot 8.1 Muc 2: a zero-total recount with NO live usage and NO
+ * messages is a stale recount (worker tab right after a webview reload) —
+ * sending it would overwrite the gauge with 0; the webview keeps
+ * tab.tokenCount from chat-state.json. Only Clear Chat (handlers-tab-io
+ * resetTabContextUsage) is allowed to send a real 0.
+ */
+function isStaleZeroRecount(deps: ContextUsageDeps, messages: any[], tabId: string, payload: ContextUsagePayload): boolean {
+  return messages.length === 0
+    && deps.getTracker().getLiveTokens(tabId) === undefined
+    && payload.total.tokens === 0;
+}
+
+/**
+ * SA4E-454 m3 Bug #5: an EMPTY webview history (worker tab / tab switch)
+ * must NOT wipe the REAL live usage — keep the tracker's liveTokens.
+ * SA4E-454 m3 review P1: an empty history must also NOT conjure the
+ * 1,875-token steering estimate — a fresh tab / Clear Chat shows 0 until
+ * a real turn (messages > 0) counts steering + tools.
+ */
+function countTurnMessages(deps: ContextUsageDeps, engine: PiWorkflowAdapter, messages: any[], tabId: string): void {
+  if (messages.length > 0) countTurnTokens(deps, engine, messages, tabId);
 }
 
 /**
@@ -68,8 +92,8 @@ function countTurnTokens(deps: ContextUsageDeps, engine: PiWorkflowAdapter, mess
   countTurnSteeringOnce(deps, tabId);
 
   // SA4E-182: Count MCP tool definitions (schema sent to LLM on every request).
-  // These are constant for the session — count once after engine has fetched tools.
-  if (!deps.getFlags().toolDefinitionsCounted) {
+  // These are constant for the session — count once per TAB after engine has fetched tools.
+  if (!deps.getFlags().isToolDefsCounted(tabId)) {
     void engine.listAvailableTools().then((tools: Array<{ name: string; description?: string; inputSchema?: unknown }>) => {
       if (tools.length > 0) { applyToolDefinitionTokens(deps, tabId, tools); }
     }).catch(() => { /* non-fatal */ });
@@ -83,18 +107,19 @@ function applyToolDefinitionTokens(deps: ContextUsageDeps, tabId: string, tools:
   ).join("\n");
   const usage = (deps.getTracker() as any).tabUsage?.get(tabId);
   if (usage) { usage.mcpTools = Math.ceil(toolText.length / 4); }
-  deps.getFlags().toolDefinitionsCounted = true;
+  deps.getFlags().markToolDefsCounted(tabId);
   debugLog(`[ChatPanel] Tool definitions counted: ${tools.length} tools, ~${Math.ceil(toolText.length / 4)} tokens`);
 }
 
 /** Estimate steering tokens on first call — match injectSteering() actual budget. */
 function countTurnSteeringOnce(deps: ContextUsageDeps, tabId: string): void {
   // System prompt base (~3500) + MAX_STEERING_CHARS (4000) = 7500 chars
-  if (!deps.getFlags().steeringCounted) {
+  // SA4E-454 m3 Bug #5: per-tab flag — every tab counts its own steering.
+  if (!deps.getFlags().isSteeringCounted(tabId)) {
     deps.getTracker().updateSteeringTokens(tabId, [
       "x".repeat(7500),
     ]);
-    deps.getFlags().steeringCounted = true;
+    deps.getFlags().markSteeringCounted(tabId);
   }
 }
 
@@ -105,7 +130,7 @@ async function compactIfThreshold(deps: ContextUsageDeps, tabId: string, message
   // Guard for small-context models: avoid aggressive compaction loops
   // For windows < 16k, raise threshold to 0.97 and require at least 6 messages
   const maxTokens = payload.maxTokens || 0;
-  const isSmallContext = maxTokens > 0 && maxTokens < 16384;
+  const isSmallContext = maxTokens > 0 && maxTokens < CONTEXT_TIER_16K;
   const messageThreshold = isSmallContext ? 6 : 2;
   const compactThreshold = isSmallContext ? 0.97 : COMPACT_USAGE_THRESHOLD; // avoid thrashing
 

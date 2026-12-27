@@ -75,21 +75,13 @@ export function metaFor(tabId: string, overrides?: Partial<PeerRegistryRegistrat
   };
 }
 
-export function makeHarness(opts?: {
-  promptTurn?: PromptTurnMock;
-  approval?: PeerToolApprovalHandler;
-}): PeerHarness {
-  const registry = new PeerRegistry();
-  const guards = new AntiLoopGuards();
-  const threads = new PeerThreadStore();
-  const tasks = new PeerTaskManager();
-  const promptTurn =
-    opts?.promptTurn ?? vi.fn(async () => ({ text: 'mock reply' }));
-  const ensureCalls: PeerSessionRequest[] = [];
-  const evictCalls: Array<[string, string]> = [];
-  const wrappedPrompts: string[] = [];
-  const turnOriginOpts: Array<{ turnOrigin?: string } | undefined> = [];
-  const capturingTurn = async (
+/** promptTurn wrapper that records every wrapped prompt + its turnOrigin opts. */
+function makeCapturingTurn(
+  promptTurn: PromptTurnMock,
+  wrappedPrompts: string[],
+  turnOriginOpts: Array<{ turnOrigin?: string } | undefined>,
+) {
+  return async (
     text: string,
     opts2?: { turnOrigin?: string },
     onToolEvent?: (e: unknown) => void,
@@ -99,20 +91,38 @@ export function makeHarness(opts?: {
     turnOriginOpts.push(opts2);
     return (promptTurn as (t: string, o?: unknown, ev?: unknown, th?: unknown) => Promise<{ text: string }>)(text, opts2, onToolEvent, onThinking);
   };
-  const gateway: PeerSessionGateway = {
-    ensureSessionHost: async (req) => {
-      ensureCalls.push(req);
-      return { promptTurn: capturingTurn };
-    },
+}
+
+/** Mock session gateway recording ensure/evict calls (TDD §11.3: no network). */
+function makeGateway(
+  ensureCalls: PeerSessionRequest[],
+  evictCalls: Array<[string, string]>,
+  capturingTurn: ReturnType<typeof makeCapturingTurn>,
+): PeerSessionGateway {
+  return {
+    ensureSessionHost: async (req) => { ensureCalls.push(req); return { promptTurn: capturingTurn }; },
     evictSessionHost: (root, tabId) => void evictCalls.push([root, tabId]),
   };
+}
+
+export function makeHarness(opts?: {
+  promptTurn?: PromptTurnMock;
+  approval?: PeerToolApprovalHandler;
+}): PeerHarness {
+  const registry = new PeerRegistry();
+  const guards = new AntiLoopGuards();
+  const threads = new PeerThreadStore();
+  const tasks = new PeerTaskManager();
+  const promptTurn = opts?.promptTurn ?? vi.fn(async () => ({ text: 'mock reply' }));
+  const ensureCalls: PeerSessionRequest[] = [];
+  const evictCalls: Array<[string, string]> = [];
+  const wrappedPrompts: string[] = [];
+  const turnOriginOpts: Array<{ turnOrigin?: string } | undefined> = [];
+  const capturingTurn = makeCapturingTurn(promptTurn, wrappedPrompts, turnOriginOpts);
+  const gateway = makeGateway(ensureCalls, evictCalls, capturingTurn);
   const busRef: { current?: PeerBus } = {};
   const bus = new PeerBus({
-    registry,
-    guards,
-    tasks,
-    threads,
-    gateway,
+    registry, guards, tasks, threads, gateway,
     dispatch: (tabId) => dispatchPeerTurn(busRef.current as PeerBus, tabId),
     approval: opts?.approval,
   });

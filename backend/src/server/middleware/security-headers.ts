@@ -22,16 +22,18 @@ export const securityHeaders: MiddlewareHandler = async (c, next) => {
   // The admin SPA relies on inline scripts + Babel (eval) + CDN libs, so
   // script-src must allow those; object-src/base-uri/frame-ancestors are locked
   // down to block plugin, base-tag, and clickjacking vectors.
-  c.header('Content-Security-Policy', [
-    "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "connect-src 'self'",
-    "font-src 'self' data:",
-    "object-src 'none'",
-    "base-uri 'self'",
-  ].join('; '));
+  if (!c.res.headers.has('Content-Security-Policy')) {
+    c.header('Content-Security-Policy', [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "connect-src 'self'",
+      "font-src 'self' data:",
+      "object-src 'none'",
+      "base-uri 'self'",
+    ].join('; '));
+  }
   // Remove server identification
   c.res.headers.delete('X-Powered-By');
 };

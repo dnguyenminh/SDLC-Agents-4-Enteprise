@@ -1,0 +1,301 @@
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-cli.test.ts > the R7 CLI — the refusals (exit code 2, ZERO writes) > REFUSES a mode conflict — it never silently picks one 313ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-prerequisites.test.ts > SA4E-460 UT — the prerequisite guard (C2) > UT-PRE-01: the guard passes when 009 and pgvector are present 1ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-prerequisites.test.ts > SA4E-460 UT — the prerequisite guard (C2) > UT-PRE-02: a missing column of 009 ⇒ KB_CHUNK_PREREQUISITE_MISSING 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-prerequisites.test.ts > SA4E-460 UT — the prerequisite guard (C2) > UT-PRE-03: a missing pgvector extension ⇒ KB_CHUNK_PREREQUISITE_MISSING 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-prerequisites.test.ts > SA4E-460 UT — the prerequisite guard (C2) > UT-PRE-04: the missing columns of 009 are listed 1ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-prerequisites.test.ts > SA4E-460 UT — the prerequisite guard (C2) > UT-PRE-05: the pre-flight REFUSES when 009 is absent (ZERO writes) 1ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-prerequisites.test.ts > SA4E-460 UT — the prerequisite guard (C2) > UT-PRE-06: the pre-flight REFUSES when pgvector is absent (ZERO writes) 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-prerequisites.test.ts > SA4E-460 UT — the prerequisite guard (C2) > UT-PRE-07: the pre-flight PASSES when both prerequisites are present 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/chunk-schema-ddl.test.ts > SA4E-460 UT — migration 010 DDL + ledger (C2) > UT-DDL-01: the four chunk tables are created and the DDL is idempotent (2 runs) 54ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/chunk-schema-ddl.test.ts > SA4E-460 UT — migration 010 DDL + ledger (C2) > UT-DDL-02: the second run skips the columns that already exist 9ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/chunk-schema-ddl.test.ts > SA4E-460 UT — migration 010 DDL + ledger (C2) > UT-DDL-03: the checksum is deterministic for the same ordered statement list 6ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/chunk-schema-ddl.test.ts > SA4E-460 UT — migration 010 DDL + ledger (C2) > UT-DDL-04: the ledger row carries every required field 3ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/chunk-schema-ddl.test.ts > SA4E-460 UT — migration 010 DDL + ledger (C2) > UT-DDL-05: the ledger row is written with the DDL in ONE transaction 6ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/chunk-schema-ddl.test.ts > SA4E-460 UT — migration 010 DDL + ledger (C2) > UT-DDL-06: the PostgreSQL DDL owns the HNSW index (m=16, ef_construction=64) 3ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/chunk-schema-ddl.test.ts > SA4E-460 UT — migration 010 DDL + ledger (C2) > UT-DDL-07: the SQLite DDL stores the vector as a BLOB (no pgvector) 1ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-boot-scan.test.ts > SA4E-460 UT — the broadened boot-path scan (F-4) > UT-SCAN-01: the scan covers the production files of the memory module 10ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-boot-scan.test.ts > SA4E-460 UT — the broadened boot-path scan (F-4) > UT-SCAN-02: the controlled migrations and the registry are EXEMPT 4ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-boot-scan.test.ts > SA4E-460 UT — the broadened boot-path scan (F-4) > UT-SCAN-03: the REAL memory module never imports a controlled migration 62ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-boot-scan.test.ts > SA4E-460 UT — the broadened boot-path scan (F-4) > UT-SCAN-04: a violating file is detected with its path 1ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-boot-scan.test.ts > SA4E-460 UT — the broadened boot-path scan (F-4) > UT-SCAN-05: the sources of the scanned files are readable 57ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-boot-scan.test.ts > SA4E-460 UT — the broadened boot-path scan (F-4) > UT-SCAN-06: __tests__ directories are exempt; production files are scanned 6ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.test.ts > migrate009PendingTaskBacklog — the schema change > adds the three backlog columns 39ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.test.ts > migrate009PendingTaskBacklog — the schema change > is IDEMPOTENT — a second run changes nothing 6ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.test.ts > migrate009PendingTaskBacklog — the schema change > creates the three indexes 3ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.test.ts > migrate009PendingTaskBacklog — the content-hash backfill > hashes the pre-existing CODE_ENRICHMENT rows 10ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.test.ts > migrate009PendingTaskBacklog — the content-hash backfill > skips an unparsable payload — the empty hash keeps it outside the index 4ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.test.ts > migrate009PendingTaskBacklog — the content-hash backfill > skips a LIVE duplicate — the unique index would reject the update 4ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.test.ts > migrate009PendingTaskBacklog — the content-hash backfill > does NOT hash the rows of another task type 3ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.test.ts > migrate009PendingTaskBacklog — the content-hash backfill > honours the backfill limit 4ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/ChunkSchemaReconciler.test.ts > SA4E-460 UT — ChunkSchemaReconciler (C2) > UT-CSR-01: PASS — the ledger row and the live schema agree 60ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/ChunkSchemaReconciler.test.ts > SA4E-460 UT — ChunkSchemaReconciler (C2) > UT-CSR-02: FAIL — a ledger row without its schema is a mismatch 2ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/ChunkSchemaReconciler.test.ts > SA4E-460 UT — ChunkSchemaReconciler (C2) > UT-CSR-03: FAIL — a schema without its ledger row is a mismatch 5ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/ChunkSchemaReconciler.test.ts > SA4E-460 UT — ChunkSchemaReconciler (C2) > UT-CSR-04: ABSENT — a never-installed chunk schema is not a mismatch 7ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/ChunkSchemaReconciler.test.ts > SA4E-460 UT — ChunkSchemaReconciler (C2) > UT-CSR-05: the reconciler is READ ONLY — it never mutates the schema 17ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/ChunkSchemaReconciler.test.ts > SA4E-460 UT — ChunkSchemaReconciler (C2) > UT-CSR-06: FAIL — a ledger checksum that differs from the canonical list 10ms
+✓ |unit| src/modules/memory/migrations/__tests__/020-reconciler.test.ts > SA4E-461 UT — reconciler version-20 states (TDD §4.4) > UT-M020-06: v10 PASS + v20 ABSENT stays PASS — boot health while 020 uninstalled 44ms
+✓ |unit| src/modules/memory/migrations/__tests__/020-reconciler.test.ts > SA4E-461 UT — reconciler version-20 states (TDD §4.4) > UT-M020-07: v10 PASS + v20 APPLIED => version20 APPLIED 15ms
+✓ |unit| src/modules/memory/migrations/__tests__/020-reconciler.test.ts > SA4E-461 UT — reconciler version-20 states (TDD §4.4) > UT-M020-08: v20 ledger row WITHOUT the column => FAIL (drift) 10ms
+✓ |unit| src/modules/memory/migrations/__tests__/020-reconciler.test.ts > SA4E-461 UT — reconciler version-20 states (TDD §4.4) > UT-M020-09: the column WITHOUT the v20 ledger row => FAIL (drift) 13ms
+✓ |unit| src/modules/memory/migrations/__tests__/020-add-knowledge-chunk-project-id.test.ts > SA4E-461 UT — migration 020 (add_knowledge_chunk_project_id) > UT-M020-01: apply adds the column, the index, the ledger row and backfills 92ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-runner.test.ts > SA4E-460 UT — the chunk CLI runner (C2) > UT-RUN-01: VERIFY succeeds when the live schema matches the ledger 58ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-runner.test.ts > SA4E-460 UT — the chunk CLI runner (C2) > UT-RUN-02: VERIFY fails (exit 1) when the ledger row is missing 52ms
+✓ |unit| src/modules/memory/migrations/__tests__/020-add-knowledge-chunk-project-id.test.ts > SA4E-461 UT — migration 020 (add_knowledge_chunk_project_id) > UT-M020-02: re-running the apply converges (idempotent — COM-3) 23ms
+✓ |unit| src/modules/memory/migrations/__tests__/020-add-knowledge-chunk-project-id.test.ts > SA4E-461 UT — migration 020 (add_knowledge_chunk_project_id) > UT-M020-03: FAIL LOUD — an un-backfillable row refuses the version (F-7) 25ms
+✓ |unit| src/modules/memory/migrations/__tests__/020-add-knowledge-chunk-project-id.test.ts > SA4E-461 UT — migration 020 (add_knowledge_chunk_project_id) > UT-M020-04: prerequisite refusal — version 010 table missing 32ms
+✓ |unit| src/modules/memory/migrations/__tests__/020-add-knowledge-chunk-project-id.test.ts > SA4E-461 UT — migration 020 (add_knowledge_chunk_project_id) > UT-M020-05: the F-7 timeout guard aborts a hung apply (APPLY_TIMEOUT) 36ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-runner.test.ts > SA4E-460 UT — the chunk CLI runner (C2) > UT-RUN-03: PLAN is read-only — it never writes 70ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-runner.test.ts > SA4E-460 UT — the chunk CLI runner (C2) > UT-RUN-04: APPLY writes the DDL and the ledger row in ONE transaction 69ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-cli.test.ts > the R7 CLI — the refusals (exit code 2, ZERO writes) > REFUSES a mode conflict carried by the env var 366ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-live.test.ts > R2 — the LIVE-DUPLICATE guard > SKIPS a row whose (entry_id, task_type) already has a LIVE row 35ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-live.test.ts > R2 — the LIVE-DUPLICATE guard > does NOT block a row whose entry has a live row of ANOTHER task type 7ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-live.test.ts > R2 — the LIVE-DUPLICATE guard > blocks a row whose entry has a live row of ANOTHER project (the dedupe key is not project-scoped) 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-live.test.ts > R3 — the re-queue clears the terminal markers > sets completed_at to NULL — a PENDING row is not terminal 6ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-live.test.ts > R4 — the re-queue writes the content hash (recipe A) > writes the sha256 of the canonical payload 4ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-live.test.ts > R4 — the re-queue writes the content hash (recipe A) > keeps the EMPTY hash for an unparsable payload and COUNTS it 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-live.test.ts > R1 — the candidate window excludes the context_overflow rows > leaves the context_overflow rows OUT of the window (the knob is OFF) 5ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-live.test.ts > R1 — the candidate window excludes the context_overflow rows > includes them once the knob is ON 2ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-drain.test.ts > planBacklogDrain — the READ-ONLY plan > measures the backlog without touching a single row 39ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-drain.test.ts > planBacklogDrain — the READ-ONLY plan > never crosses the project boundary 4ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-drain.test.ts > runBacklogDrain — the bounded, resumable run > re-queues the transient rows and dead-letters the terminal ones 9ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-drain.test.ts > runBacklogDrain — the bounded, resumable run > is IDEMPOTENT — a second run re-queues nothing 11ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-drain.test.ts > runBacklogDrain — the bounded, resumable run > is BOUNDED — the limit caps the number of processed rows 24ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-drain.test.ts > runBacklogDrain — the bounded, resumable run > is RESUMABLE — the next pass continues where the previous stopped 19ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-class.test.ts > retryAllFailed — the terminal rows are DEAD-LETTERED, never re-queued > marks a symbol_not_found row as dead-lettered and KEEPS it 43ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-class.test.ts > retryAllFailed — the terminal rows are DEAD-LETTERED, never re-queued > dead-letters EVERY terminal class (auth / budget / invalid_payload) 8ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-class.test.ts > retryAllFailed — the terminal rows are DEAD-LETTERED, never re-queued > NEVER deletes a dead-lettered row 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-class.test.ts > retryAllFailed — the terminal rows are DEAD-LETTERED, never re-queued > never re-queues an ALREADY dead-lettered row 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-class.test.ts > retryAllFailed — the transient rows are re-queued WITH the backoff > re-queues a network error and sets the backoff gate 25ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-class.test.ts > retryAllFailed — the transient rows are re-queued WITH the backoff > re-queues a provider 5xx and a timeout 4ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-class.test.ts > retryAllFailed — the context_overflow rows wait for the fix > does NOT re-queue a context_overflow row by default 2ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-class.test.ts > retryAllFailed — the context_overflow rows wait for the fix > re-queues it WITHOUT a backoff once the fix is deployed 2ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-class.test.ts > retryAllFailedDetailed — the per-class report > counts the rows per error class 4ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.requeue-class.test.ts > retryAllFailedDetailed — the per-class report > respects the task-type scope 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-probe.d33.test.ts > SA4E-468 R7.1 (D33) — the probe rolls back and tells the truth > reports the REAL collision of a LIVE group — the index rejected the second write 43ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-probe.d33.test.ts > SA4E-468 R7.1 (D33) — the probe rolls back and tells the truth > rolls back an ALREADY RESOLVED group — NO violation and ZERO write (the D33 test) 6ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-probe.d33.test.ts > SA4E-468 R7.1 (D33) — the probe rolls back and tells the truth > REFUSES to publish a report when a write survived the probe (fail-closed) 5ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-probe.d33.test.ts > SA4E-468 R7.1 (D33) — the probe rolls back and tells the truth > decides that a moved count or a moved hash is a leak (the pure decision) 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-probe.d33.test.ts > SA4E-468 R7.1 (D33) — the probe rolls back and tells the truth > recognises the PostgreSQL violation of the dedupe index (23505 + the index name) 1ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-runner.test.ts > SA4E-460 UT — the chunk CLI runner (C2) > UT-RUN-05: the ledger INSERT carries the canonical checksum and the count 79ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-runner.test.ts > SA4E-460 UT — the chunk CLI runner (C2) > UT-RUN-06: a controlled import in the memory module ⇒ REFUSAL (exit 2, ZERO writes) 1ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/kb-chunk-runner.test.ts > SA4E-460 UT — the chunk CLI runner (C2) > UT-RUN-07: the refusal happens in EVERY mode (the plan never lies) 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-drain.test.ts > runBacklogDrain — the bounded, resumable run > does NOT re-queue a context_overflow row unless the fix is deployed 9ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-drain.test.ts > runBacklogDrain — the bounded, resumable run > respects the task-type scope 7ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-probe.test.ts > the probe — the REAL unique violation (AC-B.13.3) > raises the REAL violation and rolls the probe back — ZERO write survives 52ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-probe.test.ts > the probe — the REAL unique violation (AC-B.13.3) > does NOT run when the probe is OFF 2ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-probe.test.ts > the probe — the REAL unique violation (AC-B.13.3) > reports WHY it did not run when no duplicate group exists 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-probe.test.ts > the probe — the REAL unique violation (AC-B.13.3) > names the constraint the index reported 4ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-probe.test.ts > the probe — the REAL unique violation (AC-B.13.3) > rejects a COLLIDING INSERT with the real violation (TDD AC-B.13.3) 15ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-probe.test.ts > the probe — the REAL unique violation (AC-B.13.3) > leaves NO row behind — the inserted row is rolled back 4ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.retry.test.ts > retryAllFailed (S1: scope + LIMIT + terminal exclusion) > re-queues only non-terminal FAILED tasks of the scope project (TC-SEC-01b) 77ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.retry.test.ts > retryAllFailed (S1: scope + LIMIT + terminal exclusion) > never touches another project (TC-SEC-01c / D-SEC-03) 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.retry.test.ts > retryAllFailed (S1: scope + LIMIT + terminal exclusion) > caps the number of re-queued rows at the requested limit (default 500) 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.retry.test.ts > retryAllFailed (S1: scope + LIMIT + terminal exclusion) > never exceeds the 500-row hard cap even when a larger limit is requested 219ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.retry.test.ts > retryAllFailed (S1: scope + LIMIT + terminal exclusion) > leaves PENDING/PROCESSING/COMPLETED rows alone 6ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.retry.test.ts > retryAllFailed (S1: scope + LIMIT + terminal exclusion) > fails closed when projectScope is missing or empty (D-SEC-02) 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.retry.test.ts > retryAllFailed (S1: scope + LIMIT + terminal exclusion) > returns 0 when no non-terminal FAILED task matches the scope 2ms
+✓ |unit| src/modules/memory/task-queue/__tests__/corpus-metrics.test.ts > SA4E-468 collectCorpusMetrics > UT-CM-01: counts entries by type, the searchable ratio and the vector count 114ms
+✓ |unit| src/modules/memory/task-queue/__tests__/corpus-metrics.test.ts > SA4E-468 collectCorpusMetrics > UT-CM-02: the project scope narrows entries and vectors 27ms
+✓ |unit| src/modules/memory/task-queue/__tests__/corpus-metrics.test.ts > SA4E-468 collectCorpusMetrics > UT-CM-03: an empty corpus gives zero ratios (no division by zero) 19ms
+✓ |unit| src/modules/memory/task-queue/__tests__/corpus-metrics.test.ts > SA4E-468 collectCorpusMetrics > UT-CM-04: the snapshot is read-only (no row changes) 19ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-tx.rollback.test.ts > SA4E-468 R7.1 (D33) — the transaction is ALWAYS rolled back > rolls back even when the callback completes WITHOUT an error 36ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-tx.rollback.test.ts > SA4E-468 R7.1 (D33) — the transaction is ALWAYS rolled back > keeps the error of the callback AND rolls back 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-tx.rollback.test.ts > SA4E-468 R7.1 (D33) — the transaction is ALWAYS rolled back > NEVER commits on a client-scoped adapter (the PostgreSQL path) 2ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.schema-detect.it.test.ts > SA4E-468 D34 — the index feature-detect is schema-aware (real PostgreSQL, multi-schema) > D34 — a same-named index in ANOTHER schema does NOT report the dedupe index READY 196ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-cli.test.ts > the R7 CLI — the refusals (exit code 2, ZERO writes) > REFUSES a PLAN without the project scope — the mutation is project-scoped 416ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-runner.test.ts > planBacklogHash — the READ-ONLY plan > writes NOTHING — the rows keep their status and their empty hash 102ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.dedupe-fail.test.ts > SA4E-468 migration 009 — dedupe index failure > UT-M9F-01: duplicate live rows with the same hash make the migration throw 43ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.dedupe-fail.test.ts > SA4E-468 migration 009 — dedupe index failure > UT-M9F-02: a clean table migrates and reports the dedupe index ready 7ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-runner.test.ts > planBacklogHash — the READ-ONLY plan > reports the CANONICAL groups — the column is never the grouping key 8ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-runner.test.ts > planBacklogHash — the READ-ONLY plan > never crosses the project or the task-type boundary 8ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-runner.test.ts > runBacklogHash — the resolution (R7-1, R7-2, R7-4) > keeps the SMALLER id and moves the other row to FAILED 32ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-runner.test.ts > runBacklogHash — the resolution (R7-1, R7-2, R7-4) > writes the dead-letter shape — the class, the marker and the error text 9ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-runner.test.ts > runBacklogHash — the resolution (R7-1, R7-2, R7-4) > classifies the moved row as duplicate_live when the report reads it back 11ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-runner.test.ts > runBacklogHash — the resolution (R7-1, R7-2, R7-4) > backfills the hash of the surviving live rows — recipe A 26ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-runner.test.ts > runBacklogHash — the resolution (R7-1, R7-2, R7-4) > is IDEMPOTENT — a second run resolves nothing (R7-7) 18ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-runner.test.ts > runBacklogHash — the resolution (R7-1, R7-2, R7-4) > does NOT touch the self-resolving pair (R7-6) 7ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-runner.test.ts > the bound of one pass — KB_BACKLOG_LIMIT (D16/D17) > caps the number of resolved GROUPS and REPORTS the cut 11ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-runner.test.ts > the bound of one pass — KB_BACKLOG_LIMIT (D16/D17) > does NOT report a cut when everything fits in the budget 11ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter-write.test.ts > markDeadLettered — the shared write contract (TDD §7.3.2, H-3) > RETAINS the row, keeps status FAILED and sets dead_lettered_at 37ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter-write.test.ts > markDeadLettered — the shared write contract (TDD §7.3.2, H-3) > never DELETEs the row — the count is unchanged 5ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter-write.test.ts > markDeadLettered — the shared write contract (TDD §7.3.2, H-3) > keeps a non-FAILED task on the FAILED status (no 5th TaskStatus is introduced) 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter-write.test.ts > markDeadLettered — the shared write contract (TDD §7.3.2, H-3) > clears next_attempt_at so the backoff gate never re-queues the task 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter-write.test.ts > markDeadLettered — the shared write contract (TDD §7.3.2, H-3) > works on the pre-009 schema — the marker is written even without error_class 17ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter-write.test.ts > markDeadLettered — the shared write contract (TDD §7.3.2, H-3) > fails closed when the dead_lettered_at marker column is missing 4ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter-write.test.ts > markDeadLettered — the shared write contract (TDD §7.3.2, H-3) > leaves the other rows untouched 2ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.schema-detect.it.test.ts > SA4E-468 D34 — the index feature-detect is schema-aware (real PostgreSQL, multi-schema) > D34 — the index of the CURRENT schema is still detected (no regression) 337ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.dedupe.test.ts > the partial unique dedupe index > rejects a duplicate LIVE row with the same key 48ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.dedupe.test.ts > the partial unique dedupe index > ALLOWS a FAILED row with the same key — the queue stays re-runnable 5ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.dedupe.test.ts > the partial unique dedupe index > ALLOWS a row with the empty hash — an unparsable payload never blocks the queue 3ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.dedupe.test.ts > the partial unique dedupe index > ALLOWS a different task type with the same entry + hash 5ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.earliest.test.ts > getEarliestActiveTimestamp > returns null when no tasks exist 27ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.earliest.test.ts > getEarliestActiveTimestamp > returns the started_at of a single PROCESSING task 5ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.earliest.test.ts > getEarliestActiveTimestamp > returns the MIN started_at among multiple PROCESSING tasks 2ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.earliest.test.ts > getEarliestActiveTimestamp > ignores PROCESSING tasks whose started_at is NULL and no pending exist → null 2ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.earliest.test.ts > getEarliestActiveTimestamp > falls back to now() when only PENDING tasks exist 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.earliest.test.ts > getEarliestActiveTimestamp > prefers PROCESSING started_at over the PENDING fallback 2ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.earliest.test.ts > getEarliestActiveTimestamp > returns null when only COMPLETED/FAILED tasks exist (nothing active) 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-cli.test.ts > the R7 CLI — the refusals (exit code 2, ZERO writes) > REFUSES an APPLY without KB_BACKLOG_ALLOW_WRITE=1 — it never reaches the DB 388ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.dedupe.test.ts > SA4E-468 PendingTaskRepository.create() dedupe > UT-DD-01: the same (entry_id, task_type, payload) returns the SAME id and one row 98ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.dedupe.test.ts > SA4E-468 PendingTaskRepository.create() dedupe > UT-DD-02: a different payload creates a NEW row 5ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.dedupe.test.ts > SA4E-468 PendingTaskRepository.create() dedupe > UT-DD-03: a FAILED row does not block a new task with the same content 5ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.dedupe.test.ts > SA4E-468 PendingTaskRepository.create() dedupe > UT-DD-04: a concurrent create (unique violation) resolves to the winner, not an error 7ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.schema-detect.it.test.ts > SA4E-468 D34 — the index feature-detect is schema-aware (real PostgreSQL, multi-schema) > D34 — an undetermined schema reports the index MISSING (fail closed, no driver error) 185ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-failures.test.ts > the HARD STOP — a group with more than 2 live rows (F-m13) > REFUSES with the new code and rolls the pass back — ZERO writes 72ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-failures.test.ts > the HARD STOP — a group with more than 2 live rows (F-m13) > reports the row ids of the hard-stopped group 13ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-failures.test.ts > the REAL unique violation — the 23505 mapping (F-m4) > maps the violation to the new code and rolls the pass back 10ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-01: the mode resolution accepts one flag or the env var 4ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-02: a mode conflict is refused 1ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-03: the target guard refuses a wrong database 1ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-04: the target guard accepts the UAT default 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-04b: the target guard accepts the test-stack database (sa4e_db_test) 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-05: prod requires KB_CHUNK_ALLOW_PROD=1 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-06: the write guard and the backup guard are both required 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-07: the boot path guard detects a controlled auto-apply 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-07b: the guard detects the controlled 010 import 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-07c: the guard detects the controlled registry 1ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-07d: the DDL helpers are NOT controlled migrations (they are allowed) 1ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-07e: the guard detects the controlled 020 import; its DDL helper is allowed 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-08: the REAL boot path never applies 009/010 1ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-09: the exit codes are 0 / 1 / 2 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-contract.test.ts > SA4E-460 UT — the chunk CLI contract (C2) > UT-CLI-10: the ledger attribution has deterministic defaults 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.purge.test.ts > purgeSupersededCompleted > keeps only the latest COMPLETED task per entry+type 79ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.purge.test.ts > purgeSupersededCompleted > never deletes PENDING, PROCESSING or FAILED tasks 8ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.purge.test.ts > purgeSupersededCompleted > retains one COMPLETED per distinct entry+type 5ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.purge.test.ts > purgeSupersededCompleted > returns 0 when there is nothing to purge 2ms
+✓ |unit| src/modules/memory/migrations/__tests__/009-pending-task-backlog.schema-detect.it.test.ts > SA4E-468 D34 — the SQLite branch of the detect is UNCHANGED > still finds the index of the SQLite catalog 66ms
+✓ |unit| src/modules/memory/task-queue/__tests__/content-hash.test.ts > stableStringify — the canonical serialization > sorts the object keys recursively 2ms
+✓ |unit| src/modules/memory/task-queue/__tests__/content-hash.test.ts > stableStringify — the canonical serialization > keeps the array order (the order is semantically meaningful) 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/content-hash.test.ts > stableStringify — the canonical serialization > drops the undefined values 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/content-hash.test.ts > stableStringify — the canonical serialization > serializes the primitives 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/content-hash.test.ts > computeContentHash — the sha256 of the canonical payload > is a 64-char lowercase hex digest 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/content-hash.test.ts > computeContentHash — the sha256 of the canonical payload > is stable across the key order 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/content-hash.test.ts > computeContentHash — the sha256 of the canonical payload > changes when the payload changes 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/content-hash.test.ts > computeContentHash — the sha256 of the canonical payload > is deterministic — the same payload always yields the same hash 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/content-hash.test.ts > computeContentHashFromStored — the hash of a STORED payload > matches the hash of the parsed object 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/content-hash.test.ts > computeContentHashFromStored — the hash of a STORED payload > returns the EMPTY hash for an unparsable payload (the safety rule) 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the canonical hash — recipe A (TDD §7.4.1) > is the sha256 of the CANONICAL payload — the key order does not matter 4ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the canonical hash — recipe A (TDD §7.4.1) > is EMPTY when the stored payload does not parse 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the grouping — the canonical key (TDD §7.4.1) > groups the rows that share (entry_id, task_type, canonical hash) 2ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the grouping — the canonical key (TDD §7.4.1) > does NOT group the rows of a different task type 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the grouping — the canonical key (TDD §7.4.1) > never groups the rows of a different entry 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the grouping — the canonical key (TDD §7.4.1) > excludes the groups with an EMPTY hash — the index ignores them 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the resolution — the survivor is the SMALLER id (R7-1) > keeps the row with the smaller id 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the resolution — the survivor is the SMALLER id (R7-1) > projects the resolved group — the survivor + the moved row 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the HARD STOP — a group with more than 2 live rows (F-m13) > detects the group and reports its row ids 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the HARD STOP — a group with more than 2 live rows (F-m13) > does NOT flag a group of exactly 2 rows 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the self-resolving pairs — same (entry_id, task_type), DIFFERENT hash (R7-6) > detects the pair and leaves it untouched 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the self-resolving pairs — same (entry_id, task_type), DIFFERENT hash (R7-6) > does NOT report a true collision as self-resolving 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-groups.test.ts > the self-resolving pairs — same (entry_id, task_type), DIFFERENT hash (R7-6) > counts the multi-row entry groups and the covered ones 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/missing-column.test.ts > SA4E-468 isMissingColumnError > UT-MC-01: recognises the missing-column errors of both engines + the typed marker error 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/missing-column.test.ts > SA4E-468 isMissingColumnError > UT-MC-02: any other error is NOT a missing column 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/missing-column.test.ts > SA4E-468 handleTaskError dead-letter failure handling > UT-MC-03: a missing marker column keeps the row FAILED and does not throw 4ms
+✓ |unit| src/modules/memory/task-queue/__tests__/missing-column.test.ts > SA4E-468 handleTaskError dead-letter failure handling > UT-MC-04: another database error is rethrown (never swallowed) 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter.test.ts > decideDeadLetter — the pure terminal / transient decision (TDD §4.1-§4.3) > treats symbol_not_found as terminal ⇒ dead_letter 2ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter.test.ts > decideDeadLetter — the pure terminal / transient decision (TDD §4.1-§4.3) > treats network as transient ⇒ retry_with_backoff (never a dead-letter) 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter.test.ts > decideDeadLetter — the pure terminal / transient decision (TDD §4.1-§4.3) > treats a provider 5xx as transient ⇒ retry_with_backoff 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter.test.ts > decideDeadLetter — the pure terminal / transient decision (TDD §4.1-§4.3) > treats a timeout as transient ⇒ retry_with_backoff 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter.test.ts > decideDeadLetter — the pure terminal / transient decision (TDD §4.1-§4.3) > treats the operator errors (auth / budget) as terminal ⇒ dead_letter 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter.test.ts > decideDeadLetter — the pure terminal / transient decision (TDD §4.1-§4.3) > treats a duplicate-live resolution as terminal ⇒ dead_letter (SA4E-468 R7) 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter.test.ts > decideDeadLetter — the pure terminal / transient decision (TDD §4.1-§4.3) > treats a context overflow as recoverable_after_fix ⇒ requeue_after_fix 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter.test.ts > decideDeadLetter — the pure terminal / transient decision (TDD §4.1-§4.3) > classifies an unrecognised error as unknown ⇒ retry_with_backoff 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter.test.ts > decideDeadLetter — the pure terminal / transient decision (TDD §4.1-§4.3) > treats a null / empty error as unknown and never as terminal 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/dead-letter.test.ts > decideDeadLetter — the pure terminal / transient decision (TDD §4.1-§4.3) > is pure — the same input always yields the same verdict 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-cli.test.ts > the R7 CLI — the refusals (exit code 2, ZERO writes) > REFUSES an APPLY without KB_BACKLOG_BACKUP_VERIFIED=1 310ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the mode channels (TDD §8.3) > defaults to PLAN — a run never writes by accident 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the mode channels (TDD §8.3) > reads the APPLY signal from the alias flag 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the mode channels (TDD §8.3) > reads the APPLY signal from the env var 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the mode channels (TDD §8.3) > REFUSES a conflict — it never silently picks one 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the mode channels (TDD §8.3) > accepts a conflict-free repetition of the same signal 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the target-database guard > allows the UAT database by default 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the target-database guard > REFUSES prod without KB_BACKLOG_ALLOW_PROD=1 5ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the target-database guard > allows prod WITH the flag 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the target-database guard > REFUSES an unknown database 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the target-database guard > REFUSES a mismatch between the target and the measured database 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the target-database guard > defaults the target to the UAT database 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the write guards (TDD §8.3 — the THREE simultaneous conditions) > refuses the write without KB_BACKLOG_ALLOW_WRITE=1 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the write guards (TDD §8.3 — the THREE simultaneous conditions) > refuses the write without KB_BACKLOG_BACKUP_VERIFIED=1 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the write guards (TDD §8.3 — the THREE simultaneous conditions) > allows the write when BOTH guards are set 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the read-only mode (kb:backlog:metrics) > is fixed to PLAN 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the read-only mode (kb:backlog:metrics) > refuses an APPLY signal with the mode-conflict code 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the self-proving header (the FIRST stdout line) > carries the argv, the env and the mode 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the self-proving header (the FIRST stdout line) > renders a missing env var as a dash 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the env knobs > parses a positive integer with a fallback 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the env knobs > reads the project scope 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-contract.test.ts > the env knobs > reads the task-type scope 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.reconcile.test.ts > reconcileOrphans — the dead-lettered rows are RETAINED > deletes the orphan rows but KEEPS the dead-lettered ones 46ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.reconcile.test.ts > reconcileOrphans — the dead-lettered rows are RETAINED > keeps a dead-lettered row even when its status is COMPLETED 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.reconcile.test.ts > reconcileOrphans — the dead-lettered rows are RETAINED > keeps the rows whose entry still exists 16ms
+✓ |unit| src/modules/memory/task-queue/__tests__/PendingTaskRepository.reconcile.test.ts > reconcileOrphans — the fail-closed path > deletes NOTHING when the dead_lettered_at marker column is missing 4ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backoff.test.ts > computeBackoffMs — the exponential curve > starts at the 5-second base delay 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backoff.test.ts > computeBackoffMs — the exponential curve > doubles the delay on every retry 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backoff.test.ts > computeBackoffMs — the exponential curve > clamps the curve at the 15-minute ceiling 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backoff.test.ts > computeBackoffMs — the exponential curve > never returns less than the floor 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backoff.test.ts > computeBackoffMs — the exponential curve > treats a non-numeric retry count as the first retry 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backoff.test.ts > computeBackoffMs — the ±20 % jitter > applies the LOW end of the band (random = 0) 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backoff.test.ts > computeBackoffMs — the ±20 % jitter > applies the HIGH end of the band (random = 1) 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backoff.test.ts > computeBackoffMs — the ±20 % jitter > keeps every value inside the ±20 % band around the raw delay 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backoff.test.ts > computeBackoffMs — the ±20 % jitter > NEVER exceeds the 15-minute ceiling — the jitter is clamped too 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backoff.test.ts > computeBackoff — the decision object > reports the raw delay, the jitter and the absolute timestamp 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backoff.test.ts > computeBackoff — the decision object > produces an ISO timestamp for the next attempt 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backoff.test.ts > the rate-limit floor > is 30 seconds — longer than the default curve 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-report.test.ts > the report — the shipped shape + the R7 fields (TDD §7.4.4) > carries EVERY field of the shipped BacklogDrainReport 96ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-report.test.ts > the report — the shipped shape + the R7 fields (TDD §7.4.4) > carries the R7 fields — the counters, the groups and the breakdowns 13ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-report.test.ts > the report — the shipped shape + the R7 fields (TDD §7.4.4) > publishes the GLOBAL residual broken down by project and by task type 9ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-report.test.ts > the report — the shipped shape + the R7 fields (TDD §7.4.4) > publishes the GLOBAL view of the collision structure (D28 — the context) 8ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.fallback-tag.f4.test.ts > fallbackTagExtraction F4: race guard + enrichment_status close > does NOT overwrite tags of an entry already enriched by the client (status=done) 119ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.fallback-tag.f4.test.ts > fallbackTagExtraction F4: race guard + enrichment_status close > pending entry gets tags written AND is closed to done/fallback (no stuck pending) 28ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-target-version.test.ts > SA4E-461 UT — cli-target-version (KB_CHUNK_TARGET_VERSION) > defaults to version 10 when the env var is unset or empty 4ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-target-version.test.ts > SA4E-461 UT — cli-target-version (KB_CHUNK_TARGET_VERSION) > selects version 20 (add_knowledge_chunk_project_id) 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-target-version.test.ts > SA4E-461 UT — cli-target-version (KB_CHUNK_TARGET_VERSION) > selects version 10 explicitly 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-target-version.test.ts > SA4E-461 UT — cli-target-version (KB_CHUNK_TARGET_VERSION) > trims the value before resolving 0ms
+✓ |unit| src/modules/memory/migrations/chunk/__tests__/cli-target-version.test.ts > SA4E-461 UT — cli-target-version (KB_CHUNK_TARGET_VERSION) > refuses an unknown version with KB_CHUNK_TARGET_VERSION_INVALID 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-context-overflow.test.ts > R1 — the context_overflow knob is OFF by default > is OFF when the env var is absent 2ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-context-overflow.test.ts > R1 — the context_overflow knob is OFF by default > is ON only for the exact value "1" 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-context-overflow.test.ts > R1 — the context_overflow knob is OFF by default > stays OFF for every other value (0 / true / yes / empty / spaces) 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-context-overflow.test.ts > R1 — the context_overflow knob is OFF by default > appears in the self-proving header (the transcript proves the mode) 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-context-overflow.test.ts > R1 — the context_overflow knob is OFF by default > is part of the env contract (the header lists it even when unset) 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-context-overflow.test.ts > R1 — the overflow-fix marker is pinned > matches the estimator of this build 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-cli-context-overflow.test.ts > R1 — the overflow-fix marker is pinned > explains WHY the rows are skipped and what the knob requires 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/processVectorEmbedding.knowledge-vectors.test.ts > SA4E-339: processVectorEmbeddingTask persists into knowledge_vectors > persists the embedding into knowledge_vectors with model + dimensions provenance 122ms
+✓ |unit| src/modules/memory/task-queue/__tests__/processVectorEmbedding.knowledge-vectors.test.ts > SA4E-339: processVectorEmbeddingTask persists into knowledge_vectors > UPSERTs on re-embedding the same entry (one row, latest vector + model wins) 22ms
+✓ |unit| src/modules/memory/task-queue/__tests__/processVectorEmbedding.knowledge-vectors.test.ts > SA4E-339: processVectorEmbeddingTask persists into knowledge_vectors > completes without writing when the entry was deleted after enqueue (obsolete, FK-safe) 13ms
+✓ |unit| src/modules/memory/task-queue/__tests__/processVectorEmbedding.knowledge-vectors.test.ts > SA4E-339: processVectorEmbeddingTask persists into knowledge_vectors > resets for retry when no embeddingService is wired (backend not ready) 6ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.loadPreviousContext.test.ts > UT-12: loadPreviousContext > returns context when previous entry has structured_map with summary 4ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.loadPreviousContext.test.ts > UT-12: loadPreviousContext > returns null for first section (no previous entry) 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.loadPreviousContext.test.ts > UT-12: loadPreviousContext > returns null when source is null (single ingest) 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.loadPreviousContext.test.ts > UT-12: loadPreviousContext > returns null when previous entry has empty structured_map 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.loadPreviousContext.test.ts > UT-12: loadPreviousContext > returns null when previous entry has no summary 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.loadPreviousContext.test.ts > UT-12: loadPreviousContext > returns null on DB error 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.handleTaskError.test.ts > SA4E-106/468: handleTaskError — the class-driven contract > marks task failed immediately for invalid_payload error 5ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.handleTaskError.test.ts > SA4E-106/468: handleTaskError — the class-driven contract > marks task failed immediately for symbol_not_found error 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.handleTaskError.test.ts > SA4E-106/468: handleTaskError — the class-driven contract > marks task failed immediately for invalid_json error 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.handleTaskError.test.ts > SA4E-106/468: handleTaskError — the class-driven contract > marks task failed immediately for entry_not_found error 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.handleTaskError.test.ts > SA4E-106/468: handleTaskError — the class-driven contract > DEAD-LETTERS a terminal error (the row is retained, never re-queued) 0ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.handleTaskError.test.ts > SA4E-106/468: handleTaskError — the class-driven contract > defers for retry on transient error with retries remaining 3ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.handleTaskError.test.ts > SA4E-106/468: handleTaskError — the class-driven contract > marks failed when max retries exhausted for transient error 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.handleTaskError.test.ts > SA4E-106/468: handleTaskError — the class-driven contract > does NOT re-queue for any non-retryable data errors 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.handleTaskError.test.ts > SA4E-106/468: handleTaskError — the class-driven contract > DOES defer for retry for transient LLM errors when retries remaining 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.handleTaskError.test.ts > SA4E-106/468: handleTaskError — the class-driven contract > does NOT re-queue a context_overflow error — it waits for the fix 1ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.it-crud.test.ts > TaskWorker Integration Tests > IT-01: Full CRUD lifecycle > creates entry, processes task, and updates structured_map 75ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.it-crud.test.ts > TaskWorker Integration Tests > IT-01b: priority queue ordering > claimNext/claimBatch return highest priority first, then created_at ASC 13ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.it-fallback.test.ts > TaskWorker Integration Tests > IT-03: Backward compatibility > processes old entry with structured_map="{}" without errors 73ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.it-fallback.test.ts > TaskWorker Integration Tests > IT-03: Backward compatibility > processes old entry with minimal structured_map without errors 12ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.it-fallback.test.ts > TaskWorker Integration Tests > IT-04: LLM timeout fallback > uses fallback extraction when LLM times out, still updates structured_map 21ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.it-context-chain.test.ts > TaskWorker Integration Tests > IT-02: Context chain between sections > passes section 1 summary as context to section 2 104ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.it-fallback.test.ts > TaskWorker Integration Tests > IT-07: structured_map fail -> tags still update > updates tags even when structured_map update fails 18ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.it-context-chain.test.ts > TaskWorker Integration Tests > IT-05: Context chain disabled > does not apply context chain when config disabled 13ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.it-context-chain.test.ts > TaskWorker Integration Tests > IT-06: Previous section fallback > returns null context when previous section has no summary 8ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.fallback-tag.ut79.test.ts > fallbackTagExtraction (STC UT-79..82 — LLM unavailable) > UT-79: fallback applies parent-path + content tags > payload source …/SA4E-337/BRD.md + #### STORY → sa4e, sa4e-337, brd, user-story 68ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.fallback-tag.ut79.test.ts > fallbackTagExtraction (STC UT-79..82 — LLM unavailable) > UT-79: fallback applies parent-path + content tags > CSV rows: immediate parent folder name is the fallback tag (BR-20) 12ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.fallback-tag.ut79.test.ts > fallbackTagExtraction (STC UT-79..82 — LLM unavailable) > UT-79: fallback applies parent-path + content tags > end-to-end: DB row is tagged, task COMPLETED, enrichment closed (F4) 28ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.fallback-tag.ut79.test.ts > fallbackTagExtraction (STC UT-79..82 — LLM unavailable) > UT-80: deduplication + denylist skip (BR-22/BR-23) > existing sa4e-337 + path SA4E-337 → single tag; denylisted diagrams folder unused 10ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.fallback-tag.ut79.test.ts > fallbackTagExtraction (STC UT-79..82 — LLM unavailable) > UT-80: deduplication + denylist skip (BR-22/BR-23) > denylisted parent falls through to the nearest non-denylisted ancestor (FSD EF-2) 5ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.fallback-tag.ut79.test.ts > fallbackTagExtraction (STC UT-79..82 — LLM unavailable) > UT-80: deduplication + denylist skip (BR-22/BR-23) > parent folder equal to the file name stem is added once (CSV backup/backup.md) 4ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.fallback-tag.ut79.test.ts > fallbackTagExtraction (STC UT-79..82 — LLM unavailable) > UT-82: nested secondary tag + root-level fallback + never empty > nested ticket folder: primary ticket tag + secondary attachments tag 9ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.fallback-tag.ut79.test.ts > fallbackTagExtraction (STC UT-79..82 — LLM unavailable) > UT-82: nested secondary tag + root-level fallback + never empty > root-level file falls back to `documents` (FSD TC-11 / Story 5 AC-3) 7ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.fallback-tag.ut79.test.ts > fallbackTagExtraction (STC UT-79..82 — LLM unavailable) > UT-82: nested secondary tag + root-level fallback + never empty > non-ticket path falls back to the parent folder tag (BR-20) 9ms
+✓ |unit| src/modules/memory/task-queue/__tests__/TaskWorker.fallback-tag.ut79.test.ts > fallbackTagExtraction (STC UT-79..82 — LLM unavailable) > UT-82: nested secondary tag + root-level fallback + never empty > never empty — empty source/content degrades to `unknown` (BR-08/BR-11/BR-24) 8ms
+✓ |unit| src/modules/memory/task-queue/__tests__/backlog-hash-cli.test.ts > the R7 CLI — the refusals (exit code 2, ZERO writes) > prints the self-proving header as the FIRST stdout line 959ms
+Test Files  45 passed (45)
+Tests  299 passed (299)

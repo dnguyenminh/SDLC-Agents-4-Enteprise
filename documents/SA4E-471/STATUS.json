@@ -1,0 +1,61 @@
+{
+  "ticket": "SA4E-471",
+  "title": "[P1] KB Doc-Graph: Backfill knowledge_graph_edges + Edge Lifecycle Sync + Multi-hop Expansion",
+  "epic": "SA4E-459",
+  "wave": "3",
+  "wavePeers": ["SA4E-469", "SA4E-470"],
+  "jiraStatus": "To Do (last verified 2026-12-23 by SM)",
+  "jiraPriority": "High",
+  "component": "backend",
+  "coordinator": "sm-agent",
+  "status": "DOCS_COMPLETE_PACKAGED — BRD/FSD/TDD/STP/STC/RTM/UG exist on disk; DOCX exported + attached to Jira 2026-12-23; awaiting SM close-out transition",
+  "reconciledAt": "2026-12-23",
+  "reconciledBy": "sm-agent (L3 unattended close-out run)",
+  "reconcileNote": "Previous STATUS (2026-12-21) marked FSD/TDD/STP/STC/TEST-REPORT as NOT STARTED and UG as NOT APPLICABLE — stale: FSD/TDD/STP/STC/RTM/UG all exist on disk (scan 2026-12-23). UG.md v1.0 created (backend-only assumption A5 superseded — error codes/backfill API are operator-facing).",
+  "phase": "Close-out (docs complete; implementation pending DEV dispatch)",
+  "gatePolicy": "D44 (User, 2026-12-18): 1 document set = 1 WAVE; Q5 resolved per-story (SM dispatch 2026-12-22).",
+  "acGroups": ["AC-E.1", "AC-E.2", "AC-E.3", "AC-E.4", "AC-E.5", "AC-E.6", "AC-E.7", "AC-E.8", "AC-E.9"],
+  "dependencies": [
+    { "key": "SA4E-460", "reason": "chunk + chunk_id for chunk-level edges (AC-E.6)", "jiraStatus": "In Progress", "blocking": "partial" },
+    { "key": "SA4E-461", "reason": "hybrid retrieval consumes multi-hop output; no hard gate", "jiraStatus": "In Progress", "blocking": false }
+  ],
+  "documentSet": {
+    "BRD": { "path": "documents/SA4E-471/BRD.md", "status": "DONE v1.0 (commit 8e01f1e6)", "docx": "BRD-v1.0-SA4E-471.docx (attached to Jira 2026-12-23)" },
+    "FSD": { "path": "documents/SA4E-471/FSD.md", "status": "DONE v1.0", "docx": "FSD-v1.0-SA4E-471.docx (attached to Jira 2026-12-23)" },
+    "TDD": { "path": "documents/SA4E-471/TDD.md", "status": "DONE v1.0", "docx": "TDD-v1.0-SA4E-471.docx (attached to Jira 2026-12-23)" },
+    "STP": { "path": "documents/SA4E-471/STP.md", "status": "DONE v1.0", "docx": "STP-v1.0-SA4E-471.docx (attached to Jira 2026-12-23)" },
+    "STC": { "path": "documents/SA4E-471/STC.md", "status": "DONE v1.0", "docx": "STC-v1.0-SA4E-471.docx (attached to Jira 2026-12-23)" },
+    "RTM": { "path": "documents/SA4E-471/RTM.md", "status": "DONE v1.0", "docx": "RTM-v1.0-SA4E-471.docx (attached to Jira 2026-12-23)" },
+    "UG": { "path": "documents/SA4E-471/UG.md", "status": "DONE v1.0 (was NOT APPLICABLE — reconciled)", "docx": "UG-v1.0-SA4E-471.docx (attached to Jira 2026-12-23)" },
+    "TEST-REPORT": { "status": "PENDING — after DEV implementation" },
+    "diagrams": { "status": "12 drawio + 12 png on disk; 12 drawio attached to Jira 2026-12-23" }
+  },
+  "saNotes": [
+    "F9: canonical schema lacks UNIQUE(source_id, target_id, relation) — AC-E.2 requires adding the unique index (both dialects); reserve migration number (K7: next free = 011)",
+    "F5: entry-update path does not sync edges — edge-refresh contract defined in TDD",
+    "Edge-relation vocabulary canonicalized in TDD (SUPERSEDES/RELATES_TO/REFERENCE set)",
+    "chunk_id column design for AC-E.6 (additive, nullable until SA4E-460)",
+    "documents/ARCHITECTURE.md L246 schema is stale vs live schema (schema/tables.ts:70-80)"
+  ],
+  "releaseConstraints": {
+    "version": "1.56.0 (GIỮ NGUYÊN)",
+    "prodDb": "sa4e_db ZERO-WRITE tới khi User duyệt Deploy Prod cuối",
+    "gitRules": "commit pathspec tường minh (-- <paths>)"
+  },
+  "nextSteps": [
+    "SM: Jira transition To Do → Done + close-out comment (2026-12-23)"
+  ],
+  "lastUpdated": "2026-12-23T00:00:00Z",
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "9/9 PASS",
+    "tests": "7 files / 36 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 10,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  }
+}

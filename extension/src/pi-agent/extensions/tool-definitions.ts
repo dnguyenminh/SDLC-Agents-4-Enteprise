@@ -33,9 +33,25 @@ export const TOOLS: ToolDefinition[] = [
     },
   },
   {
+    name: 'mem_generate',
+    label: 'Memory Generate (RAG + CRAG)',
+    description: 'Generate a cited answer from the knowledge base using hybrid retrieval, enough-context loop and CRAG. Read-only: never writes workspace files.',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Question or knowledge/docs lookup' },
+        options: { type: 'object', description: 'Optional loopRounds / maxTokens / stream / async settings' },
+      },
+      required: ['query'],
+    },
+  },
+  {
     name: 'mem_ingest',
     label: 'Memory Ingest',
-    description: 'Ingest knowledge into memory',
+    description:
+      'Ingest a SHORT inline note or lesson learned into memory (passes content through context). ' +
+      'Do NOT use for workspace files or folders — for one file use execute_dynamic_tool(toolName: "mem_ingest_file", arguments: { file_path, type }) (zero-context); ' +
+      'for an entire folder (e.g. "documents/") use kb_batch_index(action: "start", dir: "documents").',
     parameters: {
       type: 'object',
       properties: { content: { type: 'string' }, type: { type: 'string' }, tags: { type: 'string' } },
@@ -90,6 +106,8 @@ export const TOOLS: ToolDefinition[] = [
 ];
 
 export const MAX_STRING_PARAM_LENGTH = 4000;
+/** Base64 file payload cap (~15 MB raw file) so backend RAG chunking receives full documents. */
+export const MAX_BASE64_PARAM_LENGTH = 20 * 1024 * 1024;
 
 /** Validate tool parameters against schema (hardened per SEC-324-03). */
 export function validateParams(schema: any, params: Record<string, unknown>): { valid: boolean; error?: string } {
@@ -101,8 +119,9 @@ export function validateParams(schema: any, params: Record<string, unknown>): { 
       if (!(field in params)) return { valid: false, error: `Missing required field: ${field}` };
     }
     for (const [key, value] of Object.entries(params)) {
-      if (typeof value === "string" && value.length > MAX_STRING_PARAM_LENGTH) {
-        return { valid: false, error: `Field '${key}' exceeds ${MAX_STRING_PARAM_LENGTH} chars` };
+      const cap = key === "content_base64" ? MAX_BASE64_PARAM_LENGTH : MAX_STRING_PARAM_LENGTH;
+      if (typeof value === "string" && value.length > cap) {
+        return { valid: false, error: `Field '${key}' exceeds ${cap} chars` };
       }
     }
     return { valid: true };
@@ -123,6 +142,7 @@ export function isDiscoveryTool(toolName: string): boolean {
 export const TOOL_ALLOWLIST: ReadonlySet<string> = new Set([
   "jira_get_issue",
   "mem_search",
+  "mem_generate",
   "mem_ingest",
   "code_search",
   "get_curated_context",

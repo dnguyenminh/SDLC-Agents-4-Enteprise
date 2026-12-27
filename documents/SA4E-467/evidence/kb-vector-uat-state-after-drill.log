@@ -1,0 +1,11 @@
+=== SA4E-467 BATCH 2 — the UAT state after the D-2a rollback drill (READ-ONLY probe) ===
+captured at: 2026-12-17T02:38:00+07:00
+target: sa4e_db_uat (UAT) — the drill restored the corpus to 2,591 rows
+=== UAT sa4e_db_uat — the final state after the D-2a drill ===
+knowledge_vectors rows: 2591
+with embedding: 2010
+stale (needs_reindex): 581
+provenance: [{"provenance_source":"legacy_bytea_converted","c":2010},{"provenance_source":"legacy_bytea_hash_space","c":581}]
+indexes: [{"schemaname":"public","indexname":"idx_kv_embedding_hnsw"},{"schemaname":"public","indexname":"idx_kv_entry"},{"schemaname":"public","indexname":"idx_kv_entry_uidx"},{"schemaname":"public","indexname":"idx_kv_model"},{"schemaname":"public","indexname":"idx_kv_needs_reindex"},{"schemaname":"public","indexname":"knowledge_vectors_pkey"}]
+leftover fixture schemas: []
+models: [{"model":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","c":2010},{"model":"sin-hash-fallback","c":581}]

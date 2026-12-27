@@ -17,6 +17,13 @@ import {
   AgentOutput,
 } from "../mcp/state-types";
 import { ContextUsagePayload } from "./context-usage-tracker";
+/** The inline approval card of a blocked sandbox_exec call (sandbox-approval-preview.ts). */
+import type { SandboxApprovalDetail as ToolApprovalDetail } from "../pi-workflow/session-host/sandbox-approval-preview";
+import type { ChatSteerQueueInboundMessage, ChatSteerQueueOutboundMessage } from "./steer-queue-protocol";
+export type {
+  SteerDeliveryStatus, QueueItemStatus, QueueRunState, QueuePauseReason,
+  SteerQueueErrorCode, AttachmentSummary, QueueItemSummary, TurnCompletionReason,
+} from "./steer-queue-protocol";
 
 // === Context & Attachment Types ===
 
@@ -58,6 +65,14 @@ export interface ChatModelEntry {
   contextWindow?: number;
   /** Model's max OUTPUT tokens (max_tokens / max_completion_tokens) when the gateway's /v1/models reports it. CHAT-LOOP-CONT: used by budget gates instead of hardcoded 16384. */
   maxOutputTokens?: number;
+  /** SA4E-454 dot 8.3: display label of the owning provider ("Nvidia", "LM Studio", …). */
+  provider?: string;
+  /** SA4E-454 dot 8.3: raw provider id (registry key) — drives the provider switch. */
+  providerId?: string;
+  /** SA4E-454 dot 8.3: owning profile id (multi-provider profiles in globalState). */
+  profileId?: string;
+  /** SA4E-454 dot 8.3: rateMultiplier === 0 (free-tier model). */
+  isFree?: boolean;
 }
 
 // === Webview → Extension Messages ===
@@ -66,13 +81,19 @@ export type ChatWebviewToExtMessage =
   | { type: "chat:userMessage"; text: string; context?: ContextItem[]; attachments?: AttachmentItem[]; tabId?: string }
   | { type: "chat:approvalAction"; decision: ApprovalDecision; feedback?: string }
   | { type: "chat:graphNodeClick"; nodeId: string }
-  | { type: "chat:cancelStream"; streamId?: string; tabId?: string }
+  | { type: "chat:cancelStream"; streamId?: string; tabId?: string; scope?: "current_only" | "all" }
   | { type: "chat:clearHistory" }
   | { type: "chat:resumePipeline"; threadId: string; runId?: string }
   | { type: "chat:startFresh" }
   | { type: "chat:pickContext"; contextType: "file" | "folder" | "problems" | "gitDiff" | "terminal" | "spec" | "currentFile" | "steering" | "mcp" }
   | { type: "chat:pickAttachment" }
-  | { type: "chat:setModel"; model: string }
+  /** SA4E-454 dot 8.3: providerId/profileId carry the real provider switch (explicit picks only). */
+  | { type: "chat:setModel"; model: string; providerId?: string; profileId?: string; explicit?: boolean }
+  /** SA4E-454 dot 8.3: the picker's "Connect Integration" (Ctrl+A) opens the Settings panel. */
+  | { type: "chat:openSettings" }
+  | { type: "chat:setThinkingCapChars"; value: number }
+  | { type: "chat:jobsRefresh" }
+  | { type: "chat:jobAction"; action: "pause" | "resume" | "cancel" | "clearFinished"; jobId?: string }
   | { type: "chat:setMode"; mode: AutopilotMode }
   | { type: "chat:applyCode"; code: string; filePath?: string }
   | { type: "chat:insertCode"; code: string }
@@ -82,14 +103,15 @@ export type ChatWebviewToExtMessage =
   | { type: "tab:rename"; payload: { tabId: string; newName: string } }
   | { type: "chat:saveState"; payload: { tabs: unknown[]; activeTabId: string } }
   | { type: "chat:selectAgent"; agentId: string | null }
-  | { type: "chat:toolApproval"; toolId: string; decision: string; rememberPattern?: string }
+  | { type: "chat:toolApproval"; toolId: string; decision: string; rememberPattern?: string; scope?: string }
   /** SA4E-369: export the ACTIVE conversation (tab model incl. tool calls/results) to a file. */
   | { type: "chat:exportConversation"; format: "markdown" | "json"; tab: { id?: string; name?: string; messages: unknown[] }; model?: string; mode?: string }
   /** SA4E-369: copy ONE message (or one tool call) as Markdown to the clipboard. */
   | { type: "chat:copyMessage"; entry: Record<string, unknown> }
   | { type: "ready" }
   | { type: "refresh" }
-  | { type: "chat:chatHistory" };
+  | { type: "chat:chatHistory" }
+  | ChatSteerQueueInboundMessage;
 
 // === Extension → Webview Messages ===
 
@@ -140,13 +162,13 @@ export type ChatExtToWebviewMessage =
       total: number }
   /** Fix J: a tool is waiting for user consent — the webview shows Approve/Reject on the working bar.
    *  SA4E-369 S-02: `peer` marks the same surface for a peer-turn tool call (D6 human approval). */
-  | { type: "chat:toolApprovalPending"; toolId: string; toolName: string; peer?: boolean; originTabId?: string }
+  | { type: "chat:toolApprovalPending"; toolId: string; toolName: string; peer?: boolean; originTabId?: string; detail?: ToolApprovalDetail }
   | { type: "chat:contextPicked"; item: ContextItem }
   | { type: "chat:configUpdate"; model: string; mode: AutopilotMode; availableModels: ModelOption[] }
-  | { type: "chat:models"; provider: string; models: ChatModelEntry[]; selected: string; supportsAuto: boolean }
+  | { type: "chat:models"; provider: string; models: ChatModelEntry[]; selected: string; supportsAuto: boolean; selectedProfileId?: string }
   | { type: "chat:workingStatus"; working: boolean; label?: string; tabId?: string }
   | { type: "tab:updated"; payload: { tabs: Array<{ id: string; name: string; messages: unknown[]; tokenCount: number; maxTokens: number }>; activeTabId: string } }
-  | { type: "tab:contextUpdate"; payload: { tabId: string; tokenCount: number; maxTokens: number; percentage: number; threshold: string; breakdown?: { conversation: number; mcpTools: number; steering: number } } }
+  | { type: "tab:contextUpdate"; payload: { tabId: string; tokenCount: number; maxTokens: number; percentage: number; threshold: string; breakdown?: { conversation: number; mcpTools: number; steering: number }; breakdownTokens?: { conversation: number; mcpTools: number; steering: number }; tier?: "small" | "medium" | "large"; modelId?: string } }
   | { type: "chat:steeringLoaded"; rules: Array<{ name: string; file: string }> }
   | { type: "chat:agentsLoaded"; agents: Array<{ id: string; name: string; description: string; role?: string; phase?: string; model?: string; personaBody: string }> }
   | { type: "chat:hookTriggered"; hook: { name: string; type: string; status: "running" | "completed" | "skipped" } }
@@ -159,5 +181,8 @@ export type ChatExtToWebviewMessage =
   | { type: "chat:agentSwitched"; agentId: string | null; agentName: string; success: boolean; tabId?: string; sessionRole?: string; sessionPhase?: string; error?: string }
   | { type: "serverStatus"; status: "connected" | "disconnected" | "failed" }
   | { type: "chat:mcpServers"; servers: Array<{ name: string; status: string }> }
+  | { type: "chat:harnessConfig"; thinkingCapChars: number }
+  | { type: "chat:jobsState"; jobs: Array<{ id: string; kind: string; status: string; total: number; cursor: number; succeeded: number; skipped: number; failed: number; errorCount: number; lastError?: string; createdAt: string; updatedAt: string }> }
   | { type: "chat:engineEvent"; id: number; event: string; data: unknown; runId?: string; originTabId?: string }
-  | { type: "chat:engineResync"; runId?: string; summary: Record<string, unknown>; state?: Record<string, unknown>; originTabId?: string };
+  | { type: "chat:engineResync"; runId?: string; summary: Record<string, unknown>; state?: Record<string, unknown>; originTabId?: string }
+  | ChatSteerQueueOutboundMessage;

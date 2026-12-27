@@ -1,0 +1,6 @@
+{"level":30,"time":1798158384595,"pid":34748,"hostname":"WIN-LK2TQOOAELR","name":"embedding-service","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","cacheDir":"C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\backend\\.code-intel\\models-cache","dtype":"q8","msg":"Loading ONNX embedding model"}
+{"backend":"onnx","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","dim":384,"cold_ms":1124,"warm_p50_ms":4.8,"warm_p95_ms":11.5,"warm_max_ms":18.1}
+{"level":30,"time":1798158386894,"pid":39800,"hostname":"WIN-LK2TQOOAELR","name":"embedding-service","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","cacheDir":"C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\backend\\.code-intel\\models-cache","dtype":"q8","msg":"Loading ONNX embedding model"}
+{"backend":"onnx","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","dim":384,"cold_ms":1064,"warm_p50_ms":4.1,"warm_p95_ms":5.1,"warm_max_ms":18.9}
+{"level":30,"time":1798158388992,"pid":46440,"hostname":"WIN-LK2TQOOAELR","name":"embedding-service","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","cacheDir":"C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\backend\\.code-intel\\models-cache","dtype":"q8","msg":"Loading ONNX embedding model"}
+{"backend":"onnx","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","dim":384,"cold_ms":1024,"warm_p50_ms":4.2,"warm_p95_ms":6.4,"warm_max_ms":7.1}

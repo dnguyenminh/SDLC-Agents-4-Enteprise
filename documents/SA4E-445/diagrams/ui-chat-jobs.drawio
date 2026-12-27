@@ -1,0 +1,147 @@
+<mxGraphModel dx="1600" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1040" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="SA4E-445 Wireframe — VS Code Chat Panel: Durable Background Jobs UI" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=16;fontStyle=1;align=left;spacingLeft=16;" vertex="1" parent="1">
+      <mxGeometry x="20" y="20" width="1560" height="50" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="c_sidebar" value="1. Sidebar Row (#oc-sb-jobs)" style="swimlane;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;html=1;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="20" y="90" width="320" height="230" as="geometry"/>
+    </mxCell>
+    <mxCell id="sb_hdr" value="SDLC Chat Sidebar" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=11;fontStyle=1;" vertex="1" parent="c_sidebar">
+      <mxGeometry x="20" y="40" width="280" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="sb_row" value="Background Jobs          #oc-jobs-val: 1 running · 45%" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="c_sidebar">
+      <mxGeometry x="20" y="90" width="280" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="sb_states" value="Summary states: Idle | N running · X% | N paused · X% | completed with errors · cursor/total | failed · cursor/total" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=10;align=left;spacingLeft=8;" vertex="1" parent="c_sidebar">
+      <mxGeometry x="20" y="150" width="280" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="c_banner" value="2. Main Chat Jobs Banner (#oc-jobs-banner inside #chat-main)" style="swimlane;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;html=1;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="380" y="90" width="600" height="510" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_pos" value="Anchored before #context-notice or #chat-input-area" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=10;fontStyle=2;" vertex="1" parent="c_banner">
+      <mxGeometry x="20" y="40" width="560" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="bn_run" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="c_banner">
+      <mxGeometry x="20" y="90" width="560" height="110" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_run_txt" value="State A (Running/Queued): kb-doc-index · running · 9/20 (45%)" style="text;html=1;align=left;fontSize=11;fontStyle=1;whiteSpace=wrap;" vertex="1" parent="c_banner">
+      <mxGeometry x="30" y="100" width="380" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_run_pause" value="Pause" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;fontStyle=1;" vertex="1" parent="c_banner">
+      <mxGeometry x="430" y="100" width="60" height="24" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_run_cancel" value="Cancel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;fontStyle=1;" vertex="1" parent="c_banner">
+      <mxGeometry x="500" y="100" width="60" height="24" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_run_bar_bg" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e2e8f0;strokeColor=#94a3b8;" vertex="1" parent="c_banner">
+      <mxGeometry x="30" y="136" width="530" height="12" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_run_bar_fg" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2563eb;strokeColor=#2563eb;" vertex="1" parent="c_banner">
+      <mxGeometry x="30" y="136" width="240" height="12" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_run_meta" value="job-abc123 — ok: 7, skip: 1, fail: 1  |  color: --vscode-progressBar-background (#2563eb)" style="text;html=1;align=left;fontSize=10;whiteSpace=wrap;" vertex="1" parent="c_banner">
+      <mxGeometry x="30" y="158" width="530" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="bn_pause" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="c_banner">
+      <mxGeometry x="20" y="220" width="560" height="110" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_pause_txt" value="State B (Paused, cursor &lt; total): kb-doc-index · paused · 9/20 (45%)" style="text;html=1;align=left;fontSize=11;fontStyle=1;whiteSpace=wrap;" vertex="1" parent="c_banner">
+      <mxGeometry x="30" y="230" width="380" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_pause_res" value="Resume" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;fontStyle=1;" vertex="1" parent="c_banner">
+      <mxGeometry x="430" y="230" width="60" height="24" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_pause_can" value="Cancel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;fontStyle=1;" vertex="1" parent="c_banner">
+      <mxGeometry x="500" y="230" width="60" height="24" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_pause_meta" value="job-abc123 — cancel works on paused OR orphaned persisted jobs (commit 6e558084)&#xa;Progress bar: 45% | Resume continues strictly from job.cursor" style="text;html=1;align=left;fontSize=10;whiteSpace=wrap;" vertex="1" parent="c_banner">
+      <mxGeometry x="30" y="268" width="530" height="40" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="bn_err" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="c_banner">
+      <mxGeometry x="20" y="350" width="560" height="140" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_err_txt" value="State C (Finished / Failed / With Errors): completed with errors · 20/20 (100%)" style="text;html=1;align=left;fontSize=11;fontStyle=1;whiteSpace=wrap;" vertex="1" parent="c_banner">
+      <mxGeometry x="30" y="360" width="460" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_err_dis" value="×" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;fontStyle=1;" vertex="1" parent="c_banner">
+      <mxGeometry x="530" y="358" width="30" height="24" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_err_bar" value="Bar colors: #22c55e (ok) | #f59e0b (partial errors) | #ef4444 (failed OR ok=0 &amp;amp; fail&amp;gt;0)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;" vertex="1" parent="c_banner">
+      <mxGeometry x="30" y="390" width="530" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="bn_err_grp" value="errorGroups (renderErrorGroups):  3× HTTP 500 timeout  |  1× Permission denied&#xa;lastError fallback: shown ONLY when errorGroups is empty (commit b7e0dffd)&#xa;Dismiss (×) persists { jobId: true } in localStorage[&quot;oc_dismissed_jobs_v1&quot;]" style="text;html=1;align=left;fontSize=10;whiteSpace=wrap;" vertex="1" parent="c_banner">
+      <mxGeometry x="30" y="420" width="530" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="c_popup" value="3. Background Jobs Popup (#oc-sidebar-popup)" style="swimlane;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;html=1;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="1020" y="90" width="560" height="510" as="geometry"/>
+    </mxCell>
+    <mxCell id="pp_hdr" value="Title: Background Jobs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;fontStyle=1;align=left;spacingLeft=10;" vertex="1" parent="c_popup">
+      <mxGeometry x="20" y="40" width="520" height="34" as="geometry"/>
+    </mxCell>
+    <mxCell id="pp_clear" value="Clear finished (data-job-action=&quot;clearFinished&quot;)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;fontStyle=1;" vertex="1" parent="c_popup">
+      <mxGeometry x="290" y="84" width="250" height="26" as="geometry"/>
+    </mxCell>
+    <mxCell id="pp_card1" value="Job Card: kb-doc-index   [running · 45%]&#xa;id: job-abc123  |  Progress bar (6px)  |  9/20 (ok: 7, skip: 1, fail: 1)&#xa;errorGroups: 2× Timeout&#xa;recentErrors (max-height:110px, scroll):&#xa;  • docs/spec.md: Timeout&#xa;  • docs/plan.md: Timeout&#xa;Actions: [Pause]  [Cancel]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;align=left;spacingLeft=10;verticalAlign=top;spacingTop=8;" vertex="1" parent="c_popup">
+      <mxGeometry x="20" y="120" width="520" height="150" as="geometry"/>
+    </mxCell>
+    <mxCell id="pp_card2" value="Job Card: kb-doc-index   [failed · 60%]  (commit b7e0dffd: displayStatus)&#xa;id: job-def456  |  Progress bar (6px)  |  12/20 (ok: 10, skip: 0, fail: 2)&#xa;errorGroups: 2× EACCES  (ALWAYS shown alongside recentErrors)&#xa;recentErrors: • docs/x.md: EACCES  • docs/y.md: EACCES  (lastError fallback only if both empty)&#xa;Actions: [Resume] (primary, shown when paused/failed/cancelled &amp; cursor &lt; total)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;spacingLeft=10;verticalAlign=top;spacingTop=8;" vertex="1" parent="c_popup">
+      <mxGeometry x="20" y="290" width="520" height="120" as="geometry"/>
+    </mxCell>
+    <mxCell id="pp_empty" value="Empty state: &quot;No durable background jobs yet.&quot;&#xa;Note: Popup re-renders live while open if title === &quot;Background Jobs&quot;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=10;align=left;spacingLeft=10;" vertex="1" parent="c_popup">
+      <mxGeometry x="20" y="430" width="520" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="c_proto" value="4. Clear All History &amp; Message Protocol (Webview &lt;-&gt; Extension Host)" style="swimlane;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;html=1;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="20" y="660" width="1560" height="240" as="geometry"/>
+    </mxCell>
+    <mxCell id="pr_clear" value="chat:clearAllHistory&#xa;(chat-history-clear.js)&#xa;1. Reset tabs, messageHistory, tabRunning, tabLabel&#xa;2. Call S.dismissFinishedJobs()&#xa;3. Create 1 fresh &quot;Chat 1&quot; tab &amp; saveStateToDisk()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;align=left;spacingLeft=10;" vertex="1" parent="c_proto">
+      <mxGeometry x="30" y="50" width="330" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="pr_wv" value="Webview (chat-jobs-ui.js)&#xa;• Init &amp; Popup open -&gt; chat:jobsRefresh&#xa;• Button click -&gt; chat:jobAction { action, jobId }&#xa;• Dismiss (×) -&gt; localStorage only (no host call)&#xa;• S.dismissFinishedJobs() -&gt; dismiss + clearFinished" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=10;align=left;spacingLeft=10;" vertex="1" parent="c_proto">
+      <mxGeometry x="430" y="50" width="350" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="pr_host" value="Extension Host (handlers-simple.ts / handlers-common.ts)&#xa;• normRoot() normalizes win32 workspaceRoot case&#xa;• Subscribes onDurableJobsChanged() once&#xa;• Keeps live sender map for live push&#xa;• Errors -&gt; chat:error { code: &quot;JOB_ACTION_FAILED&quot; }" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;align=left;spacingLeft=10;" vertex="1" parent="c_proto">
+      <mxGeometry x="850" y="50" width="360" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="pr_reg" value="DurableJobRegistry&#xa;• listDurableJobs() -&gt; DurableJobSummary[]&#xa;• pauseDurableJob() / cancelDurableJob()&#xa;• resumeDurableJobBackground()&#xa;• clearFinishedDurableJobs()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=10;align=left;spacingLeft=10;" vertex="1" parent="c_proto">
+      <mxGeometry x="1280" y="50" width="250" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="pr_note" value="Live Push: chat:jobsState { jobs } updates Sidebar (#oc-jobs-val), Banner (#oc-jobs-banner), and open Background Jobs Popup simultaneously.&#xa;Payload fields: id, kind, status, total, cursor, succeeded, skipped, failed, errorCount, lastError?, lastErrorItem?, recentErrors[], errorGroups[], createdAt, updatedAt." style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;align=left;spacingLeft=10;" vertex="1" parent="c_proto">
+      <mxGeometry x="30" y="170" width="1500" height="50" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_sb_pp" value="click row" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c_sidebar" target="c_popup">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="180" y="620"/>
+          <mxPoint x="1300" y="620"/>
+          <mxPoint x="1300" y="70"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e_sb_bn" value="shared jobs[]" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;dashed=1;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.22;" edge="1" parent="1" source="c_sidebar" target="c_banner">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e_clr_wv" value="dismissFinishedJobs()" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="c_proto" source="pr_clear" target="pr_wv">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e_wv_host" value="postMessage" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;exitX=1;exitY=0.35;entryX=0;entryY=0.35;" edge="1" parent="c_proto" source="pr_wv" target="pr_host">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e_host_wv" value="chat:jobsState" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;dashed=1;fontSize=9;labelBackgroundColor=#ffffff;exitX=0;exitY=0.65;entryX=1;entryY=0.65;" edge="1" parent="c_proto" source="pr_host" target="pr_wv">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e_host_reg" value="dispatch" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="c_proto" source="pr_host" target="pr_reg">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

@@ -1,0 +1,133 @@
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:backlog:hash:plan
+> tsx scripts/kb-backlog/hash-backlog.mjs --dry-run
+
+argv: ["--dry-run"] · env: KB_BACKLOG_MODE=- KB_BACKLOG_TARGET_DB=sa4e_db_uat KB_BACKLOG_ALLOW_WRITE=- KB_BACKLOG_ALLOW_PROD=- KB_BACKLOG_BACKUP_VERIFIED=- KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=- KB_BACKLOG_LIMIT=- KB_BACKLOG_BATCH_SIZE=- KB_BACKLOG_CONCURRENCY=- KB_BACKLOG_TASK_TYPE=- KB_BACKLOG_PROJECT=default · mode: PLAN
+{
+  "mode": "PLAN",
+  "projectScope": "default",
+  "taskTypes": [
+    "TAG_ENRICHMENT",
+    "CODE_ENRICHMENT"
+  ],
+  "passes": [
+    {
+      "pass": 1,
+      "scanned": 1,
+      "resolvedDuplicates": 0,
+      "hashedRows": 1,
+      "skippedUnhashable": 0,
+      "remainingDuplicateGroups": 0,
+      "budgetExhausted": false,
+      "requeued": 0,
+      "deadLettered": 0,
+      "skippedTerminal": 0,
+      "skippedContextOverflow": 0,
+      "skippedDuplicateLive": 0,
+      "byClass": {
+        "duplicate_live": 0
+      }
+    }
+  ],
+  "requeued": 0,
+  "deadLettered": 0,
+  "skippedTerminal": 0,
+  "skippedContextOverflow": 0,
+  "skippedDuplicateLive": 0,
+  "skippedUnhashable": 0,
+  "failedByClass": {
+    "symbol_not_found": 282
+  },
+  "failedDeadLettered": 20,
+  "failedNonTerminal": 262,
+  "pendingByType": {
+    "CODE_ENRICHMENT": 1
+  },
+  "backlogDeferred": 0,
+  "duplicateLiveTasks": 0,
+  "liveRowsWithoutHash": 1,
+  "measuredAt": "2026-12-24T17:09:27.222Z",
+  "candidates": {
+    "scanned": 1,
+    "actionable": 0,
+    "skippedContextOverflow": 0,
+    "scanTruncated": false,
+    "byClass": {
+      "duplicate_live": 0
+    }
+  },
+  "allowContextOverflow": false,
+  "scanned": 1,
+  "liveRows": 1,
+  "canonicalGroups": 1,
+  "duplicateGroups": 0,
+  "duplicateRows": 0,
+  "duplicateEntryGroups": 0,
+  "multiRowEntryGroups": 0,
+  "unclassifiedMultiRowGroups": 0,
+  "resolvedDuplicates": 0,
+  "remainingDuplicateGroups": 0,
+  "hashedRows": 1,
+  "hashed": 1,
+  "unhashable": 0,
+  "selfResolvingPairs": 0,
+  "selfResolvingPairDetails": [],
+  "budgetExhausted": false,
+  "nextAttemptRequired": false,
+  "groupsResolved": [],
+  "hardStopGroups": [],
+  "globalScope": {
+    "liveRows": 9134,
+    "canonicalGroups": 9134,
+    "duplicateGroups": 0,
+    "duplicateRows": 0,
+    "multiRowEntryGroups": 2,
+    "selfResolvingPairs": 2,
+    "hardStopGroupCount": 0,
+    "hardStopGroups": []
+  },
+  "globalLiveRowsWithoutHash": 468,
+  "globalLiveRowsWithoutHashByProject": {
+    "168fda0c9e4c": 404,
+    "default": 1,
+    "(null)": 63
+  },
+  "globalLiveRowsWithoutHashByTaskType": {
+    "CODE_ENRICHMENT": 373,
+    "TAG_ENRICHMENT": 95
+  },
+  "pendingTasksRowCount": 111171,
+  "contextOverflowPolicy": "the context_overflow rows are NOT touched by R7: the batch does NOT re-queue, so the token-estimator knob (KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW) is NOT relevant",
+  "hashPolicy": "content_hash = sha256(stableStringify(JSON.parse(payload))) — recipe A, computed in Node (computeContentHashFromStored); an unparsable payload keeps the empty hash and stays outside the index",
+  "probe": {
+    "enabled": false,
+    "attempted": false,
+    "uniqueViolation": false,
+    "collisionObserved": false,
+    "driverCode": null,
+    "constraint": null,
+    "message": null,
+    "insertViolation": false,
+    "insertDriverCode": null,
+    "insertConstraint": null,
+    "insertMessage": null,
+    "rowsBefore": 0,
+    "rowsAfter": 0,
+    "liveWithoutHashBefore": 0,
+    "liveWithoutHashAfter": 0,
+    "rolledBack": false,
+    "groupKey": null,
+    "hashPrefix": null,
+    "reason": "the probe is OFF (KB_BACKLOG_HASH_PROBE=1 turns it on)"
+  },
+  "limit": 10,
+  "limitUnit": "duplicate groups resolved per pass",
+  "probeEnabled": false,
+  "engine": {
+    "database": "sa4e_db_uat",
+    "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "endpoint": "database.json:sa4e_db_uat",
+    "target": "uat"
+  }
+}
+

@@ -1,0 +1,150 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22" agent="SA Agent" version="1.0">
+  <diagram name="Component Diagram - KB Doc-Graph" id="comp-1">
+    <mxGraphModel dx="1100" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        
+        <!-- Memory Module -->
+        <mxCell id="mod_memory" value="backend/src/modules/memory" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#3F51B5;strokeWidth=2;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="50" y="50" width="1000" height="700" as="geometry"/>
+        </mxCell>
+        
+        <!-- Engine Submodule -->
+        <mxCell id="sub_engine" value="engine/" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#3F51B5;dashed=1;fontSize=12;" vertex="1" parent="mod_memory">
+          <mxGeometry x="50" y="50" width="450" height="300" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="crud" value="MemoryEngineCrud&#xa;- insert()&#xa;- deleteEntry()&#xa;- updateTags()&#xa;+ refreshEdgesOnEntryUpdate()&#xa;+ addEdge()&#xa;- getNeighbors()&#xa;+ fetchExistingNodesForEntry()&#xa;+ batchInsertEdgesIdempotent()&#xa;+ applyEdgeCap()&#xa;+ logLifecycleEvent()" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="sub_engine">
+          <mxGeometry x="60" y="70" width="420" height="260" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="edge_on_ingest" value="edge-on-ingest.ts&#xa;- extractIngestEdges()&#xa;- extractAndInsertIngestEdges()&#xa;- batchInsertIngestEdges()&#xa;+ mapLabelToRelation() [UPDATED]" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="sub_engine">
+          <mxGeometry x="520" y="70" width="280" height="150" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="strategies" value="Edge Strategies (Strategy Pattern)&#xa;- TicketRefStrategy → DISCUSSES (0.5)&#xa;- FilePathRefStrategy → REFERENCES (0.6)&#xa;- ClassNameRefStrategy → REFERENCES (0.6)&#xa;- BelongsToStrategy → BELONGS_TO (0.6)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="sub_engine">
+          <mxGeometry x="520" y="230" width="280" height="110" as="geometry"/>
+        </mxCell>
+        
+        <!-- Retrieval Submodule -->
+        <mxCell id="sub_retrieval" value="engine/retrieval/" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#3F51B5;dashed=1;fontSize=12;" vertex="1" parent="mod_memory">
+          <mxGeometry x="50" y="380" width="450" height="200" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="graph_traversal" value="graph-traversal.ts&#xa;- bfsGraph() [EXISTING, REUSED]&#xa;  maxDepth (default 2, tests up to 5)&#xa;  nodeCap&#xa;  edgeWeightFn&#xa;  getNeighbors" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="sub_retrieval">
+          <mxGeometry x="60" y="400" width="420" height="160" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="kb_multi_hop" value="kb-multi-hop.ts [NEW]&#xa;- expandKBGraph()&#xa;  config: maxDepth, nodeCap, relationWeights&#xa;  calls bfsGraph()&#xa;  returns expanded_entry_ids[]&#xa;  logs branch cuts" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=10;" vertex="1" parent="sub_retrieval">
+          <mxGeometry x="520" y="400" width="280" height="160" as="geometry"/>
+        </mxCell>
+        
+        <!-- Dispatchers -->
+        <mxCell id="sub_dispatchers" value="dispatchers/" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#3F51B5;dashed=1;fontSize=12;" vertex="1" parent="mod_memory">
+          <mxGeometry x="50" y="610" width="450" height="120" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="graph_fallback" value="graph-fallback.ts&#xa;- executeGraphFallback() [EXISTING]&#xa;  1-hop neighbor expansion&#xa;  project-scoped + id-batched" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="sub_dispatchers">
+          <mxGeometry x="60" y="630" width="220" height="90" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="supersession" value="supersession.ts&#xa;- createSupersessionChain() [EXISTING]&#xa;  SUPERSEDES edges (weight 1.0)&#xa;  cycle detection (max depth 100)&#xa;  covered by lifecycle (BR-LC-06)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="sub_dispatchers">
+          <mxGeometry x="300" y="630" width="210" height="90" as="geometry"/>
+        </mxCell>
+        
+        <!-- Schema -->
+        <mxCell id="sub_schema" value="schema/" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#3F51B5;dashed=1;fontSize=12;" vertex="1" parent="mod_memory">
+          <mxGeometry x="550" y="610" width="450" height="120" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="tables" value="tables.ts&#xa;- knowledge_entries&#xa;- knowledge_graph_edges [MODIFIED v11]&#xa;  + source_chunk_id, target_chunk_id&#xa;  + UNIQUE(source_id, target_id, relation)&#xa;- knowledge_chunks (v10, SA4E-460)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="sub_schema">
+          <mxGeometry x="560" y="630" width="220" height="90" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="migrations" value="MigrationRunner.ts&#xa;- REGISTERED_MIGRATIONS (v1-v2, v11)&#xa;- CONTROLLED_MIGRATIONS (v9, v10, v12)&#xa;- v11: unique index + chunk cols [NEW]&#xa;- v12: chunk FK constraints [POST-v10]" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="sub_schema">
+          <mxGeometry x="800" y="630" width="220" height="90" as="geometry"/>
+        </mxCell>
+        
+        <!-- Admin Routes -->
+        <mxCell id="admin_routes" value="server/routes/admin/kb-graph.ts [EXISTING]&#xa;- POST /populate-edges [ENHANCED]&#xa;  canonical relations, per-strategy logs&#xa;- POST /backfill [NEW]&#xa;  PLAN/APPLY, project filter, progress" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="50" y="770" width="500" height="100" as="geometry"/>
+        </mxCell>
+        
+        <!-- CLI -->
+        <mxCell id="cli" value="CLI: kb-graph:backfill [NEW]&#xa;- --mode PLAN|APPLY&#xa;- --project-filter&#xa;- --page-size, --offset, --edge-cap&#xa;- Env: KB_GRAPH_MODE, KB_GRAPH_ALLOW_WRITE, etc.&#xa;- Follows SA4E-467 PLAN→APPLY contract" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="570" y="770" width="480" height="100" as="geometry"/>
+        </mxCell>
+        
+        <!-- Data Stores -->
+        <mxCell id="db_kb" value="knowledge_entries&#xa;(34,564 entries)" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="100" width="150" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="db_edges" value="knowledge_graph_edges&#xa;(0 rows → target: >0)&#xa;+ v11: unique index, chunk cols" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="220" width="150" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="db_chunks" value="knowledge_chunks&#xa;(SA4E-460, v10)" style="shape=cylinder3;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="340" width="150" height="80" as="geometry"/>
+        </mxCell>
+        
+        <!-- External Systems -->
+        <mxCell id="ext_sa4e460" value="SA4E-460 Chunking" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="480" width="150" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="ext_sa4e461" value="SA4E-461 Hybrid Retrieval&#xa;(consumer of expandKBGraph)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="580" width="150" height="80" as="geometry"/>
+        </mxCell>
+        
+        <!-- Edges -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="crud" target="edge_on_ingest">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="edge_on_ingest" target="strategies">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="crud" target="graph_traversal">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="kb_multi_hop" target="graph_traversal">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="graph_fallback" target="graph_traversal">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="supersession" target="crud">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="admin_routes" target="edge_on_ingest">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="cli" target="edge_on_ingest">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="cli" target="migrations">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="crud" target="db_edges">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="crud" target="db_kb">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7B1FA2;fontSize=10;endArrow=block;dashed=1;" edge="1" parent="1" source="ext_sa4e460" target="db_chunks">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7B1FA2;fontSize=10;endArrow=block;" edge="1" parent="1" source="kb_multi_hop" target="ext_sa4e461">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="edge_on_ingest" target="db_edges">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="tables" target="db_edges">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="tables" target="db_chunks">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,16 @@
+test_case_id,fixture_path,question_count,min_questions,run_baseline,run_reranked,compute_ndcg,compute_recall,compute_mrr,measure_p95_latency,network_check,expected_gate_C1,expected_gate_C2,expected_gate_C3,expected_gate_C4,expected_gate_C5,expected_gate_C6,expected_gate_C7,expected_gate_C8,description
+TC-015,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,true,true,true,true,true,PASS,PASS,PASS,PASS,PASS,PASS,PASS,PASS,Full benchmark - all gates
+TC-016,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,true,true,true,true,true,PASS,PASS,PASS,PASS,PASS,PASS,PASS,PASS,recall@10 measurement
+TC-017,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,true,true,true,true,true,PASS,PASS,PASS,PASS,PASS,PASS,PASS,PASS,MRR measurement
+TC-018,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,true,true,true,true,true,PASS,PASS,PASS,PASS,PASS,PASS,PASS,PASS,p95 latency measurement
+TC-515,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,true,true,true,true,true,PASS,PASS,PASS,PASS,PASS,PASS,PASS,PASS,Evidence report generation
+TC-608,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,true,true,true,true,true,PASS,PASS,PASS,PASS,PASS,PASS,PASS,PASS,Harness-Service integration
+TC-609,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,false,false,false,false,false,false,true,PASS,SKIP,SKIP,SKIP,SKIP,SKIP,SKIP,SKIP,Fixture loading only
+TC-610,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,true,true,true,true,true,PASS,PASS,PASS,PASS,PASS,PASS,PASS,PASS,Evidence output verification
+TC-219,benchmark/fixtures/reranker-vi-paraphrase-v1.json,29,30,true,true,true,true,true,true,true,FAIL,SKIP,SKIP,SKIP,SKIP,SKIP,SKIP,SKIP,Fixture <30 questions → fail
+TC-220,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,true,true,true,true,true,PASS,PASS,PASS,PASS,PASS,PASS,PASS,FAIL,Network access detected → fail
+TC-506,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,true,true,true,true,true,PASS,PASS,PASS,PASS,PASS,PASS,PASS,PASS,Benchmark execution time
+TC-500,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,true,true,true,true,true,PASS,PASS,PASS,PASS,PASS,PASS,PASS,PASS,Performance - p95 latency
+TC-501,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,false,false,false,true,true,PASS,SKIP,SKIP,PASS,PASS,PASS,PASS,PASS,Latency breakdown
+TC-504,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,true,true,true,true,true,PASS,PASS,PASS,PASS,PASS,PASS,PASS,PASS,Cache hit latency
+TC-505,benchmark/fixtures/reranker-vi-paraphrase-v1.json,30,30,true,true,false,false,false,false,true,PASS,SKIP,SKIP,SKIP,PASS,PASS,PASS,PASS,Warmup time

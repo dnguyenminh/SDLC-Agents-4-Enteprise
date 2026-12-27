@@ -49,6 +49,8 @@ function buildWorkerTask(task: string, role: string, scope?: string, nCtx?: numb
     // worker must be told to record its conclusions DURING the exploration,
     // otherwise the trip-time block has no grounded source for `Decisions`.
     `${WORKER_CONCLUSION_NOTE}\n` +
+    // SA4E-454 Part B: scope-mismatch feedback (28 chars, budget-safe).
+    `OOS? Say OOS s=<r> r=<line>\n` +
     `Stay ONLY within your scope. ${WORKER_REPORT_FORMAT}`
   );
 }
@@ -66,6 +68,7 @@ export function buildInitialSpecs(
   scopes?: readonly string[],
   assignments?: readonly RoleScopeAssignment[],
   nCtx?: number,
+  accessMode?: 'read-only' | 'write',
 ): WorkerSpec[] {
   const pairs: readonly { role: string; scope?: string }[] =
     assignments && assignments.length > 0
@@ -79,6 +82,7 @@ export function buildInitialSpecs(
     task: buildWorkerTask(task, role, scope, nCtx),
     ...(scope ? { scope } : {}),
     attempt: 1,
+    accessMode,
   }));
 }
 
@@ -145,7 +149,7 @@ function buildRetryTask(spec: WorkerSpec, failure: string, ctx: RetryContext): s
  * worker re-read the same files and died the same way. This brief lists the
  * files already covered, caps the findings and states the scope again.
  */
-export function buildRetrySpec(spec: WorkerSpec, failure: string, ctx: RetryContext = {}): WorkerSpec {
+export function buildRetrySpec(spec: WorkerSpec, failure: string, ctx: RetryContext = {}, accessMode?: 'read-only' | 'write'): WorkerSpec {
   const label = ctx.death ? 'recreate' : 'retry';
   return {
     role: spec.role,
@@ -154,6 +158,7 @@ export function buildRetrySpec(spec: WorkerSpec, failure: string, ctx: RetryCont
     attempt: ctx.attempt ?? (spec.attempt ?? 1) + 1,
     ...(spec.verifier ? { verifier: true } : {}),
     task: buildRetryTask(spec, failure, ctx),
+    accessMode: accessMode ?? spec.accessMode,
   };
 }
 

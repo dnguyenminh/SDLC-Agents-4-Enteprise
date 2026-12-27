@@ -1,9 +1,13 @@
 /**
- * DEFECT-CHAT16K-08 (Layer 3) — `before_provider_request` payload guard for
- * small-context models (<= 32768). Prevents `@earendil-works/pi-ai`'s hardcoded
- * `CONTEXT_SAFETY_TOKENS = 4096` from clamping `max_tokens` down to `1` when
- * real context headroom >= 1024 tokens remains. Non-mutating, never exceeds
- * `contextWindow`.
+ * DEFECT-CHAT16K-08 (Layer 3) — `before_provider_request` payload guard.
+ * Prevents `@earendil-works/pi-ai`'s hardcoded `CONTEXT_SAFETY_TOKENS = 4096`
+ * from clamping `max_tokens` down to `1` when real context headroom >= 1024
+ * tokens remains. Non-mutating, never exceeds `contextWindow`.
+ *
+ * SA4E-454 dot 8.4.1 Muc 1: the `<= 32768` gate is GONE — a stale registry
+ * window (16384 fallback) squeezed `max_tokens` to 1 on a 32K/64K server too
+ * (dogfood 2026-12-16: `17.973 > 16.384` ⇒ `max_tokens = 1` ⇒ `stop=length`
+ * after "Let"). ANY window with real headroom gets the safe floor.
  */
 import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import { logger } from '../../logger.js';
@@ -73,9 +77,7 @@ export function applySmallContextMaxTokensFloor(
   opts: SmallContextPayloadFloorOptions,
 ): Record<string, unknown> | undefined {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return undefined;
-  if (!Number.isFinite(opts.contextWindow) || opts.contextWindow <= 0 || opts.contextWindow > SMALL_PAYLOAD_CONTEXT_LIMIT) {
-    return undefined;
-  }
+  if (!Number.isFinite(opts.contextWindow) || opts.contextWindow <= 0) return undefined;
   const rec = payload as Record<string, unknown>;
   const clamped = findClampedMaxTokensField(rec);
   if (!clamped) return undefined;

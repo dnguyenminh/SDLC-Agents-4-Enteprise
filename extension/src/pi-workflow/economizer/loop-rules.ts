@@ -166,6 +166,9 @@ async function assessWithJudge(
  * The redirect: mirror the agent's OWN repeated actions back at it. Contains
  * nothing but a summary of what it already did — leakage-safe by construction —
  * and framed to REDIRECT effort, never to stop it.
+ *
+ * SA4E-445 fix #2: includes repeated tool call signatures (e.g., denied
+ * sandbox_exec python -c calls) to redirect the model to use cached results.
  */
 export function nudgeText(state: SpiralState): string {
   let busiest = 'one file';
@@ -174,11 +177,20 @@ export function nudgeText(state: SpiralState): string {
     if (count > best) { best = count; busiest = file; }
   }
   const edits = [...state.editCounts.values()].reduce((sum, n) => sum + n, 0);
+  // SA4E-445 fix #2: find the most repeated tool call signature
+  let topSig = '';
+  let topCount = 0;
+  for (const [sig, count] of state.repeatedToolCallSigs) {
+    if (count > topCount) { topCount = count; topSig = sig; }
+  }
+  const repeatInfo = topCount > 1
+    ? ` The same tool call (\`${topSig}\`) was repeated ${topCount} time(s).`
+    : '';
   return (
     `Process check (automated): so far you've made ${edits} edits across ` +
     `${state.distinctEditFiles} file(s) (most to \`${busiest}\`) and run ` +
     `${state.testRuns} verification(s), and the same failure has recurred ` +
-    `${state.repeatedFailSigs} time(s) without the tests going green. This ` +
+    `${state.repeatedFailSigs} time(s) without the tests going green.${repeatInfo} This ` +
     'looks like a repetitive loop. Do NOT stop — instead step back and try a ' +
     'MATERIALLY DIFFERENT hypothesis: re-read the failing test\'s expectation, ' +
     'consider a different file or root cause than the ones you\'ve been editing, ' +

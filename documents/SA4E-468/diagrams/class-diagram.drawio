@@ -1,0 +1,165 @@
+<mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <!-- Enrichment Engine Classes -->
+    <mxCell id="2" value="Enrichment Engine" style="swimlane;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="1">
+      <mxGeometry x="50" y="50" width="550" height="350" as="geometry"/>
+    </mxCell>
+    <mxCell id="3" value="[interface] TokenEstimator\n+ charsPerToken: number\n+ estimate(text: string): number\n+ applyMargin(tokens: number): number" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;" vertex="1" parent="2">
+      <mxGeometry x="30" y="40" width="220" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="4" value="ConservativeTokenEstimator\n- exact?: ExactTokenizer\n+ charsPerToken: number = 3.0\n+ estimate(text): number\n+ applyMargin(tokens): number\n+ TOKEN_ESTIMATOR_VERSION = 'sa4e-468/3.0/0.85'" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;" vertex="1" parent="2">
+      <mxGeometry x="270" y="40" width="250" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="5" value="[interface] ExactTokenizer\n+ encode(text: string): number[]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;" vertex="1" parent="2">
+      <mxGeometry x="30" y="140" width="220" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="6" value="BudgetGuard\n+ CONTEXT_FRACTION_WARN = 0.80\n+ check(input, estimator?): BudgetDecision\n+ computeInputBudget(window, overhead): number\n+ warnLine(decision): string" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;" vertex="1" parent="2">
+      <mxGeometry x="30" y="220" width="220" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="7" value="BudgetDecision\n+ inputBudget: number\n+ estimatedTokens: number\n+ budgetUtilization: number\n+ withinBudget: boolean\n+ warnContextFraction: boolean\n+ overBudgetReason?: enum" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="2">
+      <mxGeometry x="270" y="160" width="250" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="8" value="CodeEnrichmentHandler\n+ enrichSymbol(symbol, options?): Promise&lt;EnrichmentResult&gt;\n- routeToMapReduce()\n- reBudgetOnce()\n- callOpenAI()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;" vertex="1" parent="2">
+      <mxGeometry x="270" y="280" width="250" height="100" as="geometry"/>
+    </mxCell>
+    
+    <!-- Task Queue Classes -->
+    <mxCell id="9" value="Task Queue" style="swimlane;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;" vertex="1" parent="1">
+      <mxGeometry x="50" y="430" width="550" height="350" as="geometry"/>
+    </mxCell>
+    <mxCell id="10" value="PendingTaskRepository\n- db: DatabaseAdapter\n+ createTask(input): Promise&lt;CreateTaskResult&gt;\n+ claimNext(options): Promise&lt;PendingTask or null&gt;\n+ retryAllFailedDetailed(options): Promise&lt;RetryAllFailedReport&gt;\n+ selectRequeueCandidates(options): Promise&lt;Window&gt;\n+ markDeadLettered(id, class, error): Promise&lt;void&gt;\n+ updateStatus(id, status, extra?): Promise&lt;void&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;" vertex="1" parent="9">
+      <mxGeometry x="30" y="40" width="250" height="160" as="geometry"/>
+    </mxCell>
+    <mxCell id="11" value="TaskWorker\n- config: TaskWorkerConfig\n- repo: PendingTaskRepository\n+ start(): void\n+ stop(): void\n- pollCycle()\n- claimAndProcess()\n- handleFailure()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;" vertex="1" parent="9">
+      <mxGeometry x="300" y="40" width="250" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="12" value="BacklogDrain\n+ planBacklogDrain(db, options): Promise&lt;Report&gt;\n+ runBacklogDrain(db, options): Promise&lt;Report&gt;\n- measureReport()\n- executePasses()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;" vertex="1" parent="9">
+      <mxGeometry x="300" y="160" width="250" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="13" value="BacklogMetrics\n+ collectBacklogMetrics(db, options?): Promise&lt;Snapshot&gt;\n- classifyFailedOnRead()\n- computeThresholds()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;" vertex="1" parent="9">
+      <mxGeometry x="30" y="280" width="250" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="14" value="[pure functions] BackoffModule\n+ computeBackoff(retryCount, opts?): BackoffDecision\n+ computeNextAttemptAt(retryCount, opts?): string\n\nContentHashModule\n+ computeContentHash(payload): string\n+ computeContentHashFromStored(stored): string\n+ stableStringify(value): string\n\nDeadLetterModule\n+ decideDeadLetter(error): DeadLetterDecision\n+ markDeadLettered(db, id, class, error): Promise&lt;void&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F57C00;" vertex="1" parent="9">
+      <mxGeometry x="300" y="280" width="250" height="140" as="geometry"/>
+    </mxCell>
+    
+    <!-- Memory Module Classes -->
+    <mxCell id="15" value="Memory Module" style="swimlane;html=1;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+      <mxGeometry x="630" y="50" width="500" height="350" as="geometry"/>
+    </mxCell>
+    <mxCell id="16" value="SearchFilters\n+ parseSearchFilters(args): ParsedSearchFilters or error\n+ validateWorkerFindingsRequest(flag, prefix): {ok} or {ok:false,error}\n+ normalizeScopeArg(scope): SearchScopeArg\n+ normalizeModulePath(input): string" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#F57C00;" vertex="1" parent="15">
+      <mxGeometry x="30" y="40" width="220" height="140" as="geometry"/>
+    </mxCell>
+    <mxCell id="17" value="ParsedSearchFilters\n+ type?: string\n+ scope?: SearchScopeArg\n+ filters: SearchFilters\n+ includeWorkerFindings?: boolean" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="15">
+      <mxGeometry x="270" y="40" width="200" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="18" value="SearchFilters\n+ sourcePrefix?: string\n+ tags?: string[]\n+ module?: string\n+ includeWorkerFindings?: boolean" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="15">
+      <mxGeometry x="270" y="160" width="200" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="19" value="SearchFilterSQL\n+ buildFilterSql(explicitType, filters, alias?, options?): FilterSql\n+ excludedTypes(includeWorker): string[]\n+ moduleTagPatterns(path): string[]\n+ escapeLike(value): string" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#F57C00;" vertex="1" parent="15">
+      <mxGeometry x="30" y="200" width="220" height="120" as="geometry"/>
+    </mxCell>
+    <mxCell id="20" value="FilterSql\n+ clauses: string[]\n+ params: unknown[]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="15">
+      <mxGeometry x="270" y="260" width="200" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="21" value="MCP Tool Definitions\n+ mem_search: ToolDefinition\n  - include_worker_findings: boolean\n  - source_prefix: string (pattern)\n  - type: string (enum)\n+ mem_ingest: ToolDefinition" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#F57C00;" vertex="1" parent="15">
+      <mxGeometry x="30" y="340" width="440" height="60" as="geometry"/>
+    </mxCell>
+    
+    <!-- CLI Classes -->
+    <mxCell id="22" value="CLI Runner" style="swimlane;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;" vertex="1" parent="1">
+      <mxGeometry x="630" y="430" width="500" height="350" as="geometry"/>
+    </mxCell>
+    <mxCell id="23" value="BacklogCLIModes\n+ argvModeSignal(argv): 'PLAN' or 'APPLY' or null\n+ envModeSignal(env): 'PLAN' or 'APPLY' or null\n+ resolveBacklogMode(argv, env): BacklogModeResolution\n+ REQUIRED_TOKEN_ESTIMATOR_VERSION" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="22">
+      <mxGeometry x="30" y="40" width="220" height="120" as="geometry"/>
+    </mxCell>
+    <mxCell id="24" value="BacklogCLIGuards\n+ BACKLOG_ENV_VARS\n+ backlogAllowContextOverflow(env): boolean\n+ checkBacklogReadOnlyMode(argv, env): GuardResult\n+ checkBacklogWriteGuards(env, target): GuardResult\n+ backlogTargetDatabase(env): string\n+ buildBacklogHeader(argv, env, mode): string\n+ backlogProject(env): string\n+ backlogTaskTypes(env): string[]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="22">
+      <mxGeometry x="270" y="40" width="200" height="200" as="geometry"/>
+    </mxCell>
+    <mxCell id="25" value="BacklogCLIContract\n(Re-exports Modes + Guards)\n+ BACKLOG_ERROR_CODES\n+ PROD_DATABASE = 'sa4e_db'\n+ UAT_DATABASE = 'sa4e_db_uat'" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8BBD0;strokeColor=#C2185B;" vertex="1" parent="22">
+      <mxGeometry x="30" y="180" width="220" height="100" as="geometry"/>
+    </mxCell>
+    
+    <!-- Relationships -->
+    <mxCell id="26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="1" source="4" target="3">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="27" value="implements" style="text;html=1;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="26">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="28" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="6" target="4">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="29" value="uses" style="text;html=1;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="28">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="30" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="8" target="6">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="31" value="uses" style="text;html=1;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="30">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#388E3C;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="10" target="11">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="33" value="used by" style="text;html=1;strokeColor=#388E3C;fontSize=11;" vertex="1" parent="32">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#388E3C;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="10" target="12">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="35" value="used by" style="text;html=1;strokeColor=#388E3C;fontSize=11;" vertex="1" parent="34">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="36" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#388E3C;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="10" target="13">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="37" value="used by" style="text;html=1;strokeColor=#388E3C;fontSize=11;" vertex="1" parent="36">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="38" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#F57C00;strokeWidth=2;endArrow=block;dashed=1;" edge="1" parent="1" source="10" target="14">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="39" value="uses pure functions" style="text;html=1;strokeColor=#F57C00;fontSize=11;" vertex="1" parent="38">
+      <mxGeometry x="0" y="-10" width="120" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="40" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#F57C00;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="16" target="17">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="41" value="returns" style="text;html=1;strokeColor=#F57C00;fontSize=11;" vertex="1" parent="40">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="42" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#F57C00;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="16" target="18">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="43" value="returns" style="text;html=1;strokeColor=#F57C00;fontSize=11;" vertex="1" parent="42">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="44" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#F57C00;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="19" target="16">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="45" value="uses" style="text;html=1;strokeColor=#F57C00;fontSize=11;" vertex="1" parent="44">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="46" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#F57C00;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="19" target="20">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="47" value="returns" style="text;html=1;strokeColor=#F57C00;fontSize=11;" vertex="1" parent="46">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="48" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="23" target="25">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="49" value="re-exports" style="text;html=1;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="48">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+    <mxCell id="50" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" edge="1" parent="1" source="24" target="25">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="51" value="re-exports" style="text;html=1;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="50">
+      <mxGeometry x="0" y="-10" width="80" height="20" as="geometry" relative="1"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

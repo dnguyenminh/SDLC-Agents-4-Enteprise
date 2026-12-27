@@ -67,21 +67,12 @@ describe('Base64ProxyService — dynamic catalog schemas', () => {
   it('writes every file for multi-output results', () => {
     const service = new Base64ProxyService(TMP);
     service.registerTools([EXPORT_DOCX_CATALOG as any]);
-    const response = {
-      content: [{
-        type: 'text',
-        text: JSON.stringify({
-          success: true,
-          outputs: [
-            { file_name: 'a.json', output_base64: Buffer.from('A').toString('base64') },
-            { file_name: 'b.json', output_base64: Buffer.from('B').toString('base64') },
-          ],
-        }),
-      }],
-    };
-
+    const b64 = (s: string) => Buffer.from(s).toString('base64');
+    const response = { content: [{ type: 'text', text: JSON.stringify({ success: true, outputs: [
+      { file_name: 'a.json', output_base64: b64('A') },
+      { file_name: 'b.json', output_base64: b64('B') },
+    ] }) }] };
     const result = service.proxyOutput('export_docx', { output_path: 'out/result.json' }, response);
-
     expect(fs.readFileSync(path.join(TMP, 'out', 'a.json')).toString()).toBe('A');
     expect(fs.readFileSync(path.join(TMP, 'out', 'b.json')).toString()).toBe('B');
     const parsed = JSON.parse(result.content[0].text);

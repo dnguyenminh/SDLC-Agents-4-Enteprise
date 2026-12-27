@@ -1,0 +1,23 @@
+test_case_id,retry_count,is_rate_limit,expected_raw_ms,expected_min_delay_ms,expected_max_delay_ms,description
+UT-06,0,false,5000,3750,6250,Base delay 5s ±25% jitter
+UT-06,1,false,10000,7500,12500,2^1 * 5s = 10s
+UT-06,2,false,20000,15000,25000,2^2 * 5s = 20s
+UT-06,3,false,40000,30000,50000,2^3 * 5s = 40s
+UT-06,4,false,80000,60000,100000,2^4 * 5s = 80s
+UT-06,5,false,160000,120000,200000,2^5 * 5s = 160s
+UT-06,6,false,320000,240000,400000,2^6 * 5s = 320s
+UT-06,7,false,640000,480000,800000,2^7 * 5s = 640s
+UT-06,8,false,900000,675000,900000,2^8 * 5s = 1280s → CAPPED at 900s (15min)
+UT-06,9,false,900000,675000,900000,Stays capped at 15min
+UT-06,15,false,900000,675000,900000,High retry count stays capped
+UT-07,0,true,5000,30000,30000,Rate limit floor: 30s minimum
+UT-07,1,true,10000,30000,30000,Rate limit floor applies
+UT-07,3,true,40000,30000,40000,Curve exceeds floor at retry 3
+PBT-04,0,false,5000,3750,6250,PBT: monotonic increase
+PBT-04,1,false,10000,7500,12500,PBT: rawMs(1) >= rawMs(0)
+PBT-04,2,false,20000,15000,25000,PBT: rawMs(2) >= rawMs(1)
+PBT-04,7,false,640000,480000,800000,PBT: rawMs(7) >= rawMs(6)
+PBT-04,8,false,900000,675000,900000,PBT: rawMs(8) = rawMs(7) (capped)
+PBT-05,0,false,,1000,900000,PBT: delay always in [1000, 900000]
+PBT-05,15,false,,1000,900000,PBT: high retry clamped
+PBT-05,15,true,,30000,900000,PBT: rate limit floor respected

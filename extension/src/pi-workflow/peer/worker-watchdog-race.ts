@@ -1,24 +1,15 @@
 /**
- * SA4E-445 D4 + fix #9 (gap d) — the watchdog RACE.
+ * SA4E-445 D4 + fix #9 — the watchdog RACE of ONE worker turn.
  *
- * TWO guards protect one worker turn:
+ *  1. IDLE — after a window of COMPLETE silence (no tool event, no thinking
+ *     delta) the host ASKS the LLM server whether the worker is still being
+ *     processed (worker-watchdog-idle.ts) and kills it ONLY when it is dead
+ *     (user rule 2026-12-24: ask first, then decide). A busy worker is kept.
+ *  2. WORK BUDGET — an opt-in wall-clock ceiling (disabled by default; the
+ *     worker follows the STOP RULES instead, worker-stop-rules.ts).
  *
- *  1. The IDLE watchdog (D4) — a turn with COMPLETE SILENCE for 20 minutes
- *     is stuck: the tab is marked stopped, the host is aborted and the turn
- *     is rejected with WORKER_TIMEOUT. A worker that keeps working is never
- *     killed by this guard (every tool event / thinking delta is a
- *     heartbeat).
- *  2. The WORK BUDGET (fix #9, gap d) — the host-enforced wall-clock ceiling
- *     of ONE worker turn (20 minutes by default). It fires even when the
- *     worker is BUSY: UAT 2026-11-27 the security reviewer read 81 files and
- *     ran 3h39' on ONE scope. The turn is rejected with the distinct
- *     WORKER_BUDGET_EXCEEDED message.
- *
- * SA4E-445 A2 (28.11): the guard is OWNED by its turn
- * (worker-watchdog-slot.ts) and it fires ONCE. Before the fix a hung turn
- * left its polling timer alive forever: the stale guard fired again and
- * again and silenced the NEXT turn on the same tab (the new turn was killed
- * by a timeout that belonged to the old one).
+ * SA4E-445 A2: the guard is OWNED by its turn (worker-watchdog-slot.ts) and
+ * fires ONCE — a stale guard never silences the NEXT turn on the same tab.
  */
 import { markPeerStopped } from './peer-stop.js';
 import { getAgentRuns } from './agent-runs.js';
@@ -29,28 +20,8 @@ import { settleAfterCut } from './worker-watchdog-settle.js';
 import { claimWatchdogSlot, type WatchdogSlot } from './worker-watchdog-slot.js';
 import type { PeerRegistryEntry } from './types.js';
 import type { WatchdogActivity } from './worker-watchdog-types.js';
-
-/** The guards of ONE raced worker turn. */
-interface WatchdogGuards {
-  /** The worker (tab id + workspace root). */
-  peer: PeerRegistryEntry;
-  /** The heartbeat of the turn (tool events / thinking deltas). */
-  activity?: WatchdogActivity;
-  /** The idle budget (ms) — no progress for that long means stuck. */
-  idleMs: number;
-  /** The work budget (ms) — the whole turn may not run longer. */
-  workMs: number;
-  /** When the turn started (ms). */
-  startedAt: number;
-  /** Resolves with the cut error. */
-  cut?: (err: Error) => void;
-  /** The lease of this guard (a stale guard may not fire). */
-  slot?: WatchdogSlot;
-  /** The guard already fired (the cut happens exactly once). */
-  fired?: boolean;
-  /** Stops the polling. */
-  stopTimer?: () => void;
-}
+import { checkSilentWorker } from './worker-watchdog-idle.js';
+import type { WatchdogGuards } from './worker-watchdog-guards.js';
 
 /** Poll interval — fine enough for short test budgets, cheap for long ones. */
 function pollInterval(ms: number): number {
@@ -112,8 +83,18 @@ function checkGuards(g: WatchdogGuards): void {
   // progressing). The idle clock only runs while nothing is in flight.
   if (g.activity?.toolInFlight()) return;
   const idleFor = Date.now() - (g.activity?.lastActivityAt() ?? g.startedAt);
-  if (idleFor < g.idleMs) return;
-  fire(g, new Error(`WORKER_TIMEOUT: worker ${g.peer.tabId} exceeded ${Math.round(g.idleMs / 1000)}s with no progress`));
+  if (idleFor < g.idleMs || g.idle.probing) return;
+  void askThenDecide(g);
+}
+/** Silent for the idle window: ASK the LLM server first, kill only a dead worker. */
+async function askThenDecide(g: WatchdogGuards): Promise<void> {
+  g.idle.probing = true;
+  const decision = await checkSilentWorker(g.peer, g.idle);
+  g.idle.probing = false;
+  if (!g.slot?.isCurrent() || g.fired) return;
+  // Alive: the idle clock restarts — the next check is one full window later.
+  if (!decision.kill) { g.activity?.mark(); return; }
+  fire(g, new Error(`WORKER_TIMEOUT: worker ${g.peer.tabId} exceeded ${Math.round(g.idleMs / 1000)}s with no progress — ${decision.reason}`));
 }
 
 /** The guard promise that resolves with the cut error. */
@@ -139,6 +120,7 @@ function createGuards(
     peer, activity, idleMs,
     workMs: workerBudgetLimits().timeMs,
     startedAt: Date.now(),
+    idle: {},
   };
 }
 

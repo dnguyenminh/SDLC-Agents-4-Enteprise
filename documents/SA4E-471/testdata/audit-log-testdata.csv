@@ -1,0 +1,13 @@
+test_case_id,operation,entry_id,expected_audit_operation,expected_details,description
+TC-001,BACKFILL_PLAN,,EDGE_BACKFILL_PLAN,"{project_filter: null, estimated_counts: {...}}","Backfill PLAN logged"
+TC-002,BACKFILL_APPLY,,EDGE_BACKFILL_APPLY,"{project_filter: null, actual_counts: {...}, duration_ms: N, edges_by_strategy: {...}}","Backfill APPLY logged"
+TC-004,INGEST,{new_id},EDGE_INGEST,"{entry_id: X, edges_created: 4, edges_by_strategy: {DISCUSSES:1, REFERENCES:2, BELONGS_TO:1}}","Ingest audit log"
+TC-005,UPDATE,7,EDGE_UPDATE,"{entry_id: 7, edges_deleted: 4, edges_created: 4, edges_by_strategy: {...}}","Update audit log"
+TC-006,DELETE,8,EDGE_DELETE,"{entry_id: 8, edges_removed: 3}","Delete audit log"
+TC-011,MULTI_HOP_QUERY,17,EDGE_MULTIHOP_QUERY,"{seed_ids: [17], maxDepth: 2, nodeCap: 100, expanded_count: 5}","Multi-hop query audit log"
+TC-019,SUPERSESSION_CREATE,24,EDGE_INGEST,"{entry_id: 24, edges_created: 1, edges_by_strategy: {SUPERSEDES:1}}","Supersession creates audit log"
+TC-707,SUPERSESSION_UPDATE,24,EDGE_UPDATE,"{entry_id: 24, edges_deleted: 1, edges_created: 1, edges_by_strategy: {SUPERSEDES:1}}","Supersession update audit log"
+TC-707,SUPERSESSION_DELETE,23,EDGE_DELETE,"{entry_id: 23, edges_removed: 1}","Supersession delete audit log"
+TC-020,ADMIN_POPULATE,,EDGE_BACKFILL_APPLY,"{job_type: populate-edges, edges_created: N, edges_by_strategy: {...}}","Admin populate audit log"
+TC-606,AUDIT_COMPLETENESS,,ALL_OPERATIONS_LOGGED,,,"Verify all 6 audit event types present"
+TC-607,RETENTION_CLEANUP,,CLEANUP_EXECUTED,"{deleted_count: N, oldest_retained: timestamp}","Retention cleanup audit log"

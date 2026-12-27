@@ -4,6 +4,8 @@
  * All OpenAI-compatible providers use the same OpenAIProvider with different base URLs.
  */
 
+import { LOCAL_ENDPOINTS } from "../../config/harness-constants.js";
+
 type ApiType = "anthropic" | "openai-compatible" | "ollama" | "onnx" | "none";
 type ProviderCategory = "cloud" | "gateway" | "local" | "enterprise";
 
@@ -151,14 +153,14 @@ export const PROVIDER_REGISTRY: ProviderDef[] = [
   { id: "merge-gateway", label: "Merge Gateway", category: "gateway", apiType: "openai-compatible", baseUrl: "https://api.merge.ai/v1", requiresApiKey: true },
   { id: "kilo-gateway", label: "Kilo Gateway", category: "gateway", apiType: "openai-compatible", baseUrl: "", requiresApiKey: true },
   // === Local Providers ===
-  { id: "ollama", label: "Ollama", category: "local", apiType: "ollama", baseUrl: "http://localhost:11434", requiresApiKey: false },
+  { id: "ollama", label: "Ollama", category: "local", apiType: "ollama", baseUrl: LOCAL_ENDPOINTS.ollama, requiresApiKey: false },
   { id: "ollama-cloud", label: "Ollama Cloud", category: "cloud", apiType: "openai-compatible", baseUrl: "https://api.ollama.com/v1", requiresApiKey: true },
-  { id: "lmstudio", label: "LMStudio", category: "local", apiType: "openai-compatible", baseUrl: "http://localhost:1234/v1", requiresApiKey: false },
-  { id: "llamacpp", label: "llama.cpp", category: "local", apiType: "openai-compatible", baseUrl: "http://localhost:8080/v1", requiresApiKey: false },
-  { id: "vllm", label: "vLLM", category: "local", apiType: "openai-compatible", baseUrl: "http://localhost:8000/v1", requiresApiKey: false },
+  { id: "lmstudio", label: "LMStudio", category: "local", apiType: "openai-compatible", baseUrl: LOCAL_ENDPOINTS.lmStudio, requiresApiKey: false },
+  { id: "llamacpp", label: "llama.cpp", category: "local", apiType: "openai-compatible", baseUrl: LOCAL_ENDPOINTS.llamacpp, requiresApiKey: false },
+  { id: "vllm", label: "vLLM", category: "local", apiType: "openai-compatible", baseUrl: LOCAL_ENDPOINTS.vllm, requiresApiKey: false },
   { id: "onnx", label: "ONNX Runtime", category: "local", apiType: "onnx", baseUrl: "", requiresApiKey: false },
   // === Internal ===
-  { id: "kiro", label: "Kiro Gateway", category: "gateway", apiType: "anthropic", baseUrl: "http://127.0.0.1:8990/anthropic", requiresApiKey: false },
+  { id: "kiro", label: "Kiro Gateway", category: "gateway", apiType: "anthropic", baseUrl: LOCAL_ENDPOINTS.kiroGateway, requiresApiKey: false },
   // === Custom (user provides base URL) ===
   { id: "other", label: "Other (Custom provider)", category: "cloud", apiType: "openai-compatible", baseUrl: "", requiresApiKey: true },
 ];

@@ -1,0 +1,28 @@
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:vector:drain:plan
+> tsx scripts/kb-vector-store/drain-vectors.mjs --dry-run
+
+argv: ["--dry-run"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- KB_VECTOR_ALLOW_WRITE=- KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=- · mode: PLAN
+{
+  "mode": "plan",
+  "claimed": 0,
+  "completed": 0,
+  "failed": 0,
+  "deadLettered": 0,
+  "skipped": 244,
+  "errors": [],
+  "backendKind": null,
+  "model": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+  "durationMs": 56,
+  "measuredAt": "2026-12-16T15:06:02.441Z",
+  "engine": {
+    "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "pgMajor": 16,
+    "pgvectorVersion": "0.8.2",
+    "database": "sa4e_db_uat",
+    "host": "database.json",
+    "endpoint": "database.json:sa4e_db_uat",
+    "target": "uat"
+  },
+  "candidates": 244
+}

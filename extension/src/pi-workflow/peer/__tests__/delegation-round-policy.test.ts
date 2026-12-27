@@ -102,14 +102,45 @@ describe('fix #7 — a dead agent is recreated ONCE, then the scope is abandoned
     registry = new AgentRunRegistry();
   });
 
-  it('recreates a dead agent with attempt 2 and the same scope', () => {
-    openRun(registry, 'e2e/src', 'r1');
+  it('RECALLS a dead agent whose tab is still alive (SA4E-454, reuse context)', () => {
+    openRun(registry, 'e2e/src', 'r1'); // tabId 'tab-w'
     registry.markDead('r1', 'rejected', 'worker failed');
     const specs = nextRoundSpecs(round(result('rejected', { error: 'worker failed' })), { registry });
     expect(specs).toHaveLength(1);
+    expect(specs[0]!.recallTabId).toBe('tab-w'); // reuse the live tab, no new spawn
     expect(specs[0]!.attempt).toBe(2);
     expect(specs[0]!.scope).toBe('e2e/src');
+  });
+
+  it('falls back to RECREATE when the dead worker tab is gone (no run for it)', () => {
+    openRun(registry, 'e2e/src', 'r1'); // a run exists for 'tab-w'…
+    registry.markDead('r1', 'rejected', 'worker failed');
+    // …but the result names a tab that was already purged → not recallable.
+    const specs = nextRoundSpecs(round(result('rejected', { workerId: 'tab-gone', error: 'worker failed' })), { registry });
+    expect(specs).toHaveLength(1);
+    expect(specs[0]!.recallTabId).toBeUndefined(); // fresh tab
+    expect(specs[0]!.attempt).toBe(2);
     expect(specs[0]!.title).toContain('(recreate)');
+  });
+
+  it('does NOT recall a CANCELLED run (the user closed the tab) → recreate', () => {
+    openRun(registry, 'e2e/src', 'r1');
+    registry.markDead('r1', 'cancelled', 'user closed the tab');
+    registry.update('r1', { state: 'cancelled' });
+    const specs = nextRoundSpecs(round(result('rejected', { error: 'user closed the tab' })), { registry });
+    expect(specs).toHaveLength(1);
+    expect(specs[0]!.recallTabId).toBeUndefined();
+    expect(specs[0]!.title).toContain('(recreate)');
+  });
+
+  it('respects the death budget across RECALLS (no unbounded loop)', () => {
+    openRun(registry, 'e2e/src', 'r1');
+    registry.markDead('r1', 'rejected', 'transient 429');
+    openRun(registry, 'e2e/src', 'r2');
+    registry.markDead('r2', 'rejected', 'transient 429 again');
+    const specs = nextRoundSpecs(round(result('rejected', { error: 'transient 429 again' })), { registry });
+    expect(specs).toHaveLength(1);
+    expect(specs[0]!.recallTabId).toBe('tab-w');
   });
 
   it('abandons the scope after the second death (no third spawn)', () => {
@@ -121,11 +152,12 @@ describe('fix #7 — a dead agent is recreated ONCE, then the scope is abandoned
     expect(specs).toHaveLength(0);
   });
 
-  it('lists the files the dead attempt already covered in the new brief', () => {
+  it('lists the files the dead attempt already covered in the RECREATE brief', () => {
     openRun(registry, 'e2e/src', 'r1');
     registry.recordFiles('r1', ['e2e/src/cast.test.ts']);
     registry.markDead('r1', 'rejected', 'worker failed');
-    const specs = nextRoundSpecs(round(result('rejected', { error: 'worker failed' })), { registry });
+    // tab-gone → not recallable → the recreate brief carries the covered files.
+    const specs = nextRoundSpecs(round(result('rejected', { workerId: 'tab-gone', error: 'worker failed' })), { registry });
     expect(specs[0]!.task).toContain('e2e/src/cast.test.ts');
     // Q4: neutral wording (no "do NOT re-read") + includes line ranges when available
     expect(specs[0]!.task).toContain('PREVIOUSLY READ — re-read only lines/files needed to verify a defect');

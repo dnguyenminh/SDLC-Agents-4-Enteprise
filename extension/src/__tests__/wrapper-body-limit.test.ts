@@ -40,6 +40,27 @@ async function startWithCap(
   return { server, deps, port: server.listeningPort! };
 }
 
+/** POST a raw request over a socket with the given extra header lines + body. */
+function rawPost(port: number, extraHeaders: string, body: string) {
+  return sendRawRequest(port,
+    'POST /mcp HTTP/1.1\r\n' +
+    `Host: 127.0.0.1:${port}\r\n` +
+    'Content-Type: application/json\r\n' +
+    extraHeaders +
+    '\r\n' +
+    body);
+}
+
+/** Encode payload as HTTP chunked-transfer frames (hex chunk size + CRLF). */
+function chunkedFrame(payload: string, chunkSize: number): string {
+  let framed = '';
+  for (let i = 0; i < payload.length; i += chunkSize) {
+    const piece = payload.slice(i, i + chunkSize);
+    framed += `${piece.length.toString(16)}\r\n${piece}\r\n`;
+  }
+  return framed + '0\r\n\r\n';
+}
+
 describe('WrapperServer body limit (SA4E-363, IT-BODY-01..07)', () => {
   // IT-BODY-01 (dev-analysis §7): exact-cap body accepted — strict `>` on
   // cumulative HTTP body bytes; exactly at cap is NOT rejected (AC-5).
@@ -92,13 +113,7 @@ describe('WrapperServer body limit (SA4E-363, IT-BODY-01..07)', () => {
   it('IT-BODY-04: Content-Length pre-check → 413 before any byte is read', async () => {
     const { server, deps, port } = await startWithCap(1024);
     try {
-      const raw = await sendRawRequest(port,
-        'POST /mcp HTTP/1.1\r\n' +
-        `Host: 127.0.0.1:${port}\r\n` +
-        'Content-Type: application/json\r\n' +
-        'Content-Length: 99999999\r\n' +
-        '\r\n' +
-        '{"jsonrpc":"2.0","id":1,"method":"ping"}');
+      const raw = await rawPost(port, 'Content-Length: 99999999\r\n', '{"jsonrpc":"2.0","id":1,"method":"ping"}');
       expect(raw.status).toBe(413);
       expect(raw.raw.toLowerCase()).toContain('connection: close');
       expect(raw.raw).toContain('-32600');
@@ -140,21 +155,8 @@ describe('WrapperServer body limit (SA4E-363, IT-BODY-01..07)', () => {
   it('IT-BODY-07: chunked oversized body → 413, server stays alive', async () => {
     const { server, port } = await startWithCap(1024);
     try {
-      const payload = 'A'.repeat(1600);
-      const chunkSize = 400;
-      let framed = '';
-      for (let i = 0; i < payload.length; i += chunkSize) {
-        const piece = payload.slice(i, i + chunkSize);
-        framed += `${piece.length.toString(16)}\r\n${piece}\r\n`;
-      }
-      framed += '0\r\n\r\n';
-      const raw = await sendRawRequest(port,
-        'POST /mcp HTTP/1.1\r\n' +
-        `Host: 127.0.0.1:${port}\r\n` +
-        'Content-Type: application/json\r\n' +
-        'Transfer-Encoding: chunked\r\n' +
-        '\r\n' +
-        framed);
+      const framed = chunkedFrame('A'.repeat(1600), 400);
+      const raw = await rawPost(port, 'Transfer-Encoding: chunked\r\n', framed);
       expect(raw.status).toBe(413);
       expect(raw.raw.toLowerCase()).toContain('connection: close');
       expect(raw.raw).toContain('body too large');

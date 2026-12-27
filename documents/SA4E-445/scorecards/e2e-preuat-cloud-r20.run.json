@@ -1,0 +1,17 @@
+{
+  "schema": "sa4e-445-live-e2e-run",
+  "mode": "full",
+  "tag": "preuat-cloud-r20",
+  "coordTabId": "10603e9d-a441-41a5-a280-71dd8504c1a0",
+  "startedAt": "2026-12-11T17:07:48.318Z",
+  "finishedAt": "2026-12-11T17:08:28.533Z",
+  "durationSec": 40,
+  "vitestExitCode": 1,
+  "timedOut": false,
+  "workerCount": 0,
+  "llm": "cloud-strong",
+  "mcpUrl": "http://127.0.0.1:9183/mcp",
+  "scorecard": "documents\\SA4E-445\\scorecards\\e2e-preuat-cloud-r20.json",
+  "entryManifest": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-preuat-cloud-r20.entry.json",
+  "progressFile": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-445\\scorecards\\e2e-preuat-cloud-r20.progress.jsonl"
+}

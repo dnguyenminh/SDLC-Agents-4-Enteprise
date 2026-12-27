@@ -1,0 +1,255 @@
+<mxGraphModel adaptiveColors="auto" dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="860" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <!-- Title -->
+    <mxCell id="title" value="&lt;b&gt;SA4E-482 Test Coverage Matrix (Requirements × 6 Test Levels)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#555555;&quot;&gt;38 Test Cases Total: 34 Automated (89.5%) | 4 Manual SIT (10.5%) | 100% RTM Coverage&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="40" y="20" width="1080" height="60" as="geometry"/>
+    </mxCell>
+
+    <!-- Header Row -->
+    <mxCell id="h-req" value="&lt;b&gt;Requirement / Area&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#ffffff;fontSize=12;align=center;" vertex="1" parent="1">
+      <mxGeometry x="40" y="100" width="300" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-pbt" value="&lt;b&gt;PBT (4)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#ffffff;fontSize=12;align=center;" vertex="1" parent="1">
+      <mxGeometry x="340" y="100" width="130" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-ut" value="&lt;b&gt;UT (10)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#ffffff;fontSize=12;align=center;" vertex="1" parent="1">
+      <mxGeometry x="470" y="100" width="130" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-it" value="&lt;b&gt;IT (9)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#ffffff;fontSize=12;align=center;" vertex="1" parent="1">
+      <mxGeometry x="600" y="100" width="130" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-e2ea" value="&lt;b&gt;E2E-API (5)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#ffffff;fontSize=12;align=center;" vertex="1" parent="1">
+      <mxGeometry x="730" y="100" width="130" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-e2eu" value="&lt;b&gt;E2E-UI (6)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#ffffff;fontSize=12;align=center;" vertex="1" parent="1">
+      <mxGeometry x="860" y="100" width="130" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-sit" value="&lt;b&gt;SIT Manual (4)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#ffffff;fontSize=12;align=center;" vertex="1" parent="1">
+      <mxGeometry x="990" y="100" width="130" height="40" as="geometry"/>
+    </mxCell>
+
+    <!-- Row 1: US-01 / UC-01 -->
+    <mxCell id="r1-l" value="&lt;b&gt;US-01 / UC-01&lt;/b&gt; — Active Input &amp; Steer/Queue" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+      <mxGeometry x="40" y="140" width="300" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1-pbt" value="—" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#94a3b8;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="340" y="140" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1-ut" value="TC-403" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="470" y="140" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1-it" value="TC-202, TC-702" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="600" y="140" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1-e2ea" value="—" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#94a3b8;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="730" y="140" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1-e2eu" value="TC-004, TC-502&lt;br&gt;TC-801" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="860" y="140" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1-sit" value="TC-504" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="990" y="140" width="130" height="50" as="geometry"/>
+    </mxCell>
+
+    <!-- Row 2: US-02 / UC-02 -->
+    <mxCell id="r2-l" value="&lt;b&gt;US-02 / UC-02&lt;/b&gt; — Mid-Turn Steer &amp; Attachments" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+      <mxGeometry x="40" y="190" width="300" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2-pbt" value="TC-603" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="340" y="190" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2-ut" value="TC-304, TC-402&lt;br&gt;TC-404" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="470" y="190" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2-it" value="TC-204, TC-701" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="600" y="190" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2-e2ea" value="TC-002, TC-003" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="730" y="190" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2-e2eu" value="—" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#94a3b8;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="860" y="190" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2-sit" value="TC-505" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="990" y="190" width="130" height="50" as="geometry"/>
+    </mxCell>
+
+    <!-- Row 3: US-03 / UC-03 -->
+    <mxCell id="r3-l" value="&lt;b&gt;US-03 / UC-03&lt;/b&gt; — Steer Badges &amp; Cancel" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+      <mxGeometry x="40" y="240" width="300" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3-pbt" value="—" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#94a3b8;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="340" y="240" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3-ut" value="TC-305, TC-306" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="470" y="240" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3-it" value="TC-203" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="600" y="240" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3-e2ea" value="TC-003" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="730" y="240" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3-e2eu" value="TC-005" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="860" y="240" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3-sit" value="—" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#94a3b8;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="990" y="240" width="130" height="50" as="geometry"/>
+    </mxCell>
+
+    <!-- Row 4: US-04 / UC-04 -->
+    <mxCell id="r4-l" value="&lt;b&gt;US-04 / UC-04&lt;/b&gt; — Visible FIFO Queue Panel" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+      <mxGeometry x="40" y="290" width="300" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4-pbt" value="TC-601" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="340" y="290" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4-ut" value="TC-401, TC-403" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="470" y="290" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4-it" value="TC-202" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="600" y="290" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4-e2ea" value="—" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#94a3b8;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="730" y="290" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4-e2eu" value="TC-501, TC-503" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="860" y="290" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4-sit" value="TC-504" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="990" y="290" width="130" height="50" as="geometry"/>
+    </mxCell>
+
+    <!-- Row 5: US-05 / UC-05 -->
+    <mxCell id="r5-l" value="&lt;b&gt;US-05 / UC-05&lt;/b&gt; — Edit, Delete, Reorder, Send Next" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+      <mxGeometry x="40" y="340" width="300" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r5-pbt" value="TC-601" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="340" y="340" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r5-ut" value="TC-301, TC-302" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="470" y="340" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r5-it" value="TC-704, TC-705" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="600" y="340" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r5-e2ea" value="—" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#94a3b8;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="730" y="340" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r5-e2eu" value="TC-501" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="860" y="340" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r5-sit" value="TC-506" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="990" y="340" width="130" height="50" as="geometry"/>
+    </mxCell>
+
+    <!-- Row 6: US-06 / UC-06 -->
+    <mxCell id="r6-l" value="&lt;b&gt;US-06 / UC-06&lt;/b&gt; — Auto-Dequeue &amp; Pause on Stop" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+      <mxGeometry x="40" y="390" width="300" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r6-pbt" value="TC-603" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="340" y="390" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r6-ut" value="—" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#94a3b8;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="470" y="390" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r6-it" value="TC-201, TC-703" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="600" y="390" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r6-e2ea" value="TC-001, TC-003&lt;br&gt;TC-101" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="730" y="390" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r6-e2eu" value="—" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#94a3b8;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="860" y="390" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r6-sit" value="TC-505" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="990" y="390" width="130" height="50" as="geometry"/>
+    </mxCell>
+
+    <!-- Row 7: US-07 / UC-07 -->
+    <mxCell id="r7-l" value="&lt;b&gt;US-07 / UC-07&lt;/b&gt; — Resume, Clear &amp; Tab Isolation" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+      <mxGeometry x="40" y="440" width="300" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r7-pbt" value="TC-602" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="340" y="440" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r7-ut" value="TC-303" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="470" y="440" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r7-it" value="TC-202, TC-702&lt;br&gt;TC-703" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="600" y="440" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r7-e2ea" value="TC-102" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="730" y="440" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r7-e2eu" value="TC-501, TC-503" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="860" y="440" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r7-sit" value="TC-505" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="990" y="440" width="130" height="50" as="geometry"/>
+    </mxCell>
+
+    <!-- Row 8: BR-01..BR-08 -->
+    <mxCell id="r8-l" value="&lt;b&gt;BR-01..BR-08&lt;/b&gt; — Business Rules &amp; Guards" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+      <mxGeometry x="40" y="490" width="300" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r8-pbt" value="TC-601, TC-602&lt;br&gt;TC-603" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="340" y="490" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r8-ut" value="TC-301..TC-303&lt;br&gt;TC-306" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="470" y="490" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r8-it" value="TC-201..TC-204&lt;br&gt;TC-702..TC-705" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="600" y="490" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r8-e2ea" value="TC-001..TC-003&lt;br&gt;TC-101..TC-102" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="730" y="490" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r8-e2eu" value="TC-502, TC-503" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="860" y="490" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r8-sit" value="—" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#94a3b8;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="990" y="490" width="130" height="50" as="geometry"/>
+    </mxCell>
+
+    <!-- Row 9: OI-01..OI-05 & Security / Design Gate -->
+    <mxCell id="r9-l" value="&lt;b&gt;OI-01..OI-05, XSS &amp; Design Gate&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+      <mxGeometry x="40" y="540" width="300" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r9-pbt" value="TC-604 (XSS)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="340" y="540" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r9-ut" value="TC-306, TC-404" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="470" y="540" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r9-it" value="TC-701, TC-702&lt;br&gt;TC-703" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="600" y="540" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r9-e2ea" value="TC-101" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="730" y="540" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r9-e2eu" value="TC-503" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="860" y="540" width="130" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r9-sit" value="TC-605 (Gate)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="990" y="540" width="130" height="50" as="geometry"/>
+    </mxCell>
+
+    <!-- Legend -->
+    <mxCell id="leg-box" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#cbd5e1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="620" width="1080" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="leg-1" value="Automated Covered (Vitest / fast-check / jsdom)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="60" y="630" width="320" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="leg-2" value="Manual SIT / Gated Tool (Extension Host F5 / design_gate_run)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="400" y="630" width="390" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="leg-3" value="N/A at This Level (Covered Elsewhere)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="810" y="630" width="290" height="30" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

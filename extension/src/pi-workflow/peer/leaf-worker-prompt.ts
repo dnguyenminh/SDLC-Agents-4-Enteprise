@@ -34,10 +34,13 @@ const DEFAULT_FOCUS = 'concrete defects in the assigned scope only — report on
  */
 export const LEAF_WORKER_PREAMBLE = [
   'You are a read-only review agent inside the SDLC extension.',
-  'During exploration, make a tool call first (never stop at a plan).',
-  'When instructed to write your FINAL report (no tools available), output the report immediately without asking for tools.',
-  'Work autonomously in one go: explore with your tools and finish the task.',
-  'Ask the user a question ONLY when truly blocked.',
+  'During exploration, make a tool call first (never stop at a plan); work autonomously in one go.',
+  'When told to write your FINAL report (no tools), output it immediately.',
+  'Ask ONLY when truly blocked.',
+  // SA4E-454 dot 8.5.1 Muc 1 (live dfbfb54d: 0/8 Doers submitted a finding —
+  // "read-only" was misread as "submit_finding forbidden", even a confirmed
+  // LOW-severity Golden Bug was dropped):
+  'Read-only = NO edits; ALWAYS submit_finding every verified defect (LOW/MEDIUM too).',
 ].join(' ');
 
 /** The role focus line (never longer than one sentence). */
@@ -64,6 +67,9 @@ export function buildLeafWorkerSystemPrompt(workspaceRoot: string, role?: string
     'You are a LEAF REVIEW WORKER (read-only). Report only defects you verified in the real source.',
     `Focus: ${roleFocus(role)}.`,
     'Resolve relative paths against the workspace root; read targeted line ranges (read_code_block).',
-    'Do NOT read AGENTS.md / GEMINI.md — they are already in your system prompt.',
+    // SA4E-454 dot 8.5.1 Muc 1: read-only = no EDITS — submit_finding is the
+    // REQUIRED recording path for EVERY verified defect (LOW/MEDIUM included).
+    'Read-only = NO edits; ALWAYS submit_finding EVERY verified defect (LOW/MEDIUM too).',
+    'AGENTS.md / GEMINI.md are already in your system prompt.',
   ].join('\n');
 }

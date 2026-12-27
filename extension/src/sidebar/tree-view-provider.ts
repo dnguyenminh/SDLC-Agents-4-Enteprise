@@ -157,6 +157,7 @@ export class KiroTreeViewProvider implements vscode.TreeDataProvider<KiroTreeIte
       this.createCommandItem("Show Status", "sdlcAgents.status", "info"),
       this.createCommandItem("Index Workspace", "sdlcAgents.indexWorkspace", "search"),
       this.createCommandItem("Open KB in Browser", "sdlcAgents.openKbBrowser", "globe"),
+      this.createCommandItem("Manage Saved Tool Approvals", "sdlcAgents.clearToolApprovals", "shield"),
     ];
 
     items.push(kbSection, serverSection, actionsSection);

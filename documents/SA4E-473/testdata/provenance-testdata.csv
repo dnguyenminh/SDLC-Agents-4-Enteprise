@@ -1,0 +1,13 @@
+test_case_id,source,expected_media_type,expected_extraction_method,expected_fetched_at_format,expected_content_hash_format,expected_actor_non_null,expected_project_id,description
+TC-001,test/fixtures/multimodal/sample-text.pdf,pdf-text,convert-tool,ISO8601,SHA256,true,test-project,Text PDF provenance complete
+TC-002,test/fixtures/multimodal/diagram.png,image,convert-tool,ISO8601,SHA256,true,test-project,PNG image provenance complete
+TC-003,test/fixtures/multimodal/report.docx,office-doc,convert-tool,ISO8601,SHA256,true,test-project,DOCX provenance complete
+TC-004,test/fixtures/multimodal/slides.pptx,office-doc,convert-tool,ISO8601,SHA256,true,test-project,PPTX provenance complete
+TC-005,test/fixtures/multimodal/data.xlsx,spreadsheet,convert-tool,ISO8601,SHA256,true,test-project,XLSX provenance complete
+TC-006,documents/SA4E-473/diagrams/business-flow.drawio,diagram,drawio-parse,ISO8601,SHA256,true,test-project,Drawio provenance complete
+TC-007,test/fixtures/multimodal/scanned.pdf,pdf-scan,ocr-liteparse,ISO8601,SHA256,true,test-project,Scanned PDF OCR provenance
+TC-008,test/fixtures/multimodal/poor-scan.pdf,pdf-scan,vlm-description,ISO8601,SHA256,true,test-project,Scanned PDF VLM provenance
+TC-009,test/fixtures/multimodal/sample-text.pdf,pdf-text,convert-tool,ISO8601,SHA256,true,test-project,Idempotent re-ingest same hash
+TC-010,test/fixtures/multimodal/sample-text-modified.pdf,pdf-text,convert-tool,ISO8601,SHA256_DIFFERENT,true,test-project,Modified file new hash version
+TC-011,test/fixtures/multimodal/text-image.png,image,ocr-liteparse,ISO8601,SHA256,true,test-project,PNG OCR provenance
+TC-704,test/fixtures/multimodal/sample-text.pdf,pdf-text,convert-tool,ISO8601,SHA256,true,test-project,Idempotency with Wave 1 UNIQUE constraint

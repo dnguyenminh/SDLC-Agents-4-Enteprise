@@ -37,6 +37,11 @@ export class CompositeScorer {
     ];
   }
 
+  /** SA4E-474: let strategies preload async data for the entries about to be scored. */
+  async prime(entryIds: readonly number[]): Promise<void> {
+    for (const strategy of this.strategies) await strategy.prime?.(entryIds);
+  }
+
   computeCompositeScore(
     entry: KnowledgeEntry,
     ftsRank: number,

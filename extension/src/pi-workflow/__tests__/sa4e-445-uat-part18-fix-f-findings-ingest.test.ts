@@ -122,10 +122,8 @@ describe('LANE F JJ26 — deterministic verify marker in KB + index error', () =
   it('declared=1, verifiedCount=0, citation fails disk check <250ms ⇒ [SYSTEM-CHECK UNVERIFIED] + error', async () => {
     const kb = fakeKb(); setWorkerFindingsKb(kb);
     const report = 'FINDINGS: 1\n- Found: ghost/none.ts:10 — hallucinated';
-    // SA4E-445 KK11: a monotonic clock (`performance.now`) + a sane budget
-    // for a disk-only check. The old `<5ms` bound measured the Windows NTFS
-    // scheduler (25-31ms observed) — the LLM verifier takes ~20s, so 250ms
-    // is still ~80x faster and does not flake on a loaded sandbox.
+    // SA4E-445 KK11: a monotonic clock + a sane 250ms budget for a disk-only check (the old
+    // `<5ms` bound measured the Windows NTFS scheduler — 25-31ms observed — and flaked).
     const t0 = performance.now();
     const v = verifyFinding(report, ws);
     expect(performance.now() - t0).toBeLessThan(250);
@@ -166,7 +164,9 @@ describe('LANE F Q3 — report cross-checked against the worker evidence ledger'
     expect(content).toContain('[SYSTEM-CHECK: not read this session]');
     expect(content).toContain('After reading a.ts:1 and b.ts'); // original wording kept
     expect(content).toContain('nothing found');
-    expect(e!.error).toContain('b.ts');
+    // dot 8.7.2 Muc 2: a CLEAN `FINDINGS: 0` scope is NOT demoted to a GAP by an incidental unread
+    // citation (transparency = the `.md` label above); a DECLARED defect still GAPs (regression below).
+    expect(e!.error ?? '').not.toContain('cited files not in ledger');
   });
 
   it('no ledger ⇒ fail-open null, no crash, no not-in-ledger error', async () => {

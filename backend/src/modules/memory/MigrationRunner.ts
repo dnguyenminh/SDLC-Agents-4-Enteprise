@@ -6,6 +6,9 @@
  */
 
 import type { SyncDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
+import { isMissingTableError } from '../../database/errors/missing-relation.js';
+
+export * from './migrations/controlled-migrations.js';
 
 export interface Migration {
   version: number;
@@ -13,7 +16,8 @@ export interface Migration {
   up: string;
 }
 
-const REGISTERED_MIGRATIONS: Migration[] = [
+/** The legacy (boot-safe) migrations — unchanged behaviour. */
+export const REGISTERED_MIGRATIONS: readonly Migration[] = [
   {
     version: 1,
     name: 'add_project_id_column',
@@ -44,65 +48,56 @@ export class MigrationRunner {
   run(): { applied: number; skipped: number; total: number } {
     this.ensureTrackingTable();
     const applied = this.getAppliedVersions();
+    this.warnIfDbAheadOfCode(applied);
     let appliedCount = 0;
-    let skippedCount = 0;
-
-    // Downgrade detection (TA Decision #5)
-    const maxDb = applied.length > 0 ? Math.max(...applied) : 0;
-    const maxCode = REGISTERED_MIGRATIONS.length > 0
-      ? REGISTERED_MIGRATIONS[REGISTERED_MIGRATIONS.length - 1].version
-      : 0;
-    if (maxDb > maxCode) {
-      console.warn(
-        `[MigrationRunner] DB version (${maxDb}) ahead of code (${maxCode}). Forward-only — continuing.`,
-      );
-    }
-
     for (const m of REGISTERED_MIGRATIONS) {
-      if (applied.includes(m.version)) {
-        skippedCount++;
-        continue;
-      }
-
-      try {
-        for (const stmt of m.up.split(';\n').filter(s => s.trim())) {
-          try {
-            this.db.exec(stmt);
-          } catch (stmtErr: unknown) {
-            const stmtMsg = stmtErr instanceof Error ? stmtErr.message : String(stmtErr);
-            if (stmtMsg.includes('duplicate column')) {
-              // SA4E-26 leftover — column already exists, continue
-              console.info(`[MigrationRunner] v${m.version} (${m.name}): column exists, recording as applied.`);
-            } else {
-              throw stmtErr;
-            }
-          }
-        }
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
-        throw new Error(`Migration v${m.version} (${m.name}) failed: ${msg}`, { cause: err });
-      }
-
+      if (applied.includes(m.version)) continue;
+      this.applyUp(m);
       this.db.run(
         'INSERT INTO schema_migrations (version, name, applied_at, checksum) VALUES (?, ?, ?, ?)',
         [m.version, m.name, new Date().toISOString(), null],
       );
       appliedCount++;
     }
-
-    if (appliedCount > 0) {
-      console.info(`[MigrationRunner] Applied ${appliedCount} migration(s).`);
-    }
-
-    return { applied: appliedCount, skipped: skippedCount, total: REGISTERED_MIGRATIONS.length };
+    if (appliedCount > 0) console.info(`[MigrationRunner] Applied ${appliedCount} migration(s).`);
+    const total = REGISTERED_MIGRATIONS.length;
+    return { applied: appliedCount, skipped: REGISTERED_MIGRATIONS.filter(m => applied.includes(m.version)).length, total };
   }
-
+  /** Downgrade detection (TA Decision #5): forward-only, so a DB ahead of the code only warns. */
+  private warnIfDbAheadOfCode(applied: number[]): void {
+    const maxDb = applied.length > 0 ? Math.max(...applied) : 0;
+    const maxCode = REGISTERED_MIGRATIONS.length > 0
+      ? REGISTERED_MIGRATIONS[REGISTERED_MIGRATIONS.length - 1].version
+      : 0;
+    if (maxDb > maxCode) {
+      console.warn(`[MigrationRunner] DB version (${maxDb}) ahead of code (${maxCode}). Forward-only — continuing.`);
+    }
+  }
+  /** Execute the statements of one migration; an already-existing column (SA4E-26 leftover) is tolerated. */
+  private applyUp(m: Migration): void {
+    try {
+      for (const stmt of m.up.split(';\n').filter(s => s.trim())) this.execStatement(m, stmt);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(`Migration v${m.version} (${m.name}) failed: ${msg}`, { cause: err });
+    }
+  }
+  private execStatement(m: Migration, stmt: string): void {
+    try {
+      this.db.exec(stmt);
+    } catch (stmtErr: unknown) {
+      const stmtMsg = stmtErr instanceof Error ? stmtErr.message : String(stmtErr);
+      if (!stmtMsg.includes('duplicate column')) throw stmtErr;
+      console.info(`[MigrationRunner] v${m.version} (${m.name}): column exists, recording as applied.`);
+    }
+  }
   getAppliedVersions(): number[] {
     try {
       return (this.db.all<{ version: number }>('SELECT version FROM schema_migrations ORDER BY version'))
         .map(r => r.version);
-    } catch {
-      return []; // Table doesn't exist yet
+    } catch (err) {
+      if (!isMissingTableError(err)) throw err; // only "table doesn't exist yet" is tolerated
+      return [];
     }
   }
 

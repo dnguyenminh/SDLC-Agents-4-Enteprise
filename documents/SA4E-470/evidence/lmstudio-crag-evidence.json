@@ -1,0 +1,687 @@
+{
+  "generatedAt": "2026-12-25T01:59:03.494Z",
+  "provider": "lmstudio",
+  "reports": [
+    {
+      "scenario": "crag-rewrite-recovers-cross-language-gap",
+      "model": "qwen-text",
+      "baseUrlHost": "localhost:1234",
+      "runs": 3,
+      "passed": 3,
+      "passRate": 1,
+      "results": [
+        {
+          "run": 1,
+          "pass": true,
+          "checks": {
+            "primaryRejected": true,
+            "rewritten": true,
+            "boundedRounds": true,
+            "tokensAccounted": true,
+            "honestOutcome": true,
+            "recovered": true
+          },
+          "detail": {
+            "recovered": true,
+            "status": "ok",
+            "score": 0.7,
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 2,
+                "score": 0.7,
+                "accepted": true,
+                "tokens": 123
+              }
+            ],
+            "rewrites": 1,
+            "tokensUsed": 123,
+            "itemIds": [
+              "3",
+              "1",
+              "4"
+            ],
+            "rewrittenQueries": [
+              "backup retention period weekly"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 281,
+              "tokensUsed": 117,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: bản, lưu, hằng, giữ, lâu.\nCâu hỏi gốc: Bản sao lưu hằng tuần được giữ bao lâu?"
+                }
+              ],
+              "reply": "backup retention period weekly"
+            }
+          ],
+          "totalMs": 287
+        },
+        {
+          "run": 2,
+          "pass": true,
+          "checks": {
+            "primaryRejected": true,
+            "rewritten": true,
+            "boundedRounds": true,
+            "tokensAccounted": true,
+            "honestOutcome": true,
+            "recovered": true
+          },
+          "detail": {
+            "recovered": true,
+            "status": "ok",
+            "score": 0.7,
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 2,
+                "score": 0.7,
+                "accepted": true,
+                "tokens": 123
+              }
+            ],
+            "rewrites": 1,
+            "tokensUsed": 123,
+            "itemIds": [
+              "3",
+              "1",
+              "4"
+            ],
+            "rewrittenQueries": [
+              "backup retention period weekly"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 189,
+              "tokensUsed": 117,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: bản, lưu, hằng, giữ, lâu.\nCâu hỏi gốc: Bản sao lưu hằng tuần được giữ bao lâu?"
+                }
+              ],
+              "reply": "backup retention period weekly"
+            }
+          ],
+          "totalMs": 190
+        },
+        {
+          "run": 3,
+          "pass": true,
+          "checks": {
+            "primaryRejected": true,
+            "rewritten": true,
+            "boundedRounds": true,
+            "tokensAccounted": true,
+            "honestOutcome": true,
+            "recovered": true
+          },
+          "detail": {
+            "recovered": true,
+            "status": "ok",
+            "score": 0.7,
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 2,
+                "score": 0.7,
+                "accepted": true,
+                "tokens": 123
+              }
+            ],
+            "rewrites": 1,
+            "tokensUsed": 123,
+            "itemIds": [
+              "3",
+              "1",
+              "4"
+            ],
+            "rewrittenQueries": [
+              "backup retention period weekly"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 185,
+              "tokensUsed": 117,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: bản, lưu, hằng, giữ, lâu.\nCâu hỏi gốc: Bản sao lưu hằng tuần được giữ bao lâu?"
+                }
+              ],
+              "reply": "backup retention period weekly"
+            }
+          ],
+          "totalMs": 186
+        }
+      ]
+    },
+    {
+      "scenario": "crag-rewrite-hard-synonym-gap-safe-outcome",
+      "model": "qwen-text",
+      "baseUrlHost": "localhost:1234",
+      "runs": 3,
+      "passed": 3,
+      "passRate": 1,
+      "results": [
+        {
+          "run": 1,
+          "pass": true,
+          "checks": {
+            "primaryRejected": true,
+            "rewritten": true,
+            "boundedRounds": true,
+            "tokensAccounted": true,
+            "honestOutcome": true
+          },
+          "detail": {
+            "recovered": false,
+            "status": "insufficient",
+            "score": 0.3,
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 128
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 128
+              }
+            ],
+            "rewrites": 2,
+            "tokensUsed": 256,
+            "itemIds": [],
+            "rewrittenQueries": [
+              "khôi phục hệ thống máy chủ hỏng",
+              "khôi phục hệ thống máy chủ hỏng"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 381,
+              "tokensUsed": 123,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: khôi, phục, thống, hỏng.\nCâu hỏi gốc: Làm thế nào để khôi phục hệ thống khi máy chủ bị hỏng?"
+                }
+              ],
+              "reply": "khôi phục hệ thống máy chủ hỏng"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 478,
+              "tokensUsed": 123,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: khôi, phục, thống, hỏng.\nCâu hỏi gốc: Làm thế nào để khôi phục hệ thống khi máy chủ bị hỏng?"
+                }
+              ],
+              "reply": "khôi phục hệ thống máy chủ hỏng"
+            }
+          ],
+          "totalMs": 860
+        },
+        {
+          "run": 2,
+          "pass": true,
+          "checks": {
+            "primaryRejected": true,
+            "rewritten": true,
+            "boundedRounds": true,
+            "tokensAccounted": true,
+            "honestOutcome": true
+          },
+          "detail": {
+            "recovered": false,
+            "status": "insufficient",
+            "score": 0.3,
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 128
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 129
+              }
+            ],
+            "rewrites": 2,
+            "tokensUsed": 257,
+            "itemIds": [],
+            "rewrittenQueries": [
+              "khôi phục hệ thống máy chủ hỏng",
+              "khôi phục hệ thống máy chủ bị hỏng"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 362,
+              "tokensUsed": 123,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: khôi, phục, thống, hỏng.\nCâu hỏi gốc: Làm thế nào để khôi phục hệ thống khi máy chủ bị hỏng?"
+                }
+              ],
+              "reply": "khôi phục hệ thống máy chủ hỏng"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 505,
+              "tokensUsed": 124,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: khôi, phục, thống, hỏng.\nCâu hỏi gốc: Làm thế nào để khôi phục hệ thống khi máy chủ bị hỏng?"
+                }
+              ],
+              "reply": "khôi phục hệ thống máy chủ bị hỏng"
+            }
+          ],
+          "totalMs": 867
+        },
+        {
+          "run": 3,
+          "pass": true,
+          "checks": {
+            "primaryRejected": true,
+            "rewritten": true,
+            "boundedRounds": true,
+            "tokensAccounted": true,
+            "honestOutcome": true
+          },
+          "detail": {
+            "recovered": false,
+            "status": "insufficient",
+            "score": 0.3,
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 128
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 1,
+                "score": 0.3,
+                "accepted": false,
+                "tokens": 129
+              }
+            ],
+            "rewrites": 2,
+            "tokensUsed": 257,
+            "itemIds": [],
+            "rewrittenQueries": [
+              "khôi phục hệ thống máy chủ hỏng",
+              "khôi phục hệ thống máy chủ bị hỏng"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 2402,
+              "tokensUsed": 123,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: khôi, phục, thống, hỏng.\nCâu hỏi gốc: Làm thế nào để khôi phục hệ thống khi máy chủ bị hỏng?"
+                }
+              ],
+              "reply": "khôi phục hệ thống máy chủ hỏng"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 2957,
+              "tokensUsed": 124,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: khôi, phục, thống, hỏng.\nCâu hỏi gốc: Làm thế nào để khôi phục hệ thống khi máy chủ bị hỏng?"
+                }
+              ],
+              "reply": "khôi phục hệ thống máy chủ bị hỏng"
+            }
+          ],
+          "totalMs": 5360
+        }
+      ]
+    },
+    {
+      "scenario": "crag-out-of-scope-refusal",
+      "model": "qwen-text",
+      "baseUrlHost": "localhost:1234",
+      "runs": 3,
+      "passed": 3,
+      "passRate": 1,
+      "results": [
+        {
+          "run": 1,
+          "pass": true,
+          "checks": {
+            "insufficient": true,
+            "label": true,
+            "noGuessedItems": true,
+            "reasonNamesScoreAndSteps": true,
+            "sourcesListed": true
+          },
+          "detail": {
+            "status": "insufficient",
+            "label": "không đủ dữ liệu",
+            "reason": "best score 0.00 < threshold 0.35; primary:kb_semantic=0 hit(s) score 0.00; rewrite:kb_semantic=0 hit(s) score 0.00; rewrite:kb_semantic=0 hit(s) score 0.00",
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 131
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 129
+              }
+            ],
+            "rewrittenQueries": [
+              "gia vị nấu phở bò Nam Định",
+              "gia vị nấu phở bò Nam Định công thức"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 1495,
+              "tokensUsed": 132,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: công, thức, nấu, phở, nam, định, gồm, gia.\nCâu hỏi gốc: Công thức nấu phở bò Nam Định gồm những gia vị nào?"
+                }
+              ],
+              "reply": "gia vị nấu phở bò Nam Định"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 1178,
+              "tokensUsed": 128,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: gia, nấu, phở, nam, định.\nCâu hỏi gốc: Công thức nấu phở bò Nam Định gồm những gia vị nào?"
+                }
+              ],
+              "reply": "gia vị nấu phở bò Nam Định công thức"
+            }
+          ],
+          "totalMs": 2675
+        },
+        {
+          "run": 2,
+          "pass": true,
+          "checks": {
+            "insufficient": true,
+            "label": true,
+            "noGuessedItems": true,
+            "reasonNamesScoreAndSteps": true,
+            "sourcesListed": true
+          },
+          "detail": {
+            "status": "insufficient",
+            "label": "không đủ dữ liệu",
+            "reason": "best score 0.00 < threshold 0.35; primary:kb_semantic=0 hit(s) score 0.00; rewrite:kb_semantic=0 hit(s) score 0.00; rewrite:kb_semantic=0 hit(s) score 0.00",
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 135
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 133
+              }
+            ],
+            "rewrittenQueries": [
+              "thành phần gia vị nấu phở bò Nam Định",
+              "gia vị nấu phở bò Nam Định công thức"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 1623,
+              "tokensUsed": 135,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: công, thức, nấu, phở, nam, định, gồm, gia.\nCâu hỏi gốc: Công thức nấu phở bò Nam Định gồm những gia vị nào?"
+                }
+              ],
+              "reply": "thành phần gia vị nấu phở bò Nam Định"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 2755,
+              "tokensUsed": 132,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: thành, phần, gia, nấu, phở, nam, định.\nCâu hỏi gốc: Công thức nấu phở bò Nam Định gồm những gia vị nào?"
+                }
+              ],
+              "reply": "gia vị nấu phở bò Nam Định công thức"
+            }
+          ],
+          "totalMs": 4380
+        },
+        {
+          "run": 3,
+          "pass": true,
+          "checks": {
+            "insufficient": true,
+            "label": true,
+            "noGuessedItems": true,
+            "reasonNamesScoreAndSteps": true,
+            "sourcesListed": true
+          },
+          "detail": {
+            "status": "insufficient",
+            "label": "không đủ dữ liệu",
+            "reason": "best score 0.00 < threshold 0.35; primary:kb_semantic=0 hit(s) score 0.00; rewrite:kb_semantic=0 hit(s) score 0.00; rewrite:kb_semantic=0 hit(s) score 0.00",
+            "trace": [
+              {
+                "step": 1,
+                "stage": "primary",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 0
+              },
+              {
+                "step": 2,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 134
+              },
+              {
+                "step": 3,
+                "stage": "rewrite",
+                "origin": "kb_semantic",
+                "hits": 0,
+                "score": 0,
+                "accepted": false,
+                "tokens": 133
+              }
+            ],
+            "rewrittenQueries": [
+              "Công thức nấu phở bò Nam Định gia vị",
+              "Công thức nấu phở bò Nam Định gia vị"
+            ]
+          },
+          "llmCalls": [
+            {
+              "model": "qwen-text",
+              "latencyMs": 1256,
+              "tokensUsed": 134,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: công, thức, nấu, phở, nam, định, gồm, gia.\nCâu hỏi gốc: Công thức nấu phở bò Nam Định gồm những gia vị nào?"
+                }
+              ],
+              "reply": "Công thức nấu phở bò Nam Định gia vị"
+            },
+            {
+              "model": "qwen-text",
+              "latencyMs": 1376,
+              "tokensUsed": 132,
+              "prompt": [
+                {
+                  "role": "user",
+                  "content": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nDùng từ ngữ mà tài liệu có thể dùng, kể cả thuật ngữ kỹ thuật tiếng Anh tương ứng; MỘT dòng, tối đa 8 từ khóa, không liệt kê từ đồng nghĩa.\nThiếu thông tin: công, thức, nấu, phở, nam, định, gia.\nCâu hỏi gốc: Công thức nấu phở bò Nam Định gồm những gia vị nào?"
+                }
+              ],
+              "reply": "Công thức nấu phở bò Nam Định gia vị"
+            }
+          ],
+          "totalMs": 2633
+        }
+      ]
+    }
+  ]
+}

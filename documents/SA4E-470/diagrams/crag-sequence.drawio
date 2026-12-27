@@ -1,0 +1,150 @@
+<mxGraphModel adaptiveColors="auto">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<!-- Lifelines -->
+<mxCell id="client" value="Client&#10;(User / Agent)" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="50" y="30" width="180" height="1300" as="geometry"/>
+</mxCell>
+<mxCell id="dispatcher" value="MemoryToolDispatcher&#10;dispatcher.ts" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="250" y="30" width="200" height="1300" as="geometry"/>
+</mxCell>
+<mxCell id="search_handler" value="handleSearch&#10;search.ts" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="470" y="30" width="200" height="1300" as="geometry"/>
+</mxCell>
+<mxCell id="hybrid_svc" value="HybridSearchService&#10;engine/hybrid/" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="690" y="30" width="220" height="1300" as="geometry"/>
+</mxCell>
+<mxCell id="evaluator" value="RetrievalEvaluator&#10;search/retrieval-evaluator.ts" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="930" y="30" width="220" height="1300" as="geometry"/>
+</mxCell>
+<mxCell id="rewriter" value="QueryRewriter&#10;search/query-rewriter.ts" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="1170" y="30" width="220" height="1300" as="geometry"/>
+</mxCell>
+<!-- Fallback Chain as separate -->
+<mxCell id="fallback_chain" value="FallbackChain&#10;search/fallback-chain.ts" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="1">
+<mxGeometry x="1410" y="30" width="220" height="1300" as="geometry"/>
+</mxCell>
+<!-- Messages -->
+<mxCell id="m1" value="mem_search(query, projectId, options)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;fontSize=10;" edge="1" parent="1" source="client" target="dispatcher">
+<mxGeometry y="50" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m2" value="dispatch(mem_search, args)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;fontSize=10;" edge="1" parent="1" source="dispatcher" target="search_handler">
+<mxGeometry y="90" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m3" value="IC-52 Gate: validate projectId" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;dashed=1;fontSize=10;" edge="1" parent="1" source="search_handler" target="search_handler">
+<mxGeometry y="130" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m4" value="H6 Check: isHybridSearchEnabled()" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;dashed=1;fontSize=10;" edge="1" parent="1" source="search_handler" target="search_handler">
+<mxGeometry y="170" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m5" value="search(options) [H6=ON]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;fontSize=10;" edge="1" parent="1" source="search_handler" target="hybrid_svc">
+<mxGeometry y="210" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m6" value="ProjectContextRequired? throw HybridSearchError" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C62828;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="hybrid_svc" target="hybrid_svc">
+<mxGeometry y="250" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m7" value="embedder.generateEmbeddingDetailed(query) [IC-41]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="hybrid_svc" target="hybrid_svc">
+<mxGeometry y="290" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m8" value="Parallel: VectorLeg + Bm25Leg + GraphLeg" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;dashed=1;fontSize=10;" edge="1" parent="1" source="hybrid_svc" target="hybrid_svc">
+<mxGeometry y="330" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m9" value="Degrade Handler (IC-55)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="hybrid_svc" target="hybrid_svc">
+<mxGeometry y="370" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m10" value="RrfFusionStage.fuse() [IC-45]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="hybrid_svc" target="hybrid_svc">
+<mxGeometry y="410" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m11" value="CompositeScorer (tie-break) [IC-45]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="hybrid_svc" target="hybrid_svc">
+<mxGeometry y="450" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m12" value="HybridFilterPipeline (IC-46/47)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="hybrid_svc" target="hybrid_svc">
+<mxGeometry y="490" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m13" value="Return HybridSearchResult" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;fontSize=10;" edge="1" parent="1" source="hybrid_svc" target="search_handler">
+<mxGeometry y="530" relative="1" as="geometry"/>
+</mxCell>
+<!-- CRAG Evaluator -->
+<mxCell id="m14" value="evaluate(query, fusedResults, threshold, mode)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;dashed=1;fontSize=10;" edge="1" parent="1" source="search_handler" target="evaluator">
+<mxGeometry y="570" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m15" value="heuristicScore() or llmGradeRelevance()" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="evaluator" target="evaluator">
+<mxGeometry y="610" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m16" value="score >= threshold? verdict = PASS/FAIL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="evaluator" target="evaluator">
+<mxGeometry y="650" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m17" value="Audit: CRAG_EVALUATOR" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="evaluator" target="evaluator">
+<mxGeometry y="690" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m18" value="Return {score, verdict, threshold}" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;fontSize=10;" edge="1" parent="1" source="evaluator" target="search_handler">
+<mxGeometry y="730" relative="1" as="geometry"/>
+</mxCell>
+<!-- PASS Path -->
+<mxCell id="m19" value="PASS: formatHybridOutput + cragTrace" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;fontSize=10;" edge="1" parent="1" source="search_handler" target="client">
+<mxGeometry y="770" relative="1" as="geometry"/>
+</mxCell>
+<!-- FAIL Path: Rewrite Loop -->
+<mxCell id="m20" value="FAIL: rewriteLoop(maxRounds=3, budget=500)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;dashed=1;fontSize=10;" edge="1" parent="1" source="search_handler" target="rewriter">
+<mxGeometry y="810" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m21" value="Round 1: synonym_expansion" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="rewriter" target="rewriter">
+<mxGeometry y="850" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m22" value="bindProjectPredicate() [K3]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C62828;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="rewriter" target="rewriter">
+<mxGeometry y="890" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m23" value="Audit: CRAG_REWRITE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="rewriter" target="rewriter">
+<mxGeometry y="930" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m24" value="Return rewrittenQuery" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;fontSize=10;" edge="1" parent="1" source="rewriter" target="search_handler">
+<mxGeometry y="970" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m25" value="Re-search with rewritten query (loop to m5)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;dashed=1;fontSize=10;" edge="1" parent="1" source="search_handler" target="hybrid_svc">
+<mxGeometry y="1010" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m26" value="Any round PASS? -> return with full trace" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;dashed=1;fontSize=10;" edge="1" parent="1" source="search_handler" target="search_handler">
+<mxGeometry y="1050" relative="1" as="geometry"/>
+</mxCell>
+<!-- Rewrite Exhausted -> Fallback Chain -->
+<mxCell id="m27" value="Rewrite exhausted -> executeFallbackChain()" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;dashed=1;fontSize=10;" edge="1" parent="1" source="search_handler" target="fallback_chain">
+<mxGeometry y="1090" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m28" value="Leg 1: KB Semantic (vectorSimilaritySearch)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="fallback_chain" target="fallback_chain">
+<mxGeometry y="1130" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m29" value="Results? YES -> return (matchType=vector_fallback)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="fallback_chain" target="fallback_chain">
+<mxGeometry y="1170" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m30" value="NO -> Leg 2: code_search + search_symbols" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="fallback_chain" target="fallback_chain">
+<mxGeometry y="1210" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m31" value="Results? YES -> return (matchType=code_fallback)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="fallback_chain" target="fallback_chain">
+<mxGeometry y="1250" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m32" value="NO -> Leg 3: kb_graph_query (NO Pega gate)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="fallback_chain" target="fallback_chain">
+<mxGeometry y="1290" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m33" value="Results? YES -> return (matchType=graph_fallback)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="fallback_chain" target="fallback_chain">
+<mxGeometry y="1330" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m34" value="ALL EXHAUSTED: StructuredRefusal" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;fontSize=10;" edge="1" parent="1" source="fallback_chain" target="search_handler">
+<mxGeometry y="1370" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m35" value="Return StructuredRefusal (NOT_ENOUGH_DATA)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;fontSize=10;" edge="1" parent="1" source="search_handler" target="client">
+<mxGeometry y="1410" relative="1" as="geometry"/>
+</mxCell>
+<!-- Audit events for fallback -->
+<mxCell id="m36" value="Audit: CRAG_FALLBACK (per leg)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="fallback_chain" target="fallback_chain">
+<mxGeometry y="1210" relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="m37" value="Audit: CRAG_REFUSAL (exhaustion)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=1;endArrow=block;dashed=1;fontSize=9;" edge="1" parent="1" source="fallback_chain" target="fallback_chain">
+<mxGeometry y="1370" relative="1" as="geometry"/>
+</mxCell>
+<!-- Legend -->
+<mxCell id="legend" value="Color Legend:&#10;🟢 Green = Success path&#10;🟠 Orange = CRAG corrective flow (NEW)&#10;🔵 Blue = Wave 2 Hybrid Search&#10;🟣 Purple = Cross-cutting (audit, embedding)&#10;🔴 Red = Error/Refusal&#10;━ Solid = Primary call&#10;┅ Dashed = Internal/optional" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#9E9E9E;fontSize=10;" vertex="1" parent="1">
+<mxGeometry x="50" y="1350" width="300" height="120" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>

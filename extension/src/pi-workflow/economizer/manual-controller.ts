@@ -87,10 +87,15 @@ function editedFilesOf(toolName: string, input: Record<string, unknown>): string
  *
  * `observe` collects what the turn did; `render` turns the learned facts into
  * the prompt section; `fold` gives the turn's evidence back to the store.
+ *
+ * SA4E-454 1B-A: the manual is FROZEN at `onSessionStart` (all tiers) — it
+ * is NOT re-read from the store during the session. The `onAgentEnd` fold
+ * only affects FUTURE sessions (the current session keeps the frozen manual).
  */
 export class ManualController {
   private readonly store: ManualStore;
   private manual = '';
+  private manualFrozen = false;
   private observations: Observation[] = [];
   private readonly edited = new Set<string>();
 
@@ -98,9 +103,10 @@ export class ManualController {
     this.store = ManualStore.load(opts.workspaceRoot);
   }
 
-  /** Reads the manual a resumed conversation already carries. */
+  /** Reads the manual a resumed conversation already carries and FREEZES it. */
   onSessionStart(entries: ReadonlyArray<unknown>): void {
-    this.manual = carriedSection(entries);
+    this.manual = carriedSection(entries) || this.store.render() || '';
+    this.manualFrozen = true;
   }
 
   /** Starts a fresh turn. */
@@ -121,11 +127,15 @@ export class ManualController {
     }
   }
 
-  /** Puts the manual on the prompt. */
+  /** Puts the FROZEN manual on the prompt (never re-renders from store). */
   onBeforeAgentStart(event: BeforeAgentStartEvent): void {
     if (this.opts.enabled === false) return;
-    const rendered = this.store.render();
-    if (rendered) this.manual = rendered;
+    if (!this.manualFrozen) {
+      // First agent in session: render from store to seed the frozen manual
+      const rendered = this.store.render();
+      if (rendered) this.manual = rendered;
+      this.manualFrozen = true;
+    }
     if (!this.manual) return;
     event.systemPromptOptions.sections = {
       ...(event.systemPromptOptions.sections ?? {}),
@@ -133,7 +143,7 @@ export class ManualController {
     };
   }
 
-  /** Folds the finished turn back into what was learned. */
+  /** Folds the finished turn back into what was learned — for FUTURE sessions. */
   onAgentEnd(): void {
     if (this.opts.enabled === false) return;
     try {

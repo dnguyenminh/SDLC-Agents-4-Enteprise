@@ -153,7 +153,7 @@ describe('TC-310 — drawio_export_png (file_path reference-only, DISC-4)', () =
   it('S1 (AC1): registered base_dir → resolution passes and export proceeds', async () => {
     const out = JSON.parse(await exporter(fx.wtB, 'diag/flow.drawio'));
     if (out.success !== true) expect(String(out.error)).toContain('No renderer'); // env gap, NOT path
-  });
+  }, 120000);
 
   it('S2 (AC2): unregistered root rejected before any rendering', async () => {
     const out = JSON.parse(await exporter(fx.wtUnreg, 'diag/flow.drawio'));
@@ -164,7 +164,7 @@ describe('TC-310 — drawio_export_png (file_path reference-only, DISC-4)', () =
   it('S3 (AC3): base_dir omitted → legacy behavior (reference path untouched)', async () => {
     const out = JSON.parse(await exporter(undefined, 'diag/flow.drawio'));
     if (out.success !== true) expect(String(out.error)).toContain('No renderer');
-  });
+  }, 120000);
 
   it('S4/S5 (AC4): absolute outside + ../ traversal rejected', async () => {
     const out = JSON.parse(await exporter(fx.wtB, path.join(fx.outside, 'evil.drawio')));

@@ -9,7 +9,8 @@
  * 12 `worker_findings_recall` calls chasing ids that never existed.
  *
  * The GROUNDED anchor (the real session date + the VALID KB ids + the
- * ACCEPTED findings) travels with every continuation prompt.
+ * ACCEPTED findings + verified files + reply language) travels with every
+ * continuation prompt.
  */
 import { getAgentRuns } from '../peer/agent-runs.js';
 import { recallCallCount, recallCallLimit } from '../peer/recall-budget.js';
@@ -23,9 +24,10 @@ export function thinkingContinuationCtx<T extends { text?: string }>(input: Stre
   const isCoordinator = !!sessionId && getAgentRuns().list({ parentTabId: sessionId }).length > 0;
   const recallExhausted = !!sessionId && recallCallCount(sessionId) >= recallCallLimit();
   // SA4E-445 BB1: the GROUNDED anchor (the real session date + the VALID KB
-  // ids + the ACCEPTED findings) — the coordinator must never invent an id.
-  const groundedFindings = isCoordinator && sessionId && input.workspaceRoot
-    ? compactSessionFindingsAnchor(sessionId, input.workspaceRoot)
+  // ids + the ACCEPTED findings + verified files + reply language) — the
+  // coordinator must never invent an id.
+  const groundedFindings = sessionId && input.workspaceRoot
+    ? compactSessionFindingsAnchor(sessionId, input.workspaceRoot, [], undefined)
     : undefined;
   return { isCoordinator, recallExhausted, groundedFindings };
 }

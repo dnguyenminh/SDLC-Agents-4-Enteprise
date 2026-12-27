@@ -1,0 +1,188 @@
+<mxGraphModel dx="1560" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1560" pageHeight="920" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="&lt;b&gt;SA4E-481 — Admin UI Wireframe: Active Refs List &amp;amp; Mandatory Confirm Dialog (&amp;quot;Promote &amp;amp; Clean&amp;quot;)&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;align=left;spacingLeft=16;" vertex="1" parent="1">
+      <mxGeometry x="20" y="20" width="1520" height="40" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="screen1" value="Screen 1: Admin Portal — KB Management / Active Refs (&amp;quot;Promote &amp;amp; Clean&amp;quot;)" style="swimlane;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;html=1;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="20" y="80" width="840" height="580" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_sidebar" value="&lt;b&gt;Admin Portal&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#94a3b8&quot;&gt;Code Intelligence&lt;/font&gt;&lt;br&gt;&lt;br&gt;Dashboard&lt;br&gt;&lt;b&gt;&lt;font color=&quot;#ffffff&quot;&gt;▸ KB Management&lt;/font&gt;&lt;/b&gt;&lt;br&gt;KB Graph&lt;br&gt;Migrations&lt;br&gt;Users &amp;amp; RBAC&lt;br&gt;Audit Logs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#334155;fontColor=#cbd5e1;fontSize=11;align=left;verticalAlign=top;spacingLeft=14;spacingTop=12;" vertex="1" parent="screen1">
+      <mxGeometry x="10" y="40" width="150" height="530" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_header" value="&lt;b&gt;Active Branch Refs&lt;/b&gt;" style="text;html=1;fontSize=16;fontColor=#1e293b;align=left;verticalAlign=middle;" vertex="1" parent="screen1">
+      <mxGeometry x="180" y="40" width="240" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_proj_label" value="Project:" style="text;html=1;fontSize=11;fontColor=#475569;align=right;verticalAlign=middle;" vertex="1" parent="screen1">
+      <mxGeometry x="490" y="40" width="50" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="s1_proj_dd" value="sa4e (default: main) ▾" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="screen1">
+      <mxGeometry x="550" y="40" width="180" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="s1_refresh" value="↻ Refresh" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="screen1">
+      <mxGeometry x="740" y="40" width="80" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_tabs" value="Entries   |   Promotions (2)   |   Import   |   &lt;b&gt;&lt;font color=&quot;#1e40af&quot;&gt;[ Active Refs (3) ]&lt;/font&gt;&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=left;spacingLeft=12;" vertex="1" parent="screen1">
+      <mxGeometry x="180" y="80" width="640" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_toolbar" value="Filter refs...  |  [ ] Include archived  |  GET /api/kb/refs/active?projectId=sa4e" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;fontSize=10;fontColor=#64748b;align=left;spacingLeft=10;" vertex="1" parent="screen1">
+      <mxGeometry x="180" y="120" width="640" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_safety" value="ℹ Personal notes (&lt;code&gt;ref_name IS NULL&lt;/code&gt;) are excluded from this list and are never touched by Promote &amp;amp; Clean." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=10;align=left;spacingLeft=10;" vertex="1" parent="screen1">
+      <mxGeometry x="180" y="160" width="640" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_th" value="ref_name (Branch)        | WS | PRJ | Updated          | Merge Verify        | Action" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#666666;fontSize=10;fontStyle=1;align=left;spacingLeft=10;fontFamily=Courier New;" vertex="1" parent="screen1">
+      <mxGeometry x="180" y="200" width="640" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_r1" value="SA4E-445 (owner: user-42)       | 14 |  12 | 2026-12-27 09:50 |                     |" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#cbd5e1;fontSize=10;align=left;spacingLeft=10;fontFamily=Courier New;" vertex="1" parent="screen1">
+      <mxGeometry x="180" y="230" width="640" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="s1_b1" value="✔ git-remote" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=9;fontStyle=1;" vertex="1" parent="screen1">
+      <mxGeometry x="590" y="240" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="s1_a1" value="Promote &amp;amp; Clean" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=9;fontStyle=1;" vertex="1" parent="screen1">
+      <mxGeometry x="700" y="240" width="110" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_r2" value="feat/kb-search (owner: user-17) |  8 |   5 | 2026-12-26 16:12 |                     |" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=10;align=left;spacingLeft=10;fontFamily=Courier New;" vertex="1" parent="screen1">
+      <mxGeometry x="180" y="280" width="640" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="s1_b2" value="◐ client-git" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=9;fontStyle=1;" vertex="1" parent="screen1">
+      <mxGeometry x="590" y="290" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="s1_a2" value="Promote &amp;amp; Clean" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=9;fontStyle=1;" vertex="1" parent="screen1">
+      <mxGeometry x="700" y="290" width="110" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_r3" value="spike/old-rag (owner: inactive) |  5 |   0 | 2026-12-10 11:04 |                     |" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#cbd5e1;fontSize=10;align=left;spacingLeft=10;fontFamily=Courier New;" vertex="1" parent="screen1">
+      <mxGeometry x="180" y="330" width="640" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="s1_b3" value="⚠ unverified" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=9;fontStyle=1;" vertex="1" parent="screen1">
+      <mxGeometry x="590" y="340" width="100" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="s1_a3" value="Promote &amp;amp; Clean" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=9;fontStyle=1;" vertex="1" parent="screen1">
+      <mxGeometry x="700" y="340" width="110" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_r4" value="feat/other-dev (owner: user-99) |  3 |   1 | 2026-12-27 08:20 | (non-owner)         |" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#cbd5e1;fontSize=10;align=left;spacingLeft=10;fontFamily=Courier New;fontColor=#666666;" vertex="1" parent="screen1">
+      <mxGeometry x="180" y="380" width="640" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="s1_a4" value="Disabled (403)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;fontSize=9;fontColor=#666666;" vertex="1" parent="screen1">
+      <mxGeometry x="700" y="390" width="110" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_note" value="&lt;b&gt;States:&lt;/b&gt; Loading (skeleton rows) | Empty (&amp;quot;No active feature-branch refs for this project&amp;quot;) | Error banner + Retry | Non-owner row disables button (RBAC: KB_MANAGE / RBAC_MANAGE / owner)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=10;align=left;spacingLeft=10;" vertex="1" parent="screen1">
+      <mxGeometry x="180" y="450" width="640" height="50" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s1_kpi" value="Total Active Refs: &lt;b&gt;3&lt;/b&gt;   |   Total WORKSPACE entries: &lt;b&gt;27&lt;/b&gt;   |   Total PROJECT entries: &lt;b&gt;18&lt;/b&gt;   |   Grace period: &lt;b&gt;7 days&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;align=center;" vertex="1" parent="screen1">
+      <mxGeometry x="180" y="510" width="640" height="40" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="modal" value="Modal 2: Mandatory Confirm Dialog (auto-calls dryRun: true on open)" style="swimlane;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;html=1;fontStyle=1;fontSize=12;shadow=1;" vertex="1" parent="1">
+      <mxGeometry x="1000" y="80" width="540" height="580" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m_hdr" value="&lt;b&gt;Promote &amp;amp; Clean — spike/old-rag&lt;/b&gt;  →  &lt;code&gt;main&lt;/code&gt;                                     ✕" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=left;spacingLeft=12;" vertex="1" parent="modal">
+      <mxGeometry x="20" y="40" width="500" height="40" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m_preview_box" value="&lt;b&gt;Dry-Run Preview&lt;/b&gt; (&lt;code&gt;POST /api/kb/refs/finalize { dryRun: true }&lt;/code&gt; — 0 DB writes)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=10;align=left;spacingLeft=10;" vertex="1" parent="modal">
+      <mxGeometry x="20" y="90" width="500" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m_c1" value="&lt;b&gt;X = 5&lt;/b&gt;&lt;br&gt;Promote" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="modal">
+      <mxGeometry x="20" y="130" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_c2" value="&lt;b&gt;Y = 2&lt;/b&gt;&lt;br&gt;Supersede" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="modal">
+      <mxGeometry x="150" y="130" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_c3" value="&lt;b&gt;Z = 3&lt;/b&gt;&lt;br&gt;Archive" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="modal">
+      <mxGeometry x="280" y="130" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_c4" value="&lt;b&gt;N = 2&lt;/b&gt;&lt;br&gt;Snapshots" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="modal">
+      <mxGeometry x="410" y="130" width="110" height="50" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m_tier_hdr" value="&lt;b&gt;Merge Verification Status (3-Tier):&lt;/b&gt;" style="text;html=1;fontSize=11;fontColor=#1e293b;align=left;verticalAlign=middle;" vertex="1" parent="modal">
+      <mxGeometry x="20" y="190" width="260" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_tier_badge" value="⚠ manual-override (Unverified)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;fontStyle=1;" vertex="1" parent="modal">
+      <mxGeometry x="290" y="190" width="230" height="20" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m_warn" value="&lt;b&gt;⚠ Warning:&lt;/b&gt; Merge could not be verified automatically via Tier-1 (&lt;code&gt;git-remote&lt;/code&gt;) or Tier-2 (&lt;code&gt;client-git&lt;/code&gt;). Proceeding sends &lt;code&gt;override: true&lt;/code&gt; and records &lt;code&gt;manual-override&lt;/code&gt; in the immutable audit log." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;spacingLeft=10;" vertex="1" parent="modal">
+      <mxGeometry x="20" y="220" width="500" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m_evidence" value="&lt;b&gt;Evidence:&lt;/b&gt; source=manual-override | sha=— | mergedAt=— | prUrl=— | checkedBy=admin-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#cbd5e1;fontSize=10;align=left;spacingLeft=10;fontFamily=Courier New;" vertex="1" parent="modal">
+      <mxGeometry x="20" y="290" width="500" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m_safety" value="🔒 Personal notes (&lt;code&gt;ref_name IS NULL&lt;/code&gt;) are never touched." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=10;fontStyle=1;align=left;spacingLeft=10;" vertex="1" parent="modal">
+      <mxGeometry x="20" y="330" width="500" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m_check" value="[ ✓ ] I confirm this branch has been merged into &lt;code&gt;main&lt;/code&gt; (required)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=10;align=left;spacingLeft=10;" vertex="1" parent="modal">
+      <mxGeometry x="20" y="370" width="500" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m_type_lbl" value="Conditional (manual-override / unverified only) — Type exact ref_name (case-sensitive):" style="text;html=1;fontSize=10;fontColor=#991b1b;align=left;verticalAlign=middle;" vertex="1" parent="modal">
+      <mxGeometry x="20" y="410" width="500" height="20" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_type_inp" value="spike/old-rag" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b85450;fontSize=11;align=left;spacingLeft=10;fontFamily=Courier New;" vertex="1" parent="modal">
+      <mxGeometry x="20" y="430" width="500" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m_note" value="Confirm calls &lt;code&gt;POST /api/kb/refs/finalize { dryRun: false, override: true }&lt;/code&gt; + &lt;code&gt;Idempotency-Key&lt;/code&gt;" style="text;html=1;fontSize=9;fontColor=#64748b;align=left;verticalAlign=middle;" vertex="1" parent="modal">
+      <mxGeometry x="20" y="470" width="500" height="20" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m_cancel" value="Cancel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" vertex="1" parent="modal">
+      <mxGeometry x="240" y="510" width="110" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="m_confirm" value="Promote &amp;amp; Clean" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;fontStyle=1;" vertex="1" parent="modal">
+      <mxGeometry x="370" y="510" width="150" height="40" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_open_modal" value="Click opens modal&lt;br&gt;&amp;amp; runs dryRun: true" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;endFill=1;fontSize=9;fontColor=#1e3a5f;strokeColor=#6c8ebf;strokeWidth=1.5;labelBackgroundColor=#ffffff;spacing=4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s1_a3" target="m_hdr">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="930" y="435"/>
+          <mxPoint x="930" y="140"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="legend" value="3-Tier Merge Verification Badge States &amp;amp; Dialog Behavior" style="swimlane;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;html=1;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="20" y="690" width="1520" height="200" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lg_t1" value="&lt;b&gt;Tier 1: ✔ git-remote (Verified)&lt;/b&gt;&lt;br&gt;Source: GitHub/GitLab API (5s timeout)&lt;br&gt;Evidence: &lt;code&gt;mergeCommitSha&lt;/code&gt;, &lt;code&gt;mergedAt&lt;/code&gt;, &lt;code&gt;prUrl&lt;/code&gt;&lt;br&gt;Dialog: Checkbox only · Confirm enabled (blue) · &lt;code&gt;override: false&lt;/code&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;align=left;spacingLeft=12;" vertex="1" parent="legend">
+      <mxGeometry x="20" y="40" width="480" height="80" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lg_t2" value="&lt;b&gt;Tier 2: ◐ client-git (Client Evidence)&lt;/b&gt;&lt;br&gt;Source: &lt;code&gt;git merge-base --is-ancestor&lt;/code&gt;&lt;br&gt;Evidence: &lt;code&gt;mergeCommitSha&lt;/code&gt;, &lt;code&gt;checkedAt&lt;/code&gt;, &lt;code&gt;checkedBy&lt;/code&gt;&lt;br&gt;Dialog: Checkbox only · Confirm enabled (blue) · &lt;code&gt;override: false&lt;/code&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;align=left;spacingLeft=12;" vertex="1" parent="legend">
+      <mxGeometry x="520" y="40" width="480" height="80" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lg_t3" value="&lt;b&gt;Tier 3: ⚠ manual-override (Unverified)&lt;/b&gt;&lt;br&gt;Source: Offline / unreachable / &lt;code&gt;not-ancestor&lt;/code&gt;&lt;br&gt;Evidence: Recorded as &lt;code&gt;override: true&lt;/code&gt; + &lt;code&gt;checkedBy&lt;/code&gt;&lt;br&gt;Dialog: Red warning + Checkbox + Exact typed &lt;code&gt;ref_name&lt;/code&gt; required" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;align=left;spacingLeft=12;" vertex="1" parent="legend">
+      <mxGeometry x="1020" y="40" width="480" height="80" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lg_flow" value="&lt;b&gt;State Machine:&lt;/b&gt;  Loading  →  Active Refs (or Empty)  →  [Click]  →  Dry-Run Preview  →  Verified / Tier Warning  →  Executing (spinner)  →  Success (auditId + retention)  |  403 Forbidden (Confirm locked)  |  409 / 500 Error (Retry)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;align=center;" vertex="1" parent="legend">
+      <mxGeometry x="20" y="140" width="1480" height="40" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

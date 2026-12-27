@@ -1,0 +1,147 @@
+<mxGraphModel adaptiveColors="auto" dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="760" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="SA4E-483 — System Context Diagram: Centralized Tool Policy &amp; Masking" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;fontColor=#1e293b;" vertex="1" parent="1">
+      <mxGeometry x="240" y="20" width="800" height="36" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="admin_user" value="&lt;b&gt;Admin User&lt;/b&gt;&lt;br&gt;Platform / Security Admin" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=2;fontColor=#1e3a8a;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="40" y="130" width="180" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="dev_user" value="&lt;b&gt;Developer&lt;/b&gt;&lt;br&gt;VS Code Extension User" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=2;fontColor=#1e3a8a;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="40" y="340" width="180" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ai_agent" value="&lt;b&gt;AI Agent / API Client&lt;/b&gt;&lt;br&gt;Session JWT or API Key" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#7c3aed;strokeWidth=2;fontColor=#4c1d95;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="40" y="550" width="180" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="sys_boundary" value="Code-Intel Backend Server (SA4E-483 Policy Boundary)" style="swimlane;startSize=32;rounded=1;html=1;fillColor=#f8fafc;strokeColor=#475569;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#0f172a;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="340" y="80" width="580" height="600" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="admin_portal" value="&lt;b&gt;Admin Portal — MCP Management&lt;/b&gt;&lt;br&gt;mcp-admin-view.ts &amp;amp; Policy API&lt;br&gt;&lt;i&gt;(Show/Hide, Masking, Approval)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontColor=#14532d;fontSize=11;" vertex="1" parent="sys_boundary">
+      <mxGeometry x="40" y="60" width="240" height="80" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="audit_svc" value="&lt;b&gt;Audit Service&lt;/b&gt;&lt;br&gt;recordAudit()&lt;br&gt;&lt;i&gt;(actor, target, before/after)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;strokeWidth=1.5;fontColor=#78350f;fontSize=11;" vertex="1" parent="sys_boundary">
+      <mxGeometry x="320" y="60" width="220" height="80" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="tools_route" value="&lt;b&gt;MCP Tools Route&lt;/b&gt;&lt;br&gt;routes/tools.ts&lt;br&gt;&lt;i&gt;GET /mcp/tools/list&lt;br&gt;POST /mcp/tools/call&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;strokeWidth=1.5;fontColor=#0c4a6e;fontSize=11;" vertex="1" parent="sys_boundary">
+      <mxGeometry x="40" y="230" width="240" height="90" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="policy_svc" value="&lt;b&gt;Policy Enforcement &amp;amp; Repo&lt;/b&gt;&lt;br&gt;RBAC (toolAccess) + visibility&lt;br&gt;&lt;i&gt;replaces RAM ctx.toolToggles&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=1.5;fontColor=#7f1d1d;fontSize=11;" vertex="1" parent="sys_boundary">
+      <mxGeometry x="320" y="230" width="220" height="90" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="masker" value="&lt;b&gt;Output Masking Gate&lt;/b&gt;&lt;br&gt;GovernedMasker &amp;amp; MaskingMiddleware&lt;br&gt;&lt;i&gt;(none | pii-secrets | strict)&lt;br&gt;fail-closed on error&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fce7f3;strokeColor=#db2777;strokeWidth=1.5;fontColor=#831843;fontSize=11;" vertex="1" parent="sys_boundary">
+      <mxGeometry x="40" y="420" width="240" height="90" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="tool_router" value="&lt;b&gt;ToolRouter &amp;amp; find_tools&lt;/b&gt;&lt;br&gt;Routes allowed calls to local &amp;amp; proxied MCP servers" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#475569;strokeWidth=1.5;fontColor=#0f172a;fontSize=11;" vertex="1" parent="sys_boundary">
+      <mxGeometry x="320" y="420" width="220" height="90" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="db_store" value="&lt;b&gt;Database (PostgreSQL/SQLite)&lt;/b&gt;&lt;br&gt;Tool Policy Table (idempotent DDL)&lt;br&gt;+ Audit Log &amp;amp; RBAC Tables&lt;br&gt;&lt;i&gt;(kb_schema_ledger untouched)&lt;/i&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=14;fillColor=#fef9c3;strokeColor=#ca8a04;strokeWidth=2;fontColor=#713f12;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1020" y="130" width="220" height="120" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ext_mcp" value="&lt;b&gt;Downstream MCP Servers&lt;/b&gt;&lt;br&gt;Jira, Code-Intel, Memory, Orchestrated Child Servers" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#9333ea;strokeWidth=2;fontColor=#581c87;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1020" y="490" width="220" height="80" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ext_panel" value="&lt;b&gt;VS Code Tools &amp;amp; Approvals&lt;/b&gt;&lt;br&gt;tool-approvals-panel.ts&lt;br&gt;&lt;i&gt;Merges TOOLS + live list + Memento grants&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontColor=#14532d;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="240" width="180" height="75" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="memento" value="&lt;b&gt;VS Code Memento&lt;/b&gt;&lt;br&gt;workspaceState &amp;amp; globalState&lt;br&gt;&lt;i&gt;allowedDangerousArgs&lt;/i&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#e0e7ff;strokeColor=#4f46e5;strokeWidth=1.5;fontColor=#312e81;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="40" y="445" width="180" height="75" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_admin_portal" value="Configure policy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2563eb;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="admin_user" target="admin_portal">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_dev_panel" value="Manage" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16a34a;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="dev_user" target="ext_panel">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_dev_memento" value="Persist" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#4f46e5;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="dev_user" target="memento">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_panel_list" value="GET /mcp/tools/list" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284c7;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.25;" edge="1" parent="1" source="ext_panel" target="tools_route">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="290" y="278"/>
+          <mxPoint x="290" y="333"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_agent_call" value="POST /mcp/tools/call" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7c3aed;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.75;" edge="1" parent="1" source="ai_agent" target="tools_route">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="290" y="585"/>
+          <mxPoint x="290" y="378"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_portal_audit" value="recordAudit()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#d97706;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys_boundary" source="admin_portal" target="audit_svc">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_portal_policy" value="Upsert policy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#dc2626;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.75;exitY=1;entryX=0.25;entryY=0;" edge="1" parent="sys_boundary" source="admin_portal" target="policy_svc">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="220" y="185"/>
+          <mxPoint x="375" y="185"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_route_policy" value="Check RBAC + visibility" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#dc2626;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys_boundary" source="tools_route" target="policy_svc">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_route_router" value="Invoke allowed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.75;exitY=1;entryX=0.25;entryY=0;" edge="1" parent="sys_boundary" source="tools_route" target="tool_router">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="220" y="370"/>
+          <mxPoint x="375" y="370"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_router_masker" value="Raw result" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#db2777;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="sys_boundary" source="tool_router" target="masker">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_masker_route" value="Masked result" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16a34a;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="sys_boundary" source="masker" target="tools_route">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_audit_db" value="INSERT audit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#ca8a04;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.35;" edge="1" parent="1" source="audit_svc" target="db_store">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_policy_db" value="Read / Upsert" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#ca8a04;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.75;" edge="1" parent="1" source="policy_svc" target="db_store">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="960" y="355"/>
+          <mxPoint x="960" y="220"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_router_mcp" value="Execute tool" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9333ea;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="tool_router" target="ext_mcp">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

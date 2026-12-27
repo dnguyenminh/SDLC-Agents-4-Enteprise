@@ -54,20 +54,13 @@ describe('PiSessionFactory', () => {
   it('TC-702: session receives contextFiles from retriever', async () => {
     const resolver = { resolve: vi.fn(() => '/ws') } as any;
     const retrieval: RetrievalResult = {
-      query: 'review auth flow',
-      intent: 'LOCAL',
-      contextFiles: [
-        { path: 'src/auth.ts', outline: '// auth.ts\nfunction login', tokens: 12, tier: 'symbol' },
-      ],
-      totalTokens: 12,
-      tier: 'symbol',
+      query: 'review auth flow', intent: 'LOCAL', totalTokens: 12, tier: 'symbol',
+      contextFiles: [{ path: 'src/auth.ts', outline: '// auth.ts\nfunction login', tokens: 12, tier: 'symbol' }],
     };
     const retriever = fakeRetriever(retrieval);
     const sdk = mockSdk();
-
     const factory = new PiSessionFactory(resolver, retriever);
     const result = await factory.createSession(sdk as any, { query: 'review auth flow', topK: 20 });
-
     expect(retriever.retrieve).toHaveBeenCalledWith('review auth flow', 20);
     expect(sdk.createAgentSession).toHaveBeenCalledWith(
       expect.objectContaining({ contextFiles: ['src/auth.ts'] })

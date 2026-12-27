@@ -1,0 +1,220 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22" agent="SA Agent" version="1.0">
+  <diagram name="Sequence" id="seq-1">
+    <mxGraphModel dx="1162" dy="692" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- Lifelines -->
+        <mxCell id="user" value="User" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="50" y="50" width="120" height="800" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="chat-webview" value="ChatWebview" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="170" y="50" width="120" height="800" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="chat-engine" value="ChatEngineAdapter" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="290" y="50" width="140" height="800" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="pi-workflow" value="PiWorkflowAdapter" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="430" y="50" width="140" height="800" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="retrieval-grader" value="RetrievalGraderNode" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#E65100;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="570" y="50" width="140" height="800" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="context-retriever" value="ContextRetriever" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#6A1B9A;" vertex="1" parent="1">
+          <mxGeometry x="710" y="50" width="140" height="800" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="faithfulness" value="FaithfulnessModule" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#283593;" vertex="1" parent="1">
+          <mxGeometry x="850" y="50" width="140" height="800" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="crag" value="CRAGRewrite
+(SA4E-470)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#F57F17;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="990" y="50" width="140" height="800" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="tool-loop" value="ToolLoop" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="50" width="120" height="800" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="verification" value="VerificationLoop" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#283593;" vertex="1" parent="1">
+          <mxGeometry x="1250" y="50" width="140" height="800" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="logger" value="Logger" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#424242;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="50" width="120" height="800" as="geometry" />
+        </mxCell>
+        
+        <!-- Messages -->
+        <!-- 1. User submits query -->
+        <mxCell id="m1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;startArrow=none;" value="Submit query" edge="1" parent="1" source="user" target="chat-webview">
+          <mxGeometry relative="1" as="geometry" y="60" />
+        </mxCell>
+        
+        <!-- 2. SEND_PROMPT -->
+        <mxCell id="m2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;startArrow=none;" value="SEND_PROMPT" edge="1" parent="1" source="chat-webview" target="chat-engine">
+          <mxGeometry relative="1" as="geometry" y="100" />
+        </mxCell>
+        
+        <!-- 3. invokeChat() -->
+        <mxCell id="m3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;startArrow=none;" value="invokeChat()" edge="1" parent="1" source="chat-engine" target="pi-workflow">
+          <mxGeometry relative="1" as="geometry" y="140" />
+        </mxCell>
+        
+        <!-- 4. execute(state) BEFORE tool loop -->
+        <mxCell id="m4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;startArrow=none;" value="execute(state) [BEFORE tool loop]" edge="1" parent="1" source="pi-workflow" target="retrieval-grader">
+          <mxGeometry relative="1" as="geometry" y="180" />
+        </mxCell>
+        
+        <!-- 5. scoreRetrievalNecessity(query) -->
+        <mxCell id="m5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;startArrow=none;dashed=1;" value="scoreRetrievalNecessity(query)" edge="1" parent="1" source="retrieval-grader" target="retrieval-grader">
+          <mxGeometry relative="1" as="geometry" y="220" />
+        </mxCell>
+        
+        <!-- Decision diamond: Score < retrieveThreshold? -->
+        <mxCell id="decision1" value="Score < retrieveThreshold?" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="550" y="280" width="180" height="60" as="geometry" />
+        </mxCell>
+        
+        <!-- YES: SKIP_RETRIEVE -->
+        <mxCell id="m6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;startArrow=none;" value="YES" edge="1" parent="1" source="retrieval-grader" target="decision1">
+          <mxGeometry relative="1" as="geometry" y="260" />
+        </mxCell>
+        
+        <mxCell id="skip-log" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;startArrow=none;" value="Log SKIP_RETRIEVE" edge="1" parent="1" source="decision1" target="logger">
+          <mxGeometry relative="1" as="geometry" y="320" />
+        </mxCell>
+        
+        <mxCell id="m7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;startArrow=none;" value="{decision: SKIP_RETRIEVE, segments: []}" edge="1" parent="1" source="retrieval-grader" target="pi-workflow">
+          <mxGeometry relative="1" as="geometry" y="360" />
+        </mxCell>
+        
+        <!-- NO: RETRIEVE -->
+        <mxCell id="m8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;startArrow=none;" value="NO" edge="1" parent="1" source="decision1" target="context-retriever">
+          <mxGeometry relative="1" as="geometry" y="260" />
+        </mxCell>
+        
+        <mxCell id="m9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=2;endArrow=block;startArrow=none;" value="retrieve(query, topK)" edge="1" parent="1" source="retrieval-grader" target="context-retriever">
+          <mxGeometry relative="1" as="geometry" y="300" />
+        </mxCell>
+        
+        <mxCell id="m10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;startArrow=none;dashed=1;" value="Hybrid search (BM25+Vector+Graph → RRF)" edge="1" parent="1" source="context-retriever" target="context-retriever">
+          <mxGeometry relative="1" as="geometry" y="340" />
+        </mxCell>
+        
+        <mxCell id="m11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=2;endArrow=block;startArrow=none;" value="RetrievalResult (segments + sourceLabels)" edge="1" parent="1" source="context-retriever" target="retrieval-grader">
+          <mxGeometry relative="1" as="geometry" y="380" />
+        </mxCell>
+        
+        <!-- Loop: For each segment -->
+        <mxCell id="loop1" value="loop: For each segment" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=10;rounded=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="550" y="400" width="300" height="120" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="m12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;startArrow=none;" value="computeFaithfulness(query, [segment])" edge="1" parent="1" source="retrieval-grader" target="faithfulness">
+          <mxGeometry relative="1" as="geometry" y="420" />
+        </mxCell>
+        
+        <mxCell id="m13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;startArrow=none;" value="{score, issues}" edge="1" parent="1" source="faithfulness" target="retrieval-grader">
+          <mxGeometry relative="1" as="geometry" y="460" />
+        </mxCell>
+        
+        <!-- Filter segments -->
+        <mxCell id="filter" value="Filter segments (score ≥ 0.6)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=10;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="550" y="540" width="200" height="50" as="geometry" />
+        </mxCell>
+        
+        <!-- Retry check -->
+        <mxCell id="retry-check" value="Avg segment score < retrieveThreshold
+AND maxRetryRounds > 0?" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="550" y="610" width="220" height="80" as="geometry" />
+        </mxCell>
+        
+        <!-- YES: RETRIEVE_THEN_RETRY -->
+        <mxCell id="m14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F57F17;strokeWidth=2;endArrow=block;startArrow=none;" value="YES" edge="1" parent="1" source="filter" target="retry-check">
+          <mxGeometry relative="1" as="geometry" y="580" />
+        </mxCell>
+        
+        <mxCell id="m15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F57F17;strokeWidth=2;endArrow=block;startArrow=none;" value="rewrite(query)" edge="1" parent="1" source="retrieval-grader" target="crag">
+          <mxGeometry relative="1" as="geometry" y="660" />
+        </mxCell>
+        
+        <mxCell id="m16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F57F17;strokeWidth=2;endArrow=block;startArrow=none;" value="rewrittenQuery" edge="1" parent="1" source="crag" target="retrieval-grader">
+          <mxGeometry relative="1" as="geometry" y="700" />
+        </mxCell>
+        
+        <mxCell id="m17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;strokeWidth=2;endArrow=block;startArrow=none;" value="retrieve(rewrittenQuery, topK)" edge="1" parent="1" source="retrieval-grader" target="context-retriever">
+          <mxGeometry relative="1" as="geometry" y="740" />
+        </mxCell>
+        
+        <!-- Bounded note -->
+        <mxCell id="bounded" value="Bounded by maxRetryRounds (2)
++ retryTokenBudget (2000)" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F57F17;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="850" y="720" width="200" height="80" as="geometry" />
+        </mxCell>
+        
+        <!-- Loop: Retry rounds -->
+        <mxCell id="loop2" value="loop: Retry rounds" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F57F17;fontSize=10;rounded=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="550" y="760" width="400" height="120" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="m18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;startArrow=none;" value="computeFaithfulness(originalQuery, [segment])" edge="1" parent="1" source="retrieval-grader" target="faithfulness">
+          <mxGeometry relative="1" as="geometry" y="780" />
+        </mxCell>
+        
+        <mxCell id="m19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;startArrow=none;" value="{score, issues}" edge="1" parent="1" source="faithfulness" target="retrieval-grader">
+          <mxGeometry relative="1" as="geometry" y="820" />
+        </mxCell>
+        
+        <mxCell id="m20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;startArrow=none;" value="Check stop conditions" edge="1" parent="1" source="retrieval-grader" target="retrieval-grader">
+          <mxGeometry relative="1" as="geometry" y="860" />
+        </mxCell>
+        
+        <!-- Log RETRIEVE/RETRIEVE_THEN_RETRY -->
+        <mxCell id="m21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;startArrow=none;" value="Log RETRIEVE/RETRIEVE_THEN_RETRY
++ segmentScores" edge="1" parent="1" source="retrieval-grader" target="logger">
+          <mxGeometry relative="1" as="geometry" y="900" />
+        </mxCell>
+        
+        <!-- Return to PiWorkflowAdapter -->
+        <mxCell id="m22" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;startArrow=none;" value="{decision, filteredSegments,
+segmentScores, retryCount}" edge="1" parent="1" source="retrieval-grader" target="pi-workflow">
+          <mxGeometry relative="1" as="geometry" y="940" />
+        </mxCell>
+        
+        <!-- ToolLoop execution -->
+        <mxCell id="m23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;startArrow=none;" value="Execute with filtered context
+(or empty if SKIP)" edge="1" parent="1" source="pi-workflow" target="tool-loop">
+          <mxGeometry relative="1" as="geometry" y="980" />
+        </mxCell>
+        
+        <!-- VerificationLoop -->
+        <mxCell id="m24" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;startArrow=none;" value="verifyAfterExecuteTools(answer, sources)" edge="1" parent="1" source="tool-loop" target="verification">
+          <mxGeometry relative="1" as="geometry" y="1020" />
+        </mxCell>
+        
+        <mxCell id="m25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;startArrow=none;" value="computeFaithfulness(answer, sources)" edge="1" parent="1" source="verification" target="faithfulness">
+          <mxGeometry relative="1" as="geometry" y="1060" />
+        </mxCell>
+        
+        <mxCell id="m26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;startArrow=none;" value="VerifyResult" edge="1" parent="1" source="faithfulness" target="verification">
+          <mxGeometry relative="1" as="geometry" y="1100" />
+        </mxCell>
+        
+        <mxCell id="m27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;startArrow=none;" value="Stream events" edge="1" parent="1" source="tool-loop" target="chat-engine">
+          <mxGeometry relative="1" as="geometry" y="1140" />
+        </mxCell>
+        
+        <mxCell id="m28" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;startArrow=none;" value="ExtensionMessage[]" edge="1" parent="1" source="chat-engine" target="chat-webview">
+          <mxGeometry relative="1" as="geometry" y="1180" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

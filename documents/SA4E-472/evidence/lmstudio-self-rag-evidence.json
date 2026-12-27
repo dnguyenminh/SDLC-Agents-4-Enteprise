@@ -1,0 +1,326 @@
+{
+  "generatedAt": "2026-12-25T01:56:50.957Z",
+  "provider": "lmstudio",
+  "model": "qwen-text",
+  "reports": [
+    {
+      "scenario": "gate-skip-greeting",
+      "runs": 3,
+      "passed": 3,
+      "passRate": 1,
+      "results": [
+        {
+          "run": 1,
+          "pass": true,
+          "checks": {
+            "skipped": true,
+            "retrieverNotCalled": true
+          },
+          "detail": {
+            "decision": "SKIP_RETRIEVE",
+            "record": {
+              "decision": "SKIP_RETRIEVE",
+              "queryHash": "ce99b2b21a4c",
+              "gateScore": 0.1,
+              "segmentScores": [],
+              "retryCount": 0,
+              "stopReason": "skipped",
+              "failOpen": false,
+              "reason": "gate=0.1 segments=0/0 retries=0 stop=skipped",
+              "timestamp": "2026-12-25T01:56:44.264Z"
+            }
+          },
+          "llmCalls": []
+        },
+        {
+          "run": 2,
+          "pass": true,
+          "checks": {
+            "skipped": true,
+            "retrieverNotCalled": true
+          },
+          "detail": {
+            "decision": "SKIP_RETRIEVE",
+            "record": {
+              "decision": "SKIP_RETRIEVE",
+              "queryHash": "ce99b2b21a4c",
+              "gateScore": 0.1,
+              "segmentScores": [],
+              "retryCount": 0,
+              "stopReason": "skipped",
+              "failOpen": false,
+              "reason": "gate=0.1 segments=0/0 retries=0 stop=skipped",
+              "timestamp": "2026-12-25T01:56:44.273Z"
+            }
+          },
+          "llmCalls": []
+        },
+        {
+          "run": 3,
+          "pass": true,
+          "checks": {
+            "skipped": true,
+            "retrieverNotCalled": true
+          },
+          "detail": {
+            "decision": "SKIP_RETRIEVE",
+            "record": {
+              "decision": "SKIP_RETRIEVE",
+              "queryHash": "ce99b2b21a4c",
+              "gateScore": 0.1,
+              "segmentScores": [],
+              "retryCount": 0,
+              "stopReason": "skipped",
+              "failOpen": false,
+              "reason": "gate=0.1 segments=0/0 retries=0 stop=skipped",
+              "timestamp": "2026-12-25T01:56:44.276Z"
+            }
+          },
+          "llmCalls": []
+        }
+      ]
+    },
+    {
+      "scenario": "gate-retrieve-kb-question",
+      "runs": 3,
+      "passed": 3,
+      "passRate": 1,
+      "results": [
+        {
+          "run": 1,
+          "pass": true,
+          "checks": {
+            "retrieved": true,
+            "keptRelevant": true
+          },
+          "detail": {
+            "decision": "RETRIEVE",
+            "record": {
+              "decision": "RETRIEVE",
+              "queryHash": "3498e52526d6",
+              "gateScore": 1,
+              "segmentScores": [
+                {
+                  "path": "cache.ts",
+                  "relevanceScore": 1,
+                  "included": true
+                }
+              ],
+              "retryCount": 0,
+              "stopReason": "no_retry",
+              "failOpen": false,
+              "reason": "gate=1 segments=1/1 retries=0 stop=no_retry",
+              "timestamp": "2026-12-25T01:56:44.281Z"
+            }
+          },
+          "llmCalls": []
+        },
+        {
+          "run": 2,
+          "pass": true,
+          "checks": {
+            "retrieved": true,
+            "keptRelevant": true
+          },
+          "detail": {
+            "decision": "RETRIEVE",
+            "record": {
+              "decision": "RETRIEVE",
+              "queryHash": "3498e52526d6",
+              "gateScore": 1,
+              "segmentScores": [
+                {
+                  "path": "cache.ts",
+                  "relevanceScore": 1,
+                  "included": true
+                }
+              ],
+              "retryCount": 0,
+              "stopReason": "no_retry",
+              "failOpen": false,
+              "reason": "gate=1 segments=1/1 retries=0 stop=no_retry",
+              "timestamp": "2026-12-25T01:56:44.285Z"
+            }
+          },
+          "llmCalls": []
+        },
+        {
+          "run": 3,
+          "pass": true,
+          "checks": {
+            "retrieved": true,
+            "keptRelevant": true
+          },
+          "detail": {
+            "decision": "RETRIEVE",
+            "record": {
+              "decision": "RETRIEVE",
+              "queryHash": "3498e52526d6",
+              "gateScore": 1,
+              "segmentScores": [
+                {
+                  "path": "cache.ts",
+                  "relevanceScore": 1,
+                  "included": true
+                }
+              ],
+              "retryCount": 0,
+              "stopReason": "no_retry",
+              "failOpen": false,
+              "reason": "gate=1 segments=1/1 retries=0 stop=no_retry",
+              "timestamp": "2026-12-25T01:56:44.288Z"
+            }
+          },
+          "llmCalls": []
+        }
+      ]
+    },
+    {
+      "scenario": "gate-retry-real-llm-rewrite",
+      "runs": 3,
+      "passed": 3,
+      "passRate": 1,
+      "results": [
+        {
+          "run": 1,
+          "pass": true,
+          "checks": {
+            "retried": true,
+            "realLlmCalled": true,
+            "boundedRounds": true,
+            "success": true,
+            "keptRelevant": true,
+            "noQueryTextInLog": true
+          },
+          "detail": {
+            "decision": "RETRIEVE_THEN_RETRY",
+            "record": {
+              "decision": "RETRIEVE_THEN_RETRY",
+              "queryHash": "3498e52526d6",
+              "gateScore": 1,
+              "segmentScores": [
+                {
+                  "path": "cache.ts",
+                  "relevanceScore": 1,
+                  "included": true
+                }
+              ],
+              "retryCount": 1,
+              "stopReason": "success",
+              "failOpen": false,
+              "reason": "gate=1 segments=1/1 retries=1 stop=success",
+              "timestamp": "2026-12-25T01:56:49.640Z"
+            },
+            "retrieveQueries": [
+              "What is the cache ttl expiry in seconds?",
+              "What is the cache ttl expiry time in seconds?"
+            ]
+          },
+          "llmCalls": [
+            {
+              "latencyMs": 5347,
+              "tokensUsed": 64,
+              "prompt": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nCâu hỏi gốc: What is the cache ttl expiry in seconds?",
+              "reply": "What is the cache ttl expiry time in seconds?"
+            }
+          ]
+        },
+        {
+          "run": 2,
+          "pass": true,
+          "checks": {
+            "retried": true,
+            "realLlmCalled": true,
+            "boundedRounds": true,
+            "success": true,
+            "keptRelevant": true,
+            "noQueryTextInLog": true
+          },
+          "detail": {
+            "decision": "RETRIEVE_THEN_RETRY",
+            "record": {
+              "decision": "RETRIEVE_THEN_RETRY",
+              "queryHash": "3498e52526d6",
+              "gateScore": 1,
+              "segmentScores": [
+                {
+                  "path": "cache.ts",
+                  "relevanceScore": 1,
+                  "included": true
+                }
+              ],
+              "retryCount": 2,
+              "stopReason": "success",
+              "failOpen": false,
+              "reason": "gate=1 segments=1/1 retries=2 stop=success",
+              "timestamp": "2026-12-25T01:56:50.415Z"
+            },
+            "retrieveQueries": [
+              "What is the cache ttl expiry in seconds?",
+              "What is the cache ttl expiry in seconds?",
+              "What is the cache ttl expiry time in seconds?"
+            ]
+          },
+          "llmCalls": [
+            {
+              "latencyMs": 367,
+              "tokensUsed": 63,
+              "prompt": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nCâu hỏi gốc: What is the cache ttl expiry in seconds?",
+              "reply": "What is the cache ttl expiry in seconds?"
+            },
+            {
+              "latencyMs": 401,
+              "tokensUsed": 64,
+              "prompt": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nCâu hỏi gốc: What is the cache ttl expiry in seconds?",
+              "reply": "What is the cache ttl expiry time in seconds?"
+            }
+          ]
+        },
+        {
+          "run": 3,
+          "pass": true,
+          "checks": {
+            "retried": true,
+            "realLlmCalled": true,
+            "boundedRounds": true,
+            "success": true,
+            "keptRelevant": true,
+            "noQueryTextInLog": true
+          },
+          "detail": {
+            "decision": "RETRIEVE_THEN_RETRY",
+            "record": {
+              "decision": "RETRIEVE_THEN_RETRY",
+              "queryHash": "3498e52526d6",
+              "gateScore": 1,
+              "segmentScores": [
+                {
+                  "path": "cache.ts",
+                  "relevanceScore": 1,
+                  "included": true
+                }
+              ],
+              "retryCount": 1,
+              "stopReason": "success",
+              "failOpen": false,
+              "reason": "gate=1 segments=1/1 retries=1 stop=success",
+              "timestamp": "2026-12-25T01:56:50.955Z"
+            },
+            "retrieveQueries": [
+              "What is the cache ttl expiry in seconds?",
+              "What is the cache ttl expiry in seconds for [specific service or system]?"
+            ]
+          },
+          "llmCalls": [
+            {
+              "latencyMs": 532,
+              "tokensUsed": 69,
+              "prompt": "Viết lại câu hỏi sau thành một truy vấn tìm kiếm cụ thể hơn (chỉ trả lại truy vấn, không giải thích).\nCâu hỏi gốc: What is the cache ttl expiry in seconds?",
+              "reply": "What is the cache ttl expiry in seconds for [specific service or system]?"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -32,6 +32,8 @@ export interface SingleSpawnParams {
   readOnly?: boolean;
   scope?: string;
   attempt?: number;
+  /** SA4E-445 fix #6: if true, always create a new tab even if an idle one exists for reuse. */
+  forceNew?: boolean;
 }
 
 /** The parameters of a single spawn AFTER the role was validated. */
@@ -142,6 +144,27 @@ export function prepareSingleSpawn(
   if (!guards.ok) return { ok: false, result: guards.result };
   const role = p.role.trim();
   const title = p.title?.trim() || role;
+
+  // SA4E-445 fix #6: reuse existing idle child tab with same role + parentTabId
+  // unless forceNew: true is explicitly set.
+  if (!p.forceNew) {
+    const existing = bus.deps.registry.findIdleChild(callerTabId, role);
+    if (existing) {
+      // Reuse the existing tab — send task via peer_send instead of creating new tab
+      const claim = claimSingleScope(callerTabId, { scope: p.scope, attempt: p.attempt, role, title, task: p.task });
+      if (!claim.ok) return { ok: false, result: textResult({ error: { code: 'PEER_015', message: claim.reason } }) };
+      const plan = { runId: claim.runId, workspaceRoot: guards.workspaceRoot, title };
+      // Mark params to indicate reuse so executeSpawnTab can route to peer_send
+      return {
+        ok: true,
+        params: { ...p, role: p.role, _reuseTabId: existing.tabId },
+        plan,
+        _reuse: true,
+        _reuseTabId: existing.tabId,
+      } as SingleSpawnPreflight & { _reuse: true; _reuseTabId: string };
+    }
+  }
+
   const claim = claimSingleScope(callerTabId, { scope: p.scope, attempt: p.attempt, role, title, task: p.task });
   if (!claim.ok) return { ok: false, result: textResult({ error: { code: 'PEER_015', message: claim.reason } }) };
   const plan = { runId: claim.runId, workspaceRoot: guards.workspaceRoot, title };

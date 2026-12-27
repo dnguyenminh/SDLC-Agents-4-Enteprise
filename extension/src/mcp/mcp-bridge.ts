@@ -128,7 +128,10 @@ export class McpBridge {
     try {
       const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json, text/event-stream",
+        },
         body: JSON.stringify({
           jsonrpc: "2.0",
           id: Date.now(),
@@ -144,7 +147,12 @@ export class McpBridge {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
-      const data = (await response.json()) as {
+      const raw = await response.text();
+      const ct = response.headers.get("content-type") ?? "";
+      const jsonText = ct.includes("text/event-stream") || raw.trimStart().startsWith("event:")
+        ? (raw.split(/\r?\n/).find((l) => l.startsWith("data:"))?.slice(5).trim() ?? raw)
+        : raw;
+      const data = JSON.parse(jsonText) as {
         result?: { tools?: McpToolDefinition[] };
         error?: { code: number; message: string };
       };

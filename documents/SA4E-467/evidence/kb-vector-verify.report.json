@@ -1,0 +1,1047 @@
+{
+  "mode": "plan",
+  "measuredAt": "2026-12-17T18:49:28.276Z",
+  "engine": {
+    "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "pgMajor": 16,
+    "pgvectorVersion": "0.8.2",
+    "minPgMajor": 12,
+    "minPgvector": "0.5.0",
+    "database": "sa4e_db_uat",
+    "host": "database.json",
+    "endpoint": "database.json:sa4e_db_uat",
+    "target": "uat"
+  },
+  "checks": [
+    {
+      "id": "V-1",
+      "description": "knowledge_vectors row count",
+      "expected": 2835,
+      "actual": 2835,
+      "passed": true
+    },
+    {
+      "id": "V-1b",
+      "description": "rows with a pgvector embedding",
+      "expected": "total_rows - stale",
+      "actual": 2835,
+      "passed": true
+    },
+    {
+      "id": "V-1c",
+      "description": "rows with needs_reindex = true (the quarantined group)",
+      "expected": "reported",
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "id": "V-1d",
+      "description": "hash rows inside the ONNX column",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "id": "V-3",
+      "description": "rows with an empty content_hash / null model / null dimensions",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "id": "V-9",
+      "description": "distinct models among the searchable rows",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "id": "V-5",
+      "description": "bytea / pgvector byte-identity over the WHOLE population",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "id": "V-2",
+      "description": "rows whose embedding dimension <> 384",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "id": "V-4",
+      "description": "self-distance over a 200-row sample",
+      "expected": "max <= 1e-6",
+      "actual": 7.449150074556599e-9,
+      "passed": true
+    },
+    {
+      "id": "V-5b",
+      "description": "bytea / pgvector cosine agreement over a sample (secondary)",
+      "expected": "max <= 1e-6",
+      "actual": 7.449150074556599e-9,
+      "passed": true
+    },
+    {
+      "id": "V-7",
+      "description": "the ANN plan uses the HNSW index (not a Seq Scan)",
+      "expected": "index scan",
+      "actual": "index scan (the ≥10000 corpus of kb-vector-benchmark-apply.report.json)",
+      "passed": true
+    },
+    {
+      "id": "V-6-prime",
+      "description": "V-6' drift-invariant re-embed check over 50 rows of the pinned population (p05 >= max(0,30 ; p05_pop - 0,10) AND p50 >= 0,90 AND p50_pop >= 0,90 AND |r_s - r_pop| <= 0,20 + 1,96*sqrt(r_pop*(1-r_pop)/n) where r_s = the share of cosine < 0,95; 0 non-comparable)",
+      "expected": "p05 >= max(0,30 ; p05_pop - 0,10) AND p50 >= 0,90 AND p50_pop >= 0,90 AND inside the tolerance band",
+      "actual": true,
+      "passed": true
+    },
+    {
+      "id": "V-10",
+      "description": "legacy_text_drift_rate (REPORTING-ONLY — never fails)",
+      "expected": "reported only",
+      "actual": 0.4174,
+      "passed": true
+    }
+  ],
+  "failed": [],
+  "notMeasured": [],
+  "vectors": {
+    "total_rows": 2835,
+    "with_embedding": 2835,
+    "with_bytea": 2835,
+    "stale": 0,
+    "hash_in_onnx": 0,
+    "incomplete": 0,
+    "searchable": 2835,
+    "distinct_models": 1
+  },
+  "expectedTotal": 2835,
+  "byteIdentity": {
+    "divergent": 0,
+    "population": 2835,
+    "compared": 2835,
+    "maxDiff": 0,
+    "method": "exact float32 comparison of the legacy bytea and the pgvector literal (no vector::bytea cast in pgvector 0.8.2)",
+    "reasons": []
+  },
+  "agreement": {
+    "maxSelfDistance": 7.449150074556599e-9,
+    "identical": 200,
+    "nonComparable": 0
+  },
+  "explain": {
+    "plan": "Limit  (cost=2400.32..2472.88 rows=10 width=12) (actual time=2.539..2.603 rows=10 loops=1)\n  Buffers: shared hit=305 read=413\n  ->  Index Scan using idx_kv_embedding_hnsw on knowledge_vectors v  (cost=2400.32..22970.88 rows=2835 width=12) (actual time=2.537..2.599 rows=10 loops=1)\n        Order By: (embedding <=> '[-0.029343517,-0.05645012,0.003471112,0.023348553,-0.038395163,0.058154948,-0.07460309,-0.01076604,-0.09568487,0.0066491454,0.0037479652,-0.038200904,0.08079665,-0.03855371,0.020146918,-0.09069363,-0.00514732,0.041752122,-0.015333182,-0.025216768,-0.052288048,-0.024527738,-0.022563597,0.0017338502,-0.106844984,-0.02716258,0.0127723925,0.025120074,0.017833745,-0.11490005,0.060613513,0.10679245,0.0071380264,0.002240422,0.009742766,-0.010268018,-0.028895512,0.03354724,-0.07809275,0.100246154,-0.082977146,0.000121249424,0.027899306,0.026432611,-0.022089431,0.022864081,-0.031483416,0.032444667,-0.10678062,-0.023660203,0.010066256,-0.018967625,-0.06653802,0.020315213,-0.033319283,-0.022870498,0.021631178,0.0039007703,-0.01641495,-0.065071434,0.0690613,-0.061667908,-0.06571349,-0.02408252,-0.0073957103,0.03688654,0.07654316,-0.0033686042,0.061727174,0.0011143188,0.0058559584,0.06883401,-0.08387345,-0.022593962,-0.03547986,0.00068593107,0.00592715,0.009193479,0.01346131,-0.06598796,-0.02541075,-0.08603349,-0.06871793,0.07572681,0.034526147,-0.033837385,0.001132945,-0.01938414,0.015116753,0.004490825,0.062223423,-0.044758204,0.0075189667,0.012699499,-0.014899005,0.023221029,-0.025867093,-0.008950868,0.060545497,0.0813908,-0.037931167,-0.010322483,-0.039236497,0.00513838,0.00592026,-0.014916381,0.024633164,-0.014037243,0.039280254,-0.06297177,0.020048954,0.042924464,0.015124727,-0.014431371,-0.053702492,-0.028517623,0.002071849,-0.05544028,0.030689733,0.05861023,0.028043242,-0.010061843,0.084122136,0.048412777,0.06926684,-0.044680424,-0.113807775,-0.08280494,-0.02227041,-0.07851791,0.037666604,-0.031227952,0.00968966,0.02959636,-0.056232203,-0.028650917,-0.026960462,-0.040198006,-0.050021324,-0.0076331613,-0.034478705,0.013964689,0.09543326,0.05395256,0.03575258,0.051327948,-0.078191936,-0.06515981,0.049373902,0.06963127,0.03909078,-0.11066782,-0.0056314706,-0.033531316,0.051387686,0.03694633,0.037507962,-0.010863762,0.009628653,-0.036035858,0.004471526,0.028827127,-0.011618685,-0.035884563,-0.01498677,-0.0051842416,0.006677447,-0.050452176,-0.010238634,0.008949857,-0.013344417,-0.065547906,0.03637521,0.0091107935,0.048460457,0.005346385,0.095491715,-0.12727384,-0.042099137,0.020328144,0.071269155,-0.052896436,-0.0005517425,-0.0023248633,-0.035030067,0.060943935,0.009879185,0.04953397,-0.049361728,0.042616177,-0.00995604,-0.06506611,0.04563524,-0.008729502,-0.028895395,-0.08358576,0.13141352,0.038535763,0.040897444,-0.009874114,-0.10307456,0.09983549,-0.0037586892,-0.04344696,-0.113914825,-0.01868948,0.006727786,-0.078437105,-0.08254125,0.06185664,-0.08649811,0.05041466,-0.026897155,-0.029804725,0.013652938,-0.054050814,-0.043694828,0.0022142588,-0.009782616,-0.011341105,0.046430122,-0.07139057,0.087427005,-0.009532126,-0.08589971,0.07458988,-0.09411963,-0.056634337,-0.07991693,-0.00984342,-0.07265988,-0.06979868,0.036967117,0.019760843,0.018242782,-0.024822542,0.06275577,0.009567767,0.009991264,-0.029992575,-0.07037239,0.02463178,0.060967438,0.010074459,-0.022872834,0.005498274,-0.10734061,0.04978879,0.026367392,-0.0020692702,0.061329465,0.051614378,0.069473,0.055182923,0.030646533,0.0046215802,-0.032267634,0.07472135,0.019992653,0.018207097,0.047118835,-0.041942574,0.060606293,0.1410308,-0.0020968504,0.025935825,-0.014572198,-0.095604636,-0.058757216,-0.060525607,-0.03581309,0.011575265,0.07706424,-0.03314835,0.02499829,-0.014617454,-0.020615824,0.010544064,0.021046443,0.0377808,0.044232227,0.07392019,0.063123,-0.05234973,-0.017958904,0.03706687,0.07161549,-0.029570226,-0.05119399,-0.053248007,-0.0838486,-0.063336164,-0.019483332,-0.064274475,-0.035607025,0.0019125233,0.003803528,-0.009299656,-0.037480008,-0.055556513,-0.032746118,0.11411049,0.03422268,0.023472434,-0.01627388,0.05438623,0.019864017,0.045713037,0.0967074,0.04818577,0.028936503,-0.030144662,0.022633046,-0.029450137,0.048488762,-0.031429715,0.07858063,0.038674414,0.0022406275,-0.027689204,0.02833507,0.053502258,0.04268111,0.04638538,0.025467748,-0.012503271,-0.14304419,-0.025090631,-0.014842031,0.001431032,0.031562068,0.059215773,-0.06748602,0.010411748,0.0271201,0.046328843,-0.028534012,0.120319106,-0.03388725,0.007902672,0.104160205,0.045761302,0.022332342,-0.042752955,-0.016655736,0.008873735,0.047078643,0.14373039,-0.0040654517,0.03360607,0.0016051586,0.06312848,0.024249133,-0.03302556,0.08379405,0.06098066,-0.06826258,-0.009190813,-0.013579575,0.07943134,0.050380103,-0.07627085,0.023858875,0.0026679405,0.032453857,-0.057946596,0.06013048,0.0338795,0.006137225,0.04893624,-0.15083268,-0.062305473,0.025625633,0.06662633,-0.0072200163,0.023907246,-0.01444997,-0.025298888,0.06285398,-0.062294632,0.033320375,0.11505829,0.0037146239,0.078191265]'::vector)\n        Filter: ((embedding IS NOT NULL) AND (NOT needs_reindex) AND (dimensions = 384) AND (model = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'::text))\n        Buffers: shared hit=305 read=413\nPlanning:\n  Buffers: shared hit=11 read=4\nPlanning Time: 0.320 ms\nExecution Time: 2.676 ms",
+    "rows": 1,
+    "realShape": {
+      "query": "SELECT v.entry_id, v.embedding <=> $1::vector AS distance,\n                v.model, v.dimensions, e.source, e.type, e.summary\n         FROM knowledge_vectors v\n         JOIN knowledge_entries e ON e.id = v.entry_id\n         WHERE v.embedding IS NOT NULL\n           AND v.needs_reindex = false\n           AND v.dimensions = 384\n           AND v.model = $2\n         ORDER BY v.embedding <=> $1::vector\n         LIMIT 10",
+      "json": [
+        {
+          "Plan": {
+            "Node Type": "Limit",
+            "Parallel Aware": false,
+            "Async Capable": false,
+            "Startup Cost": 4838.88,
+            "Total Cost": 4942.64,
+            "Plan Rows": 10,
+            "Plan Width": 267,
+            "Actual Startup Time": 1.88,
+            "Actual Total Time": 2.167,
+            "Actual Rows": 10,
+            "Actual Loops": 1,
+            "Shared Hit Blocks": 1012,
+            "Shared Read Blocks": 130,
+            "Shared Dirtied Blocks": 0,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Nested Loop",
+                "Parent Relationship": "Outer",
+                "Parallel Aware": false,
+                "Async Capable": false,
+                "Join Type": "Inner",
+                "Startup Cost": 4838.88,
+                "Total Cost": 34254.64,
+                "Plan Rows": 2835,
+                "Plan Width": 267,
+                "Actual Startup Time": 1.878,
+                "Actual Total Time": 2.162,
+                "Actual Rows": 10,
+                "Actual Loops": 1,
+                "Inner Unique": true,
+                "Shared Hit Blocks": 1012,
+                "Shared Read Blocks": 130,
+                "Shared Dirtied Blocks": 0,
+                "Shared Written Blocks": 0,
+                "Local Hit Blocks": 0,
+                "Local Read Blocks": 0,
+                "Local Dirtied Blocks": 0,
+                "Local Written Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Index Scan",
+                    "Parent Relationship": "Outer",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "idx_kv_embedding_hnsw",
+                    "Relation Name": "knowledge_vectors",
+                    "Alias": "v",
+                    "Startup Cost": 4838.59,
+                    "Total Cost": 22963.79,
+                    "Plan Rows": 2835,
+                    "Plan Width": 71,
+                    "Actual Startup Time": 1.807,
+                    "Actual Total Time": 1.832,
+                    "Actual Rows": 10,
+                    "Actual Loops": 1,
+                    "Order By": "(embedding <=> '[-0.029343517,-0.05645012,0.003471112,0.023348553,-0.038395163,0.058154948,-0.07460309,-0.01076604,-0.09568487,0.0066491454,0.0037479652,-0.038200904,0.08079665,-0.03855371,0.020146918,-0.09069363,-0.00514732,0.041752122,-0.015333182,-0.025216768,-0.052288048,-0.024527738,-0.022563597,0.0017338502,-0.106844984,-0.02716258,0.0127723925,0.025120074,0.017833745,-0.11490005,0.060613513,0.10679245,0.0071380264,0.002240422,0.009742766,-0.010268018,-0.028895512,0.03354724,-0.07809275,0.100246154,-0.082977146,0.000121249424,0.027899306,0.026432611,-0.022089431,0.022864081,-0.031483416,0.032444667,-0.10678062,-0.023660203,0.010066256,-0.018967625,-0.06653802,0.020315213,-0.033319283,-0.022870498,0.021631178,0.0039007703,-0.01641495,-0.065071434,0.0690613,-0.061667908,-0.06571349,-0.02408252,-0.0073957103,0.03688654,0.07654316,-0.0033686042,0.061727174,0.0011143188,0.0058559584,0.06883401,-0.08387345,-0.022593962,-0.03547986,0.00068593107,0.00592715,0.009193479,0.01346131,-0.06598796,-0.02541075,-0.08603349,-0.06871793,0.07572681,0.034526147,-0.033837385,0.001132945,-0.01938414,0.015116753,0.004490825,0.062223423,-0.044758204,0.0075189667,0.012699499,-0.014899005,0.023221029,-0.025867093,-0.008950868,0.060545497,0.0813908,-0.037931167,-0.010322483,-0.039236497,0.00513838,0.00592026,-0.014916381,0.024633164,-0.014037243,0.039280254,-0.06297177,0.020048954,0.042924464,0.015124727,-0.014431371,-0.053702492,-0.028517623,0.002071849,-0.05544028,0.030689733,0.05861023,0.028043242,-0.010061843,0.084122136,0.048412777,0.06926684,-0.044680424,-0.113807775,-0.08280494,-0.02227041,-0.07851791,0.037666604,-0.031227952,0.00968966,0.02959636,-0.056232203,-0.028650917,-0.026960462,-0.040198006,-0.050021324,-0.0076331613,-0.034478705,0.013964689,0.09543326,0.05395256,0.03575258,0.051327948,-0.078191936,-0.06515981,0.049373902,0.06963127,0.03909078,-0.11066782,-0.0056314706,-0.033531316,0.051387686,0.03694633,0.037507962,-0.010863762,0.009628653,-0.036035858,0.004471526,0.028827127,-0.011618685,-0.035884563,-0.01498677,-0.0051842416,0.006677447,-0.050452176,-0.010238634,0.008949857,-0.013344417,-0.065547906,0.03637521,0.0091107935,0.048460457,0.005346385,0.095491715,-0.12727384,-0.042099137,0.020328144,0.071269155,-0.052896436,-0.0005517425,-0.0023248633,-0.035030067,0.060943935,0.009879185,0.04953397,-0.049361728,0.042616177,-0.00995604,-0.06506611,0.04563524,-0.008729502,-0.028895395,-0.08358576,0.13141352,0.038535763,0.040897444,-0.009874114,-0.10307456,0.09983549,-0.0037586892,-0.04344696,-0.113914825,-0.01868948,0.006727786,-0.078437105,-0.08254125,0.06185664,-0.08649811,0.05041466,-0.026897155,-0.029804725,0.013652938,-0.054050814,-0.043694828,0.0022142588,-0.009782616,-0.011341105,0.046430122,-0.07139057,0.087427005,-0.009532126,-0.08589971,0.07458988,-0.09411963,-0.056634337,-0.07991693,-0.00984342,-0.07265988,-0.06979868,0.036967117,0.019760843,0.018242782,-0.024822542,0.06275577,0.009567767,0.009991264,-0.029992575,-0.07037239,0.02463178,0.060967438,0.010074459,-0.022872834,0.005498274,-0.10734061,0.04978879,0.026367392,-0.0020692702,0.061329465,0.051614378,0.069473,0.055182923,0.030646533,0.0046215802,-0.032267634,0.07472135,0.019992653,0.018207097,0.047118835,-0.041942574,0.060606293,0.1410308,-0.0020968504,0.025935825,-0.014572198,-0.095604636,-0.058757216,-0.060525607,-0.03581309,0.011575265,0.07706424,-0.03314835,0.02499829,-0.014617454,-0.020615824,0.010544064,0.021046443,0.0377808,0.044232227,0.07392019,0.063123,-0.05234973,-0.017958904,0.03706687,0.07161549,-0.029570226,-0.05119399,-0.053248007,-0.0838486,-0.063336164,-0.019483332,-0.064274475,-0.035607025,0.0019125233,0.003803528,-0.009299656,-0.037480008,-0.055556513,-0.032746118,0.11411049,0.03422268,0.023472434,-0.01627388,0.05438623,0.019864017,0.045713037,0.0967074,0.04818577,0.028936503,-0.030144662,0.022633046,-0.029450137,0.048488762,-0.031429715,0.07858063,0.038674414,0.0022406275,-0.027689204,0.02833507,0.053502258,0.04268111,0.04638538,0.025467748,-0.012503271,-0.14304419,-0.025090631,-0.014842031,0.001431032,0.031562068,0.059215773,-0.06748602,0.010411748,0.0271201,0.046328843,-0.028534012,0.120319106,-0.03388725,0.007902672,0.104160205,0.045761302,0.022332342,-0.042752955,-0.016655736,0.008873735,0.047078643,0.14373039,-0.0040654517,0.03360607,0.0016051586,0.06312848,0.024249133,-0.03302556,0.08379405,0.06098066,-0.06826258,-0.009190813,-0.013579575,0.07943134,0.050380103,-0.07627085,0.023858875,0.0026679405,0.032453857,-0.057946596,0.06013048,0.0338795,0.006137225,0.04893624,-0.15083268,-0.062305473,0.025625633,0.06662633,-0.0072200163,0.023907246,-0.01444997,-0.025298888,0.06285398,-0.062294632,0.033320375,0.11505829,0.0037146239,0.078191265]'::vector)",
+                    "Filter": "((embedding IS NOT NULL) AND (NOT needs_reindex) AND (dimensions = 384) AND (model = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'::text))",
+                    "Rows Removed by Filter": 0,
+                    "Shared Hit Blocks": 967,
+                    "Shared Read Blocks": 115,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  },
+                  {
+                    "Node Type": "Index Scan",
+                    "Parent Relationship": "Inner",
+                    "Parallel Aware": false,
+                    "Async Capable": false,
+                    "Scan Direction": "Forward",
+                    "Index Name": "knowledge_entries_pkey",
+                    "Relation Name": "knowledge_entries",
+                    "Alias": "e",
+                    "Startup Cost": 0.29,
+                    "Total Cost": 3.98,
+                    "Plan Rows": 1,
+                    "Plan Width": 210,
+                    "Actual Startup Time": 0.023,
+                    "Actual Total Time": 0.023,
+                    "Actual Rows": 1,
+                    "Actual Loops": 10,
+                    "Index Cond": "(id = v.entry_id)",
+                    "Rows Removed by Index Recheck": 0,
+                    "Shared Hit Blocks": 15,
+                    "Shared Read Blocks": 15,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared Written Blocks": 0,
+                    "Local Hit Blocks": 0,
+                    "Local Read Blocks": 0,
+                    "Local Dirtied Blocks": 0,
+                    "Local Written Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "Planning": {
+            "Shared Hit Blocks": 131,
+            "Shared Read Blocks": 1,
+            "Shared Dirtied Blocks": 1,
+            "Shared Written Blocks": 0,
+            "Local Hit Blocks": 0,
+            "Local Read Blocks": 0,
+            "Local Dirtied Blocks": 0,
+            "Local Written Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0
+          },
+          "Planning Time": 0.828,
+          "Triggers": [],
+          "Execution Time": 2.336
+        }
+      ],
+      "executionTimeMs": 2.336,
+      "plan": "Limit\n  Nested Loop\n    Index Scan using idx_kv_embedding_hnsw on knowledge_vectors\n    Index Scan using knowledge_entries_pkey on knowledge_entries",
+      "indexNames": [
+        "idx_kv_embedding_hnsw",
+        "knowledge_entries_pkey"
+      ],
+      "usesIndex": true,
+      "usesAnyIndexScan": true,
+      "usesSeqScan": false,
+      "hasJoin": true,
+      "natural": {
+        "query": "SELECT v.entry_id, v.embedding <=> $1::vector AS distance,\n                v.model, v.dimensions, e.source, e.type, e.summary\n         FROM knowledge_vectors v\n         JOIN knowledge_entries e ON e.id = v.entry_id\n         WHERE v.embedding IS NOT NULL\n           AND v.needs_reindex = false\n           AND v.dimensions = 384\n           AND v.model = $2\n         ORDER BY v.embedding <=> $1::vector\n         LIMIT 10",
+        "json": [
+          {
+            "Plan": {
+              "Node Type": "Limit",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 4787.3,
+              "Total Cost": 4828.29,
+              "Plan Rows": 10,
+              "Plan Width": 267,
+              "Actual Startup Time": 11.206,
+              "Actual Total Time": 14.753,
+              "Actual Rows": 10,
+              "Actual Loops": 1,
+              "Shared Hit Blocks": 12438,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Nested Loop",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Join Type": "Inner",
+                  "Startup Cost": 4787.3,
+                  "Total Cost": 16408.04,
+                  "Plan Rows": 2835,
+                  "Plan Width": 267,
+                  "Actual Startup Time": 11.204,
+                  "Actual Total Time": 14.714,
+                  "Actual Rows": 10,
+                  "Actual Loops": 1,
+                  "Inner Unique": true,
+                  "Shared Hit Blocks": 12438,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Gather Merge",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Startup Cost": 4787.01,
+                      "Total Cost": 5117.19,
+                      "Plan Rows": 2835,
+                      "Plan Width": 71,
+                      "Actual Startup Time": 11.153,
+                      "Actual Total Time": 14.585,
+                      "Actual Rows": 10,
+                      "Actual Loops": 1,
+                      "Workers Planned": 2,
+                      "Workers Launched": 2,
+                      "Shared Hit Blocks": 12378,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Sort",
+                          "Parent Relationship": "Outer",
+                          "Parallel Aware": false,
+                          "Async Capable": false,
+                          "Startup Cost": 3786.98,
+                          "Total Cost": 3789.94,
+                          "Plan Rows": 1181,
+                          "Plan Width": 71,
+                          "Actual Startup Time": 5.613,
+                          "Actual Total Time": 5.634,
+                          "Actual Rows": 174,
+                          "Actual Loops": 3,
+                          "Sort Key": [
+                            "((v.embedding <=> '[-0.029343517,-0.05645012,0.003471112,0.023348553,-0.038395163,0.058154948,-0.07460309,-0.01076604,-0.09568487,0.0066491454,0.0037479652,-0.038200904,0.08079665,-0.03855371,0.020146918,-0.09069363,-0.00514732,0.041752122,-0.015333182,-0.025216768,-0.052288048,-0.024527738,-0.022563597,0.0017338502,-0.106844984,-0.02716258,0.0127723925,0.025120074,0.017833745,-0.11490005,0.060613513,0.10679245,0.0071380264,0.002240422,0.009742766,-0.010268018,-0.028895512,0.03354724,-0.07809275,0.100246154,-0.082977146,0.000121249424,0.027899306,0.026432611,-0.022089431,0.022864081,-0.031483416,0.032444667,-0.10678062,-0.023660203,0.010066256,-0.018967625,-0.06653802,0.020315213,-0.033319283,-0.022870498,0.021631178,0.0039007703,-0.01641495,-0.065071434,0.0690613,-0.061667908,-0.06571349,-0.02408252,-0.0073957103,0.03688654,0.07654316,-0.0033686042,0.061727174,0.0011143188,0.0058559584,0.06883401,-0.08387345,-0.022593962,-0.03547986,0.00068593107,0.00592715,0.009193479,0.01346131,-0.06598796,-0.02541075,-0.08603349,-0.06871793,0.07572681,0.034526147,-0.033837385,0.001132945,-0.01938414,0.015116753,0.004490825,0.062223423,-0.044758204,0.0075189667,0.012699499,-0.014899005,0.023221029,-0.025867093,-0.008950868,0.060545497,0.0813908,-0.037931167,-0.010322483,-0.039236497,0.00513838,0.00592026,-0.014916381,0.024633164,-0.014037243,0.039280254,-0.06297177,0.020048954,0.042924464,0.015124727,-0.014431371,-0.053702492,-0.028517623,0.002071849,-0.05544028,0.030689733,0.05861023,0.028043242,-0.010061843,0.084122136,0.048412777,0.06926684,-0.044680424,-0.113807775,-0.08280494,-0.02227041,-0.07851791,0.037666604,-0.031227952,0.00968966,0.02959636,-0.056232203,-0.028650917,-0.026960462,-0.040198006,-0.050021324,-0.0076331613,-0.034478705,0.013964689,0.09543326,0.05395256,0.03575258,0.051327948,-0.078191936,-0.06515981,0.049373902,0.06963127,0.03909078,-0.11066782,-0.0056314706,-0.033531316,0.051387686,0.03694633,0.037507962,-0.010863762,0.009628653,-0.036035858,0.004471526,0.028827127,-0.011618685,-0.035884563,-0.01498677,-0.0051842416,0.006677447,-0.050452176,-0.010238634,0.008949857,-0.013344417,-0.065547906,0.03637521,0.0091107935,0.048460457,0.005346385,0.095491715,-0.12727384,-0.042099137,0.020328144,0.071269155,-0.052896436,-0.0005517425,-0.0023248633,-0.035030067,0.060943935,0.009879185,0.04953397,-0.049361728,0.042616177,-0.00995604,-0.06506611,0.04563524,-0.008729502,-0.028895395,-0.08358576,0.13141352,0.038535763,0.040897444,-0.009874114,-0.10307456,0.09983549,-0.0037586892,-0.04344696,-0.113914825,-0.01868948,0.006727786,-0.078437105,-0.08254125,0.06185664,-0.08649811,0.05041466,-0.026897155,-0.029804725,0.013652938,-0.054050814,-0.043694828,0.0022142588,-0.009782616,-0.011341105,0.046430122,-0.07139057,0.087427005,-0.009532126,-0.08589971,0.07458988,-0.09411963,-0.056634337,-0.07991693,-0.00984342,-0.07265988,-0.06979868,0.036967117,0.019760843,0.018242782,-0.024822542,0.06275577,0.009567767,0.009991264,-0.029992575,-0.07037239,0.02463178,0.060967438,0.010074459,-0.022872834,0.005498274,-0.10734061,0.04978879,0.026367392,-0.0020692702,0.061329465,0.051614378,0.069473,0.055182923,0.030646533,0.0046215802,-0.032267634,0.07472135,0.019992653,0.018207097,0.047118835,-0.041942574,0.060606293,0.1410308,-0.0020968504,0.025935825,-0.014572198,-0.095604636,-0.058757216,-0.060525607,-0.03581309,0.011575265,0.07706424,-0.03314835,0.02499829,-0.014617454,-0.020615824,0.010544064,0.021046443,0.0377808,0.044232227,0.07392019,0.063123,-0.05234973,-0.017958904,0.03706687,0.07161549,-0.029570226,-0.05119399,-0.053248007,-0.0838486,-0.063336164,-0.019483332,-0.064274475,-0.035607025,0.0019125233,0.003803528,-0.009299656,-0.037480008,-0.055556513,-0.032746118,0.11411049,0.03422268,0.023472434,-0.01627388,0.05438623,0.019864017,0.045713037,0.0967074,0.04818577,0.028936503,-0.030144662,0.022633046,-0.029450137,0.048488762,-0.031429715,0.07858063,0.038674414,0.0022406275,-0.027689204,0.02833507,0.053502258,0.04268111,0.04638538,0.025467748,-0.012503271,-0.14304419,-0.025090631,-0.014842031,0.001431032,0.031562068,0.059215773,-0.06748602,0.010411748,0.0271201,0.046328843,-0.028534012,0.120319106,-0.03388725,0.007902672,0.104160205,0.045761302,0.022332342,-0.042752955,-0.016655736,0.008873735,0.047078643,0.14373039,-0.0040654517,0.03360607,0.0016051586,0.06312848,0.024249133,-0.03302556,0.08379405,0.06098066,-0.06826258,-0.009190813,-0.013579575,0.07943134,0.050380103,-0.07627085,0.023858875,0.0026679405,0.032453857,-0.057946596,0.06013048,0.0338795,0.006137225,0.04893624,-0.15083268,-0.062305473,0.025625633,0.06662633,-0.0072200163,0.023907246,-0.01444997,-0.025298888,0.06285398,-0.062294632,0.033320375,0.11505829,0.0037146239,0.078191265]'::vector))"
+                          ],
+                          "Sort Method": "quicksort",
+                          "Sort Space Used": 332,
+                          "Sort Space Type": "Memory",
+                          "Shared Hit Blocks": 12378,
+                          "Shared Read Blocks": 0,
+                          "Shared Dirtied Blocks": 0,
+                          "Shared Written Blocks": 0,
+                          "Local Hit Blocks": 0,
+                          "Local Read Blocks": 0,
+                          "Local Dirtied Blocks": 0,
+                          "Local Written Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0,
+                          "Workers": [
+                            {
+                              "Worker Number": 0,
+                              "Sort Method": "quicksort",
+                              "Sort Space Used": 41,
+                              "Sort Space Type": "Memory"
+                            },
+                            {
+                              "Worker Number": 1,
+                              "Sort Method": "quicksort",
+                              "Sort Space Used": 60,
+                              "Sort Space Type": "Memory"
+                            }
+                          ],
+                          "Plans": [
+                            {
+                              "Node Type": "Seq Scan",
+                              "Parent Relationship": "Outer",
+                              "Parallel Aware": true,
+                              "Async Capable": false,
+                              "Relation Name": "knowledge_vectors",
+                              "Alias": "v",
+                              "Startup Cost": 0,
+                              "Total Cost": 3726.72,
+                              "Plan Rows": 1181,
+                              "Plan Width": 71,
+                              "Actual Startup Time": 0.087,
+                              "Actual Total Time": 5.194,
+                              "Actual Rows": 945,
+                              "Actual Loops": 3,
+                              "Filter": "((embedding IS NOT NULL) AND (NOT needs_reindex) AND (dimensions = 384) AND (model = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2'::text))",
+                              "Rows Removed by Filter": 0,
+                              "Shared Hit Blocks": 12302,
+                              "Shared Read Blocks": 0,
+                              "Shared Dirtied Blocks": 0,
+                              "Shared Written Blocks": 0,
+                              "Local Hit Blocks": 0,
+                              "Local Read Blocks": 0,
+                              "Local Dirtied Blocks": 0,
+                              "Local Written Blocks": 0,
+                              "Temp Read Blocks": 0,
+                              "Temp Written Blocks": 0,
+                              "Workers": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Inner",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Scan Direction": "Forward",
+                      "Index Name": "knowledge_entries_pkey",
+                      "Relation Name": "knowledge_entries",
+                      "Alias": "e",
+                      "Startup Cost": 0.29,
+                      "Total Cost": 3.98,
+                      "Plan Rows": 1,
+                      "Plan Width": 210,
+                      "Actual Startup Time": 0.004,
+                      "Actual Total Time": 0.004,
+                      "Actual Rows": 1,
+                      "Actual Loops": 10,
+                      "Index Cond": "(id = v.entry_id)",
+                      "Rows Removed by Index Recheck": 0,
+                      "Shared Hit Blocks": 30,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            "Planning": {
+              "Shared Hit Blocks": 114,
+              "Shared Read Blocks": 1,
+              "Shared Dirtied Blocks": 1,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            },
+            "Planning Time": 0.68,
+            "Triggers": [],
+            "Execution Time": 14.8
+          }
+        ],
+        "executionTimeMs": 14.8,
+        "plan": "Limit\n  Nested Loop\n    Gather Merge\n      Sort\n        Seq Scan on knowledge_vectors\n    Index Scan using knowledge_entries_pkey on knowledge_entries",
+        "indexNames": [
+          "knowledge_entries_pkey"
+        ],
+        "usesIndex": false,
+        "usesAnyIndexScan": true,
+        "usesSeqScan": true,
+        "hasJoin": true
+      }
+    }
+  },
+  "explainVerdict": {
+    "passed": true,
+    "actual": "index scan (the ≥10000 corpus of kb-vector-benchmark-apply.report.json)",
+    "searchableRows": 2835,
+    "threshold": 10000,
+    "benchmarkProof": {
+      "file": "kb-vector-benchmark-apply.report.json",
+      "corpusRows": 14835,
+      "usesIndex": true,
+      "usesSeqScan": true,
+      "measuredAt": "2026-12-17T18:30:22.730Z"
+    },
+    "proofRejection": null,
+    "artifactPath": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-467\\evidence\\kb-vector-benchmark-apply.report.json",
+    "looksLikeAnn": [
+      "idx_kv_embedding_hnsw"
+    ],
+    "usesAnyIndexScan": true,
+    "heuristicLabel": "heuristic — published for transparency only; it NEVER decides the V-7 verdict (the exact-name whitelist is the only decider)"
+  },
+  "v7": {
+    "artifactPath": "C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\documents\\SA4E-467\\evidence\\kb-vector-benchmark-apply.report.json",
+    "proofRejection": null,
+    "benchmarkProof": {
+      "file": "kb-vector-benchmark-apply.report.json",
+      "corpusRows": 14835,
+      "usesIndex": true,
+      "usesSeqScan": true,
+      "measuredAt": "2026-12-17T18:30:22.730Z"
+    },
+    "passed": true,
+    "actual": "index scan (the ≥10000 corpus of kb-vector-benchmark-apply.report.json)"
+  },
+  "reembed": {
+    "sampled": 50,
+    "requested": 50,
+    "scores": [
+      {
+        "entry_id": 87543,
+        "cosine": 0.9978629713868936
+      },
+      {
+        "entry_id": 99719,
+        "cosine": 0.9993152355334509
+      },
+      {
+        "entry_id": 99777,
+        "cosine": 0.9978282588465551
+      },
+      {
+        "entry_id": 101280,
+        "cosine": 0.9982449685047663
+      },
+      {
+        "entry_id": 101320,
+        "cosine": 0.9990597429804898
+      },
+      {
+        "entry_id": 101361,
+        "cosine": 0.9983604929401029
+      },
+      {
+        "entry_id": 101404,
+        "cosine": 0.9986997495048534
+      },
+      {
+        "entry_id": 101444,
+        "cosine": 0.9988608203853155
+      },
+      {
+        "entry_id": 101575,
+        "cosine": 0.9992557167886164
+      },
+      {
+        "entry_id": 101735,
+        "cosine": 0.9988170365633687
+      },
+      {
+        "entry_id": 101874,
+        "cosine": 0.9991621105364805
+      },
+      {
+        "entry_id": 101914,
+        "cosine": 0.998273529719762
+      },
+      {
+        "entry_id": 101954,
+        "cosine": 0.996455604885383
+      },
+      {
+        "entry_id": 101994,
+        "cosine": 0.99396010657555
+      },
+      {
+        "entry_id": 102034,
+        "cosine": 0.990596565555144
+      },
+      {
+        "entry_id": 102075,
+        "cosine": 0.9938662374497416
+      },
+      {
+        "entry_id": 102115,
+        "cosine": 0.9992082290346367
+      },
+      {
+        "entry_id": 102155,
+        "cosine": 0.9999416213292653
+      },
+      {
+        "entry_id": 102195,
+        "cosine": 0.995700486938094
+      },
+      {
+        "entry_id": 102470,
+        "cosine": 0.9979036492663034
+      },
+      {
+        "entry_id": 102512,
+        "cosine": 0.998148582191844
+      },
+      {
+        "entry_id": 102552,
+        "cosine": 0.9974266268296905
+      },
+      {
+        "entry_id": 102861,
+        "cosine": 0.9996214033550503
+      },
+      {
+        "entry_id": 102902,
+        "cosine": 0.9976627282922657
+      },
+      {
+        "entry_id": 200997,
+        "cosine": 0.9982765668692275
+      },
+      {
+        "entry_id": 539726,
+        "cosine": 0.9026168062377757
+      },
+      {
+        "entry_id": 539767,
+        "cosine": 0.9054300563332814
+      },
+      {
+        "entry_id": 539808,
+        "cosine": 0.9061310418997061
+      },
+      {
+        "entry_id": 539922,
+        "cosine": 0.9718887648256191
+      },
+      {
+        "entry_id": 564285,
+        "cosine": 0.995015752204031
+      },
+      {
+        "entry_id": 588592,
+        "cosine": 0.8180550938726316
+      },
+      {
+        "entry_id": 589805,
+        "cosine": 0.7107449658256068
+      },
+      {
+        "entry_id": 590870,
+        "cosine": 0.8894947686320732
+      },
+      {
+        "entry_id": 591950,
+        "cosine": 0.9301510375547143
+      },
+      {
+        "entry_id": 592716,
+        "cosine": 0.5142544733203432
+      },
+      {
+        "entry_id": 593918,
+        "cosine": 0.8159482714044898
+      },
+      {
+        "entry_id": 594943,
+        "cosine": 0.8901177325029032
+      },
+      {
+        "entry_id": 596177,
+        "cosine": 0.5349059118731336
+      },
+      {
+        "entry_id": 597663,
+        "cosine": 0.23130921252981
+      },
+      {
+        "entry_id": 598772,
+        "cosine": 0.5545102046078405
+      },
+      {
+        "entry_id": 599838,
+        "cosine": 0.8181612782837208
+      },
+      {
+        "entry_id": 601075,
+        "cosine": 0.9437451184461649
+      },
+      {
+        "entry_id": 602344,
+        "cosine": 0.9613112030743384
+      },
+      {
+        "entry_id": 602618,
+        "cosine": 0.9519072801910943
+      },
+      {
+        "entry_id": 602658,
+        "cosine": 0.9979266327836468
+      },
+      {
+        "entry_id": 602702,
+        "cosine": 0.9986534935843469
+      },
+      {
+        "entry_id": 602934,
+        "cosine": 0.9697904119574798
+      },
+      {
+        "entry_id": 603712,
+        "cosine": 0.9159976564271071
+      },
+      {
+        "entry_id": 604064,
+        "cosine": 0.8629088640856579
+      },
+      {
+        "entry_id": 604801,
+        "cosine": 0.9514030181212875
+      }
+    ],
+    "nonComparable": 0,
+    "population": {
+      "filter": "provenance_source = legacy_bytea_converted AND embedding IS NOT NULL AND needs_reindex = false",
+      "count": 2010
+    },
+    "stratification": "entry_id ladder — floor(i * N / sampleSize)",
+    "model": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+    "sampleMeasured": true,
+    "skipped": null
+  },
+  "v6prime": {
+    "measured": true,
+    "sampleMeasured": true,
+    "passed": true,
+    "label": "pass",
+    "reason": null,
+    "n": 50,
+    "requested": 50,
+    "nBelowRequested": false,
+    "p05": 0.543728,
+    "p50": 0.994488,
+    "r_s": 0.34,
+    "r_pop": 0.4174,
+    "difference": 0.0774,
+    "toleranceBand": {
+      "lower": 0.080711,
+      "upper": 0.754089,
+      "halfWidth": 0.336689
+    },
+    "p05_pop": 0.362802,
+    "p50_pop": 0.994678,
+    "populationPercentiles": {
+      "p05": 0.362802,
+      "p50": 0.994678,
+      "min": -0.051994,
+      "max": 1,
+      "mean": 0.867892,
+      "method": "PERCENTILE.INC",
+      "count": 2010
+    },
+    "absoluteFloor": 0.3,
+    "floorMargin": 0.1,
+    "relativeFloor": 0.3,
+    "scores": [
+      {
+        "entry_id": 87543,
+        "cosine": 0.9978629713868936
+      },
+      {
+        "entry_id": 99719,
+        "cosine": 0.9993152355334509
+      },
+      {
+        "entry_id": 99777,
+        "cosine": 0.9978282588465551
+      },
+      {
+        "entry_id": 101280,
+        "cosine": 0.9982449685047663
+      },
+      {
+        "entry_id": 101320,
+        "cosine": 0.9990597429804898
+      },
+      {
+        "entry_id": 101361,
+        "cosine": 0.9983604929401029
+      },
+      {
+        "entry_id": 101404,
+        "cosine": 0.9986997495048534
+      },
+      {
+        "entry_id": 101444,
+        "cosine": 0.9988608203853155
+      },
+      {
+        "entry_id": 101575,
+        "cosine": 0.9992557167886164
+      },
+      {
+        "entry_id": 101735,
+        "cosine": 0.9988170365633687
+      },
+      {
+        "entry_id": 101874,
+        "cosine": 0.9991621105364805
+      },
+      {
+        "entry_id": 101914,
+        "cosine": 0.998273529719762
+      },
+      {
+        "entry_id": 101954,
+        "cosine": 0.996455604885383
+      },
+      {
+        "entry_id": 101994,
+        "cosine": 0.99396010657555
+      },
+      {
+        "entry_id": 102034,
+        "cosine": 0.990596565555144
+      },
+      {
+        "entry_id": 102075,
+        "cosine": 0.9938662374497416
+      },
+      {
+        "entry_id": 102115,
+        "cosine": 0.9992082290346367
+      },
+      {
+        "entry_id": 102155,
+        "cosine": 0.9999416213292653
+      },
+      {
+        "entry_id": 102195,
+        "cosine": 0.995700486938094
+      },
+      {
+        "entry_id": 102470,
+        "cosine": 0.9979036492663034
+      },
+      {
+        "entry_id": 102512,
+        "cosine": 0.998148582191844
+      },
+      {
+        "entry_id": 102552,
+        "cosine": 0.9974266268296905
+      },
+      {
+        "entry_id": 102861,
+        "cosine": 0.9996214033550503
+      },
+      {
+        "entry_id": 102902,
+        "cosine": 0.9976627282922657
+      },
+      {
+        "entry_id": 200997,
+        "cosine": 0.9982765668692275
+      },
+      {
+        "entry_id": 539726,
+        "cosine": 0.9026168062377757
+      },
+      {
+        "entry_id": 539767,
+        "cosine": 0.9054300563332814
+      },
+      {
+        "entry_id": 539808,
+        "cosine": 0.9061310418997061
+      },
+      {
+        "entry_id": 539922,
+        "cosine": 0.9718887648256191
+      },
+      {
+        "entry_id": 564285,
+        "cosine": 0.995015752204031
+      },
+      {
+        "entry_id": 588592,
+        "cosine": 0.8180550938726316
+      },
+      {
+        "entry_id": 589805,
+        "cosine": 0.7107449658256068
+      },
+      {
+        "entry_id": 590870,
+        "cosine": 0.8894947686320732
+      },
+      {
+        "entry_id": 591950,
+        "cosine": 0.9301510375547143
+      },
+      {
+        "entry_id": 592716,
+        "cosine": 0.5142544733203432
+      },
+      {
+        "entry_id": 593918,
+        "cosine": 0.8159482714044898
+      },
+      {
+        "entry_id": 594943,
+        "cosine": 0.8901177325029032
+      },
+      {
+        "entry_id": 596177,
+        "cosine": 0.5349059118731336
+      },
+      {
+        "entry_id": 597663,
+        "cosine": 0.23130921252981
+      },
+      {
+        "entry_id": 598772,
+        "cosine": 0.5545102046078405
+      },
+      {
+        "entry_id": 599838,
+        "cosine": 0.8181612782837208
+      },
+      {
+        "entry_id": 601075,
+        "cosine": 0.9437451184461649
+      },
+      {
+        "entry_id": 602344,
+        "cosine": 0.9613112030743384
+      },
+      {
+        "entry_id": 602618,
+        "cosine": 0.9519072801910943
+      },
+      {
+        "entry_id": 602658,
+        "cosine": 0.9979266327836468
+      },
+      {
+        "entry_id": 602702,
+        "cosine": 0.9986534935843469
+      },
+      {
+        "entry_id": 602934,
+        "cosine": 0.9697904119574798
+      },
+      {
+        "entry_id": 603712,
+        "cosine": 0.9159976564271071
+      },
+      {
+        "entry_id": 604064,
+        "cosine": 0.8629088640856579
+      },
+      {
+        "entry_id": 604801,
+        "cosine": 0.9514030181212875
+      }
+    ],
+    "nonComparable": 0,
+    "criterion": "V-6' (TDD §4.8.3.1, v3.3) — the drift-invariant replacement of the withdrawn V-6. (a) mismatch floor: p05(cosine) >= max(0,30 ; p05_population - 0,10) AND median(cosine) >= 0,90 (over the id-stratified sample; the percentiles use the linear interpolation of PERCENTILE.INC; p05_population is the 5th percentile of the WHOLE pinned population measured in the SAME run; the absolute floor 0,30 is the anti-collapse anchor — it is calibrated on the measured p05_population = 0,362802 and it is 0,10 above the wrong-space level 0,20; the relative term p05(cosine) >= p05_population - 0,10 is a companion only — it is vacuous against a wrong space, where both sides collapse together). (b) drift self-consistency: |r_s - r_pop| <= 0,20 + 1,96 * sqrt(r_pop * (1 - r_pop) / n) AND median_population >= 0,90 (the anti-collapse guard) where n = the rows actually sampled, r_s = the sampled share of cosine < 0,95 and r_pop = the V-10 driftedRate measured in the SAME run over the SAME population. (c) V-10 is reporting-only and V-5 / V-9 / V-1d / V-2 / V-11 are unchanged (same thresholds, same severity). A non-finite cosine is NOT comparable: it is counted as a failure of the comparison (never as \"not drifted\") and published in nonComparable.",
+    "driftInvariant": true,
+    "population": {
+      "filter": "provenance_source = legacy_bytea_converted AND embedding IS NOT NULL AND needs_reindex = false",
+      "count": 2010
+    },
+    "driftPopulation": {
+      "filter": "provenance_source = legacy_bytea_converted AND embedding IS NOT NULL AND needs_reindex = false",
+      "count": 2010
+    },
+    "populationsMatch": true,
+    "partA": {
+      "p05": 0.5437278436037517,
+      "p50": 0.9944879293897906,
+      "absolutePassed": true,
+      "relativePassed": true,
+      "medianPassed": true,
+      "passed": true,
+      "absoluteFloor": 0.3,
+      "floorMargin": 0.1,
+      "relativeFloor": 0.3,
+      "medianFloor": 0.9
+    },
+    "partB": {
+      "r_s": 0.34,
+      "r_pop": 0.4174,
+      "band": {
+        "lower": 0.080711,
+        "upper": 0.754089,
+        "halfWidth": 0.336689
+      },
+      "difference": 0.0774,
+      "evaluable": true,
+      "bandPassed": true,
+      "antiCollapseMedian": 0.994678,
+      "antiCollapsePassed": true,
+      "passed": true
+    },
+    "stratification": "entry_id ladder — floor(i * N / sampleSize)"
+  },
+  "drift": {
+    "measured": true,
+    "population": 2010,
+    "populationRows": 2010,
+    "populationFilter": "provenance_source = legacy_bytea_converted AND embedding IS NOT NULL AND needs_reindex = false",
+    "populationSource": "legacy_bytea_converted",
+    "wholePopulation": true,
+    "recipe": "summary_content_4000",
+    "threshold": 0.95,
+    "drifted": 839,
+    "driftedRate": 0.4174,
+    "nonComparable": 0,
+    "p05": 0.362802,
+    "p50": 0.994678,
+    "min": -0.051994,
+    "max": 1,
+    "mean": 0.867892,
+    "percentileMethod": "PERCENTILE.INC",
+    "reembeddedRows": 2010,
+    "percentilesMeasured": true,
+    "measuredAt": "2026-12-17T18:49:28.268Z"
+  }
+}

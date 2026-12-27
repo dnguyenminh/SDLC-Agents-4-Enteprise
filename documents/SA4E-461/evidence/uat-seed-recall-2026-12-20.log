@@ -1,0 +1,35 @@
+[SA4E-461 QA EXECUTION - TC-709 step 1: UAT official seed (SEED-A recall corpus)]
+run at:     2026-12-20 14:21:22 +07:00
+git HEAD:   adde964ab85b1fe06f15c5af15e436aa76c49553
+command:    npm run kb:chunk:seed:uat -- --corpus recall   (workdir: backend/)
+env guards: KB_CHUNK_ALLOW_WRITE=1  KB_CHUNK_BACKUP_VERIFIED=1
+target:     sa4e_db_uat (targetDatabase default; prod sa4e_db refused HARD by guard chain)
+backup:     backend/backups/sa4e_db_uat_2026-12-20-12-31-43.dump (3,366,977,774 bytes / 896 toc - verified 12:40)
+baseline:   knowledge_entries(proj-sa4e461-a)=0  knowledge_chunk=0  knowledge_chunk_vector=0
+
+npm warn "recall" is being parsed as a normal command line argument.
+npm warn Unknown cli config "--corpus". This will stop working in the next major version of npm.
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:chunk:seed:uat
+> tsx scripts/kb-chunk-store/chunk-seed-uat.mjs recall
+
+{"level":30,"time":1797751291859,"pid":23284,"hostname":"WIN-LK2TQOOAELR","name":"embedding-service","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","cacheDir":"C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\backend\\.code-intel\\models-cache","dtype":"q8","msg":"Loading ONNX embedding model"}
+[kb-chunk-seed] seed {"corpus":"recall","projects":["proj-sa4e461-a"],"entries":16,"manifest":"documents\\SA4E-461\\evidence\\seed-manifest-uat.json"}
+
+exit code: 0
+
+=== TC-709 step 2: post-seed verification (READ-ONLY SQL, docker exec sa4e-postgres psql -U sa4e_user -d sa4e_db_uat) ===
+run at:     2026-12-20 14:21:54 +07:00
+entries_proj_a=8                      (expected 8)
+chunks_total=16 / chunks_proj_a=16    (expected 16)
+vectors_total=16 / vectors_proj_a=16  (expected 16)
+vectors_null_or_empty_proj=0          (expected 0)
+entries_with_chunks_proj_a=8          (expected 8)
+distinct_models=1 models=Xenova/paraphrase-multilingual-MiniLM-L12-v2
+distinct_dims=1 dims=384  distinct_backend=onnx
+needs_reindex_true=0  orphan_vectors=0  chunks_without_vector=0
+manifest: corpus=recall database=sa4e_db_uat projects=proj-sa4e461-a seededAt=2026-12-20T07:21:34Z(UTC)
+manifest rows=16 unique entryIds=8 unique chunkIds=16 unique labels=16 (16/16 labels matched question gold labels)
+manifest health before == after: chunks_without_vector=0 vectors_without_chunk=0 vector_rows_missing_project=0 (no drift)
+NOTE: pre-existing UAT entries without project_id = 579 (entries_total=34638) - NOT touched by the seed; seed adds only stamped rows.
+verdict: TC-709 step 2 PASS - delta entries +8 / chunks +16 / vectors +16, all stamped project_id=proj-sa4e461-a

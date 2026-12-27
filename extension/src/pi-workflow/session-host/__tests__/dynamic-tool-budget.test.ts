@@ -18,19 +18,19 @@ describe('resolveDynamicToolBudget', () => {
     expect(resolveDynamicToolBudget({})).toBe(DEFAULT_TOOL_CALL_BUDGET);
   });
 
-  it('Model 16K: budget resolves to 20-25 calls', () => {
-    expect(resolveDynamicToolBudget({ nCtx: 16384 })).toBe(25);
+  it('Model 16K: budget derives from parametric usable SSOT', () => {
+    expect(resolveDynamicToolBudget({ nCtx: 16384 })).toBe(37);
     expect(resolveDynamicToolBudget({ usableTokens: 8750 })).toBe(25);
     expect(resolveDynamicToolBudget({ usableTokens: 8000 })).toBe(22);
   });
 
-  it('Model 32K: budget resolves to ~45 calls', () => {
-    expect(resolveDynamicToolBudget({ nCtx: 32768 })).toBe(45);
+  it('Model 32K: budget derives from parametric usable SSOT (no 16K hardcode cliff)', () => {
+    expect(resolveDynamicToolBudget({ nCtx: 32768 })).toBe(80);
     expect(resolveDynamicToolBudget({ usableTokens: 16000 })).toBe(45);
   });
 
-  it('Model 64K: budget resolves to ~80 calls', () => {
-    expect(resolveDynamicToolBudget({ nCtx: 65536 })).toBe(80);
+  it('Model 64K: budget derives from parametric usable SSOT (clamped at 150)', () => {
+    expect(resolveDynamicToolBudget({ nCtx: 65536 })).toBe(150);
     expect(resolveDynamicToolBudget({ usableTokens: 28000 })).toBe(80);
   });
 
@@ -55,7 +55,7 @@ describe('resolveDynamicToolBudget', () => {
       historyBudget: 8444,
     };
     const resolved = resolveDynamicToolBudget(budget);
-    expect(resolved).toBe(45);
+    expect(resolved).toBe(80);
   });
 });
 

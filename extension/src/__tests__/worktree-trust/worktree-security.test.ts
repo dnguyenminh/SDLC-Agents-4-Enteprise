@@ -10,15 +10,10 @@ import { verifyWorktree } from '../../services/worktree-trust/verifier';
 import { addWorktree, cleanupTmp, makeRepo, makeTmp, realDeps } from './worktree-fixture';
 
 afterAll(cleanupTmp);
-
-/** Create a link or fail the test with a clear error when the OS forbids it. */
+/** Create a symlink; skip (ctx.skip) on EPERM/EACCES, throw otherwise. */
 function link(ctx: { skip: () => void }, target: string, at: string, type: 'dir' | 'file' | 'junction' = 'dir'): boolean {
   try { fs.symlinkSync(target, at, type); return true; } catch (e: any) {
-    // Skip on permission errors (e.g., Windows without developer mode)
-    if (e?.code === 'EPERM' || e?.code === 'EACCES') {
-      ctx.skip();
-    }
-    // Fail explicitly for other errors
+    if (e?.code === 'EPERM' || e?.code === 'EACCES') { ctx.skip(); return false; }
     throw new Error(`Failed to create ${type} symlink: target=${target}, at=${at}, error=${e.message}`);
   }
 }
@@ -49,7 +44,6 @@ describe('symlink containment (fail-closed, component-wise)', () => {
     expect(symlinkEscapeCheck(root, path.join(root, 'c1', 'x'))).toMatchObject({ reason: 'link_depth' });
   });
   it('SEC-WT-16 symlinkDotDotCollapse: d -> outside, L -> d/../x is rejected', (ctx) => {
-    // Skip on CI where file symlink permissions may be restricted
     if (process.env.CI) { ctx.skip(); return; }
     const root = makeTmp(); const out = makeTmp();
     fs.mkdirSync(path.join(out, 'dir'));
@@ -58,7 +52,6 @@ describe('symlink containment (fail-closed, component-wise)', () => {
     expect(symlinkEscapeCheck(root, path.join(root, 'L'))).toMatchObject({ reason: 'real_outside' });
   });
   it('SEC-WT-17 symlinkDotDotInside: d -> sub/deep, L -> d/../x accepted', (ctx) => {
-    // Skip on CI where file symlink permissions may be restricted
     if (process.env.CI) { ctx.skip(); return; }
     const root = makeTmp();
     fs.mkdirSync(path.join(root, 'sub', 'deep'), { recursive: true });

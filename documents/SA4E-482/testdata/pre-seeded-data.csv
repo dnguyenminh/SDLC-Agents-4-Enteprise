@@ -1,0 +1,10 @@
+entity_id,entity_type,tab_id,parent_tab_id,is_running,initial_queue_status,name_or_uri,mime_type,size_bytes,description
+tab-a,chat_tab,tab-a,,false,active,Main Dev Tab,,,Primary normal user tab for steer and queue tests
+tab-b,chat_tab,tab-b,,false,active,Secondary Tab,,,Independent normal user tab for multi-tab isolation tests
+tab-sub-1,subagent_tab,tab-sub-1,tab-a,true,active,Worker Subagent Tab,,,Read-only subagent worker tab governed by SA4E-411
+att-img-1,attachment,tab-a,,true,active,data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=,image/png,68,Valid 1x1 PNG base64 image attachment
+att-file-1,attachment,tab-a,,true,active,file:///docs/spec.pdf,application/pdf,1024,Valid non-image file URI attachment (OI-03)
+att-data-pdf,attachment,tab-a,,true,active,data:application/pdf;base64,JVBERi0xLjQK,application/pdf,1024,Non-image data URI attachment triggering fallback content ref
+att-invalid-txt,attachment,tab-a,,true,active,data:text/plain;base64,aGVsbG8=,text/plain,5,Non-image MIME skipped by extractTurnImages()
+ctx-file-1,context_item,tab-a,,true,active,backend/src/index.ts,text/typescript,0,Sample file context chip ({ type: file, label: index.ts })
+ctx-file-2,context_item,tab-a,,true,active,extension/src/chat-panel/app.ts,text/typescript,0,Sample file context chip ({ type: file, label: app.ts })

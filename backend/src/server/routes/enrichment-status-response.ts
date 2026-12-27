@@ -4,28 +4,22 @@
  * project-scoped stats, ETA (BR-08), active tasks and recent failures.
  */
 
+import pino from 'pino';
 import { deriveEnrichmentState } from '../../shared/schemas/EnrichmentStatusSchema.js';
 import type { EnrichmentStatusResponse } from '../../shared/schemas/EnrichmentStatusSchema.js';
 import type { TaskWorker } from '../../modules/memory/task-queue/TaskWorker.js';
+const logger = pino({ name: 'enrichment-status-response' });
 type PendingTaskRepository =
   InstanceType<typeof import('../../modules/memory/task-queue/PendingTaskRepository.js').PendingTaskRepository>;
 
 /** Build the full enrichment status response from TaskWorker data, scoped to project. */
 export async function buildStatusResponse(taskWorker: TaskWorker, projectId: string | null): Promise<EnrichmentStatusResponse & { activeTasks: Array<{ source: string }>; recentFailures: Array<{ symbolName: string; error: string; taskId: number }> }> {
   const repo = taskWorker.getRepository();
-  const progress = await taskWorker.getProgress();
-  const rawStats = projectId
-    ? await repo.getStatsByProject(projectId)
-    : await taskWorker.getStats();
-  const startedAt = await repo.getEarliestActiveTimestamp();
-  const stats = normalizeStats(rawStats);
-
-  const state = deriveEnrichmentState(stats);
+  const { stats, startedAt, progress } = await readStatusInputs(taskWorker, repo, projectId);
   const total = stats.pending + stats.processing + stats.completed + stats.failed;
-  // BR-02: percent = completed / total * 100 (floor to avoid showing 100% when not truly done)
-  const percent = total > 0 ? Math.floor((stats.completed / total) * 100) : 0;
+  const percent = total > 0 ? Math.floor((stats.completed / total) * 100) : 0; // BR-02: floored — never 100% when not done
   const estimatedCompletion = computeEstimatedCompletion(stats.completed, total, startedAt);
-
+  const state = deriveEnrichmentState(stats);
   return {
     state,
     projectId: projectId || null,
@@ -35,18 +29,33 @@ export async function buildStatusResponse(taskWorker: TaskWorker, projectId: str
     pendingRules: stats.pending,
     processingRules: stats.processing,
     percent,
-    isRunning: stats.isRunning,
-    startedAt,
-    estimatedCompletion,
+    ...runtimeFields(stats, startedAt, estimatedCompletion, taskWorker),
     currentFile: progress?.file ?? null,
-    lastPollAt: stats.lastPollAt,
-    maxConcurrency: taskWorker.getConcurrency(),
-    activeConcurrency: stats.processing,
     activeTasks: await getActiveTasks(repo, projectId ?? undefined),
     recentFailures: await getRecentFailures(repo),
   };
 }
-
+/** The worker progress, the (project-scoped) queue stats and the earliest active timestamp. */
+async function readStatusInputs(taskWorker: TaskWorker, repo: PendingTaskRepository, projectId: string | null) {
+  const progress = await taskWorker.getProgress();
+  const rawStats = projectId ? await repo.getStatsByProject(projectId) : await taskWorker.getStats();
+  const startedAt = await repo.getEarliestActiveTimestamp();
+  return { stats: normalizeStats(rawStats), startedAt, progress };
+}
+/** The worker-runtime part of the payload (running flag, timestamps, concurrency). */
+function runtimeFields(
+  stats: ReturnType<typeof normalizeStats>, startedAt: string | null,
+  estimatedCompletion: string | null, taskWorker: TaskWorker,
+) {
+  return {
+    isRunning: stats.isRunning,
+    startedAt,
+    estimatedCompletion,
+    lastPollAt: stats.lastPollAt,
+    maxConcurrency: taskWorker.getConcurrency(),
+    activeConcurrency: stats.processing,
+  };
+}
 /** PostgreSQL COUNT returns bigint as string — ensure numbers. */
 function normalizeStats(rawStats: Record<string, unknown>): {
   pending: number; processing: number; completed: number; failed: number;
@@ -91,8 +100,9 @@ async function getActiveTasks(
     // Show enough rows to cover higher concurrency configs (was 5).
     const tasks = await repo.listProcessing(64, projectId);
     return tasks.map((t) => ({ source: t.source }));
-  } catch {
-    return [];
+  } catch (err) {
+    logger.error({ err }, '[EnrichmentStatus] recent failures lookup failed');
+    throw err;
   }
 }
 
@@ -110,7 +120,8 @@ async function getRecentFailures(
         error: (t as any).error || 'Unknown error',
       };
     });
-  } catch {
-    return [];
+  } catch (err) {
+    logger.error({ err }, '[EnrichmentStatus] recent failures lookup failed');
+    throw err;
   }
 }

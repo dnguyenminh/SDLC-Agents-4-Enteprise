@@ -12,11 +12,11 @@
  * report is a protocol artifact; the coordinator localises it for the user.
  */
 import { WORKER_EXECUTE_NOW, WORKER_REPORT_FORMAT } from './worker-tool-guidance.js';
-import { WORKER_INTERNAL_LANGUAGE, WORKER_REPORT_PROTOCOL } from './worker-report-protocol.js';
+import { WORKER_INTERNAL_LANGUAGE, buildWorkerReportProtocol } from './worker-report-protocol.js';
 import { WORKER_CONCLUSION_DIRECTIVE, WORKER_CONCLUSION_NOTE } from './models/worker-conclusion.js';
 
 /** The suffix every "return the final report" prompt carries. */
-const FINAL_REPORT_SUFFIX = `${WORKER_INTERNAL_LANGUAGE}${WORKER_REPORT_PROTOCOL}`;
+const FINAL_REPORT_SUFFIX = `${WORKER_INTERNAL_LANGUAGE}${buildWorkerReportProtocol('audit')}`;
 
 /**
  * SA4E-445 PHẦN 11 (EE5) — the CONCLUSION NOTE.

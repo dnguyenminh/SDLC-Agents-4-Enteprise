@@ -1,0 +1,380 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22T14:00:00.000Z" agent="5.0 (Windows)" etag="SA4E-473-sequence" version="24.7.3" type="device">
+  <diagram name="Sequence - Multimodal Ingestion" id="seq-1">
+    <mxGraphModel dx="1600" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- Lifelines -->
+        <mxCell id="user" value="User/Agent" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="50" y="50" width="120" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="mpi" value="mem_ingest_file" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFF9C4;" vertex="1" parent="1">
+          <mxGeometry x="200" y="50" width="120" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="fc" value="FormatClassifier" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFF9C4;" vertex="1" parent="1">
+          <mxGeometry x="350" y="50" width="120" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="ctr" value="ConvertToolResolver" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFF9C4;" vertex="1" parent="1">
+          <mxGeometry x="500" y="50" width="150" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="dip" value="DrawIOParser" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFF9C4;" vertex="1" parent="1">
+          <mxGeometry x="680" y="50" width="130" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="ovl" value="OcrVlmService" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFF9C4;" vertex="1" parent="1">
+          <mxGeometry x="840" y="50" width="130" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="lp" value="LiteParse Service" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#F3E5F5;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="50" width="150" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="vlm" value="VLM Provider" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#F3E5F5;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="50" width="130" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp" value="MCP Orchestration" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#F3E5F5;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1340" y="50" width="150" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="qs" value="QuarantineService" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFCCBC;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="50" width="150" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="gm" value="GovernedMasker" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFCCBC;" vertex="1" parent="1">
+          <mxGeometry x="1700" y="50" width="150" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="ifp" value="IngestFilePipeline" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#C8E6C9;" vertex="1" parent="1">
+          <mxGeometry x="1880" y="50" width="150" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="prov" value="ProvenanceRepository" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#E8EAF6;" vertex="1" parent="1">
+          <mxGeometry x="2060" y="50" width="150" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="ga" value="GovernedAudit" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;fontSize=12;fillColor=#FFCCBC;" vertex="1" parent="1">
+          <mxGeometry x="2240" y="50" width="130" height="1000" as="geometry" />
+        </mxCell>
+        
+        <!-- Messages -->
+        <!-- 1. User calls mem_ingest_file -->
+        <mxCell id="msg1" value="mem_ingest_file({file_path})" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="user" target="mpi">
+          <mxGeometry y="80" relative="1" as="geometry">
+            <mxPoint x="170" y="80" as="sourcePoint" />
+            <mxPoint x="200" y="80" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- 2. Path safety & size check -->
+        <mxCell id="msg2" value="Path safety + size check" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0D47A1;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="mpi" target="mpi">
+          <mxGeometry y="120" relative="1" as="geometry">
+            <mxPoint x="260" y="120" as="sourcePoint" />
+            <mxPoint x="260" y="120" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- 3. Format classification -->
+        <mxCell id="msg3" value="classifyFormat(filePath)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0D47A1;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="fc">
+          <mxGeometry y="160" relative="1" as="geometry">
+            <mxPoint x="320" y="160" as="sourcePoint" />
+            <mxPoint x="350" y="160" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg3r" value="markdown | text | binary" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0D47A1;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="fc" target="mpi">
+          <mxGeometry y="190" relative="1" as="geometry">
+            <mxPoint x="350" y="190" as="sourcePoint" />
+            <mxPoint x="320" y="190" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Decision box for classification -->
+        <mxCell id="decision1" value="Classification?" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="200" y="230" width="120" height="60" as="geometry" />
+        </mxCell>
+        
+        <!-- Markdown/text path -->
+        <mxCell id="msg_direct" value="Direct read file" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="mpi">
+          <mxGeometry y="320" relative="1" as="geometry">
+            <mxPoint x="260" y="320" as="sourcePoint" />
+            <mxPoint x="260" y="320" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Binary paths -->
+        <mxCell id="binary_box" value="Binary → Detect Extension" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="350" y="230" width="180" height="60" as="geometry" />
+        </mxCell>
+        
+        <!-- ConvertToolResolver path -->
+        <mxCell id="msg_ctr" value="resolve({filePath, ext})" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#F9A825;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="ctr">
+          <mxGeometry y="320" relative="1" as="geometry">
+            <mxPoint x="350" y="320" as="sourcePoint" />
+            <mxPoint x="500" y="320" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_ctr_find" value="find_tools(\"convert {ext} to markdown\")" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;fontSize=10;dashed=1;" edge="1" parent="1" source="ctr" target="mcp">
+          <mxGeometry y="360" relative="1" as="geometry">
+            <mxPoint x="650" y="360" as="sourcePoint" />
+            <mxPoint x="1340" y="360" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_ctr_exec" value="execute_dynamic_tool(tool, {filePath, timeoutMs})" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;fontSize=10;dashed=1;" edge="1" parent="1" source="ctr" target="mcp">
+          <mxGeometry y="400" relative="1" as="geometry">
+            <mxPoint x="650" y="400" as="sourcePoint" />
+            <mxPoint x="1340" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_ctr_ret" value="markdown text" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#F9A825;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="ctr" target="mpi">
+          <mxGeometry y="440" relative="1" as="geometry">
+            <mxPoint x="500" y="440" as="sourcePoint" />
+            <mxPoint x="320" y="440" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- DrawIOParser path -->
+        <mxCell id="msg_dip" value="parse(filePath)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#F9A825;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="dip">
+          <mxGeometry y="320" relative="1" as="geometry">
+            <mxPoint x="350" y="320" as="sourcePoint" />
+            <mxPoint x="680" y="320" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_dip_find" value="find_tools(\"drawio export xml\")" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;fontSize=10;dashed=1;" edge="1" parent="1" source="dip" target="mcp">
+          <mxGeometry y="360" relative="1" as="geometry">
+            <mxPoint x="810" y="360" as="sourcePoint" />
+            <mxPoint x="1340" y="360" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_dip_exec" value="execute_dynamic_tool(tool, {filePath, format:\"xml\"})" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;fontSize=10;dashed=1;" edge="1" parent="1" source="dip" target="mcp">
+          <mxGeometry y="400" relative="1" as="geometry">
+            <mxPoint x="810" y="400" as="sourcePoint" />
+            <mxPoint x="1340" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_dip_ret" value="DiagramParseResult {markdown, nodes, edges, groups}" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#F9A825;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="dip" target="mpi">
+          <mxGeometry y="440" relative="1" as="geometry">
+            <mxPoint x="680" y="440" as="sourcePoint" />
+            <mxPoint x="320" y="440" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- OcrVlmService path -->
+        <mxCell id="msg_ovl" value="extract(filePath)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#F9A825;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="ovl">
+          <mxGeometry y="320" relative="1" as="geometry">
+            <mxPoint x="350" y="320" as="sourcePoint" />
+            <mxPoint x="840" y="320" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_ovl_ocr" value="POST /ocr {filePath, ocrEnabled, language}" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;fontSize=10;dashed=1;" edge="1" parent="1" source="ovl" target="lp">
+          <mxGeometry y="360" relative="1" as="geometry">
+            <mxPoint x="970" y="360" as="sourcePoint" />
+            <mxPoint x="1000" y="360" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_ovl_ocr_ret" value="{text, confidence, language, pageCount}" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="lp" target="ovl">
+          <mxGeometry y="400" relative="1" as="geometry">
+            <mxPoint x="1000" y="400" as="sourcePoint" />
+            <mxPoint x="970" y="400" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="decision_ocr" value="len≥50 ∧ conf≥0.6?" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="840" y="440" width="130" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="msg_ovl_vlm_find" value="find_tools(\"vlm describe image\")" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;fontSize=10;dashed=1;" edge="1" parent="1" source="ovl" target="mcp">
+          <mxGeometry y="520" relative="1" as="geometry">
+            <mxPoint x="970" y="520" as="sourcePoint" />
+            <mxPoint x="1340" y="520" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_ovl_vlm_exec" value="execute_dynamic_tool(vlm, {filePath, prompt, timeoutMs})" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=block;fontSize=10;dashed=1;" edge="1" parent="1" source="ovl" target="mcp">
+          <mxGeometry y="560" relative="1" as="geometry">
+            <mxPoint x="970" y="560" as="sourcePoint" />
+            <mxPoint x="1340" y="560" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_ovl_vlm_ret" value="description text" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#6A1B9A;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="mcp" target="ovl">
+          <mxGeometry y="600" relative="1" as="geometry">
+            <mxPoint x="1340" y="600" as="sourcePoint" />
+            <mxPoint x="970" y="600" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_ovl_ret" value="OcrVlmResult {text, method, confidence, vlmModel}" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#F9A825;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="ovl" target="mpi">
+          <mxGeometry y="640" relative="1" as="geometry">
+            <mxPoint x="840" y="640" as="sourcePoint" />
+            <mxPoint x="320" y="640" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Validate extraction -->
+        <mxCell id="msg_validate" value="Validate non-empty extraction" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0D47A1;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="mpi" target="mpi">
+          <mxGeometry y="680" relative="1" as="geometry">
+            <mxPoint x="260" y="680" as="sourcePoint" />
+            <mxPoint x="260" y="680" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Build provenance -->
+        <mxCell id="msg_prov_build" value="Build provenance object" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#0D47A1;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="mpi" target="mpi">
+          <mxGeometry y="720" relative="1" as="geometry">
+            <mxPoint x="260" y="720" as="sourcePoint" />
+            <mxPoint x="260" y="720" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Idempotency check -->
+        <mxCell id="msg_idem" value="findBySourceAndHash(source, project, hash)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="prov">
+          <mxGeometry y="760" relative="1" as="geometry">
+            <mxPoint x="320" y="760" as="sourcePoint" />
+            <mxPoint x="2060" y="760" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_idem_ret" value="existing entry_id | null" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#283593;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="prov" target="mpi">
+          <mxGeometry y="790" relative="1" as="geometry">
+            <mxPoint x="2060" y="790" as="sourcePoint" />
+            <mxPoint x="320" y="790" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Idempotent path -->
+        <mxCell id="decision_idem" value="Idempotent?" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#F9A825;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="200" y="830" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="msg_audit_reingest" value="log reingest audit" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BF360C;strokeWidth=1;endArrow=block;fontSize=10;dashed=1;" edge="1" parent="1" source="mpi" target="ga">
+          <mxGeometry y="900" relative="1" as="geometry">
+            <mxPoint x="320" y="900" as="sourcePoint" />
+            <mxPoint x="2240" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_ret_idem" value="successResult(existingEntryId, provenance)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="user">
+          <mxGeometry y="900" relative="1" as="geometry">
+            <mxPoint x="200" y="900" as="sourcePoint" />
+            <mxPoint x="170" y="900" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- New content path: Quarantine -->
+        <mxCell id="msg_qs" value="quarantine(extractedText, provenance)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="qs">
+          <mxGeometry y="850" relative="1" as="geometry">
+            <mxPoint x="320" y="850" as="sourcePoint" />
+            <mxPoint x="1520" y="850" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_qs_ret" value="QuarantineHoldResult {status}" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BF360C;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="qs" target="mpi">
+          <mxGeometry y="880" relative="1" as="geometry">
+            <mxPoint x="1520" y="880" as="sourcePoint" />
+            <mxPoint x="320" y="880" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Quarantine decision -->
+        <mxCell id="decision_qs" value="Rejected?" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="200" y="920" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="msg_audit_qs" value="log quarantine rejected" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BF360C;strokeWidth=1;endArrow=block;fontSize=10;dashed=1;" edge="1" parent="1" source="mpi" target="ga">
+          <mxGeometry y="980" relative="1" as="geometry">
+            <mxPoint x="320" y="980" as="sourcePoint" />
+            <mxPoint x="2240" y="980" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_err_qs" value="error(QUARANTINE_REJECTED)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#B71C1C;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="user">
+          <mxGeometry y="980" relative="1" as="geometry">
+            <mxPoint x="200" y="980" as="sourcePoint" />
+            <mxPoint x="170" y="980" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Masking -->
+        <mxCell id="msg_gm" value="maskForStorage(extractedText)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BF360C;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="gm">
+          <mxGeometry y="950" relative="1" as="geometry">
+            <mxPoint x="320" y="950" as="sourcePoint" />
+            <mxPoint x="1700" y="950" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_gm_ret" value="MaskResult {maskedText, findings}" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BF360C;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="gm" target="mpi">
+          <mxGeometry y="980" relative="1" as="geometry">
+            <mxPoint x="1700" y="980" as="sourcePoint" />
+            <mxPoint x="320" y="980" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Masking fail-closed -->
+        <mxCell id="decision_gm" value="Fail closed?" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFCCBC;strokeColor=#BF360C;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="200" y="1020" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="msg_audit_gm" value="log masking failed" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BF360C;strokeWidth=1;endArrow=block;fontSize=10;dashed=1;" edge="1" parent="1" source="mpi" target="ga">
+          <mxGeometry y="1080" relative="1" as="geometry">
+            <mxPoint x="320" y="1080" as="sourcePoint" />
+            <mxPoint x="2240" y="1080" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_err_gm" value="error(MASKING_FAILED)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#B71C1C;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="user">
+          <mxGeometry y="1080" relative="1" as="geometry">
+            <mxPoint x="200" y="1080" as="sourcePoint" />
+            <mxPoint x="170" y="1080" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- IngestFilePipeline -->
+        <mxCell id="msg_ifp" value="process(maskedText, provenance)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1B5E20;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="ifp">
+          <mxGeometry y="1050" relative="1" as="geometry">
+            <mxPoint x="320" y="1050" as="sourcePoint" />
+            <mxPoint x="1880" y="1050" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="msg_ifp_ret" value="PipelineResult {entryId, chunkCount}" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1B5E20;strokeWidth=1;endArrow=open;fontSize=10;dashed=1;" edge="1" parent="1" source="ifp" target="mpi">
+          <mxGeometry y="1080" relative="1" as="geometry">
+            <mxPoint x="1880" y="1080" as="sourcePoint" />
+            <mxPoint x="320" y="1080" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Create provenance -->
+        <mxCell id="msg_prov_create" value="createProvenance(entryId, provenance)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#283593;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="prov">
+          <mxGeometry y="1110" relative="1" as="geometry">
+            <mxPoint x="320" y="1110" as="sourcePoint" />
+            <mxPoint x="2060" y="1110" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Audit -->
+        <mxCell id="msg_audit" value="log ingest audit" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#BF360C;strokeWidth=1;endArrow=block;fontSize=10;dashed=1;" edge="1" parent="1" source="mpi" target="ga">
+          <mxGeometry y="1140" relative="1" as="geometry">
+            <mxPoint x="320" y="1140" as="sourcePoint" />
+            <mxPoint x="2240" y="1140" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Return success -->
+        <mxCell id="msg_ret" value="successResult(entryId, provenance)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;fontSize=11;" edge="1" parent="1" source="mpi" target="user">
+          <mxGeometry y="1140" relative="1" as="geometry">
+            <mxPoint x="200" y="1140" as="sourcePoint" />
+            <mxPoint x="170" y="1140" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Labels on decision edges -->
+        <mxCell id="label_md" value="markdown/text" style="shape=connector;html=1;fontSize=9;strokeColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="280" y="250" width="80" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_bin" value="binary" style="shape=connector;html=1;fontSize=9;strokeColor=#E65100;" vertex="1" parent="1">
+          <mxGeometry x="350" y="250" width="60" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_yes_idem" value="yes" style="shape=connector;html=1;fontSize=9;strokeColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="280" y="850" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_no_idem" value="no" style="shape=connector;html=1;fontSize=9;strokeColor=#E65100;" vertex="1" parent="1">
+          <mxGeometry x="200" y="900" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_yes_qs" value="yes" style="shape=connector;html=1;fontSize=9;strokeColor=#B71C1C;" vertex="1" parent="1">
+          <mxGeometry x="280" y="940" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_no_qs" value="no" style="shape=connector;html=1;fontSize=9;strokeColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="200" y="960" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_yes_gm" value="yes" style="shape=connector;html=1;fontSize=9;strokeColor=#B71C1C;" vertex="1" parent="1">
+          <mxGeometry x="280" y="1040" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_no_gm" value="no" style="shape=connector;html=1;fontSize=9;strokeColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="200" y="1060" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_ocr_yes" value="yes" style="shape=connector;html=1;fontSize=9;strokeColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="920" y="450" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="label_ocr_no" value="no" style="shape=connector;html=1;fontSize=9;strokeColor=#E65100;" vertex="1" parent="1">
+          <mxGeometry x="840" y="490" width="40" height="20" as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

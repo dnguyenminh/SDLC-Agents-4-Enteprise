@@ -1,0 +1,27 @@
+test_case_id,env_var,value,expected_config_field,expected_parsed_value,validation_expected,description
+TC-013,KB_RERANK_ENABLED,false,rerankEnabled,false,PASS,Disable rerank via env
+TC-013,KB_RERANK_ENABLED,true,rerankEnabled,true,PASS,Enable rerank via env
+TC-604,KB_RERANK_TIMEOUT_MS,1000,rerankTimeoutMs,1000,PASS,Custom timeout via env
+TC-604,KB_RERANK_MODEL_ID,custom/model,rerankModelId,custom/model,PASS,Custom model ID via env
+TC-604,KB_RERANK_QUANTIZATION,fp32,rerankModelQuantization,fp32,PASS,FP32 quantization via env
+TC-604,KB_RERANK_TOP_K,30,rerankTopK,30,PASS,Custom topK via env
+TC-604,KB_RERANK_OUTPUT_LIMIT,5,rerankOutputLimit,5,PASS,Custom outputLimit via env
+TC-604,KB_RERANK_CACHE_ENABLED,false,rerankCacheEnabled,false,PASS,Disable cache via env
+TC-604,KB_RERANK_CACHE_TTL_MS,60000,rerankCacheTtlMs,60000,PASS,Custom TTL via env
+TC-604,KB_RERANK_BATCH_SIZE,8,rerankBatchSize,8,PASS,Custom batchSize via env
+TC-514,KB_RERANK_TOP_K,-1,rerankTopK,,FAIL,Negative topK → validation error
+TC-514,KB_RERANK_OUTPUT_LIMIT,0,rerankOutputLimit,,FAIL,Zero outputLimit → validation error
+TC-514,KB_RERANK_TIMEOUT_MS,-100,rerankTimeoutMs,,FAIL,Negative timeout → validation error
+TC-514,KB_RERANK_QUANTIZATION,invalid,rerankModelQuantization,,FAIL,Invalid quantization → validation error
+TC-514,KB_RERANK_CACHE_TTL_MS,-1,rerankCacheTtlMs,,FAIL,Negative TTL → validation error
+TC-514,KB_RERANK_BATCH_SIZE,0,rerankBatchSize,,FAIL,Zero batchSize → validation error
+TC-004,KB_RERANK_QUANTIZATION,q8,rerankModelQuantization,q8,PASS,Default q8 quantization
+TC-005,KB_RERANK_QUANTIZATION,fp32,rerankModelQuantization,fp32,PASS,FP32 quantization
+TC-312,KB_RERANK_QUANTIZATION,q8,rerankModelQuantization,q8,PASS,Quantization q8 configurable
+TC-312,KB_RERANK_QUANTIZATION,fp32,rerankModelQuantization,fp32,PASS,Quantization fp32 configurable
+TC-313,KB_RERANK_TIMEOUT_MS,500,rerankTimeoutMs,500,PASS,Default threshold 500ms (Q1)
+TC-313,KB_RERANK_TIMEOUT_MS,1000,rerankTimeoutMs,1000,PASS,Custom threshold
+TC-303,KB_RERANK_TOP_K,30,rerankTopK,30,PASS,Window topK=30
+TC-303,KB_RERANK_OUTPUT_LIMIT,5,rerankOutputLimit,5,PASS,Window outputLimit=5
+TC-303,KB_RERANK_TOP_K,100,rerankTopK,100,PASS,Window topK=100
+TC-303,KB_RERANK_OUTPUT_LIMIT,20,rerankOutputLimit,20,PASS,Window outputLimit=20

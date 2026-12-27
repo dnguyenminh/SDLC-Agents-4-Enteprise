@@ -13,6 +13,7 @@ import * as vscode from "vscode";
 import { registerCommands } from "../../commands/CommandRegistrar";
 import { registerLlmCommands } from "../../commands/LlmCommands";
 import { registerChatHistoryCommand } from "./chat-history-command";
+import { installRuntimeToolPolicyOverride, openToolApprovalsPanel } from "../../sidebar/tool-approvals-panel";
 import { registerBackendUrlWatcher } from "./backend-url";
 import { KnowledgeClient } from "../../knowledge-client";
 import { SessionManager } from "../../chat";
@@ -39,9 +40,28 @@ export function registerChatPanelCommands(
     authManager: runtime.authManager, treeProvider: runtime.treeProvider, workspaceRoot,
   });
   registerChatHistoryCommand(context, chatPanelProvider);
+  registerClearToolApprovalsCommand(context, backendUrl);
   registerAgenticChatCommand(context, workspaceRoot, chatPanelProvider, backendUrl);
   registerBackendUrlWatcher(context, outputChannel);
   registerDiffTracking(context, chatPanelProvider);
+}
+
+/** Open the Tools & Approvals Manager table (live backend policies + selective revoke). */
+function registerClearToolApprovalsCommand(context: vscode.ExtensionContext, backendUrl: string): void {
+  installRuntimeToolPolicyOverride();
+  context.subscriptions.push(
+    vscode.commands.registerCommand("sdlcAgents.clearToolApprovals", () => {
+      openToolApprovalsPanel(context, {
+        backendUrl,
+        getAuthHeaders: (): Record<string, string> => {
+          const headers: Record<string, string> = {};
+          const token = runtime.authManager?.getTokenSync();
+          if (token) headers['Authorization'] = `Bearer ${token}`;
+          return headers;
+        },
+      });
+    }),
+  );
 }
 
 /** SA4E-85: register the Agentic Chat command + SessionManager (Backend KB hydrate). */

@@ -1,0 +1,126 @@
+<mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="560" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="title" value="SA4E-445 (v1.56.0) — End-to-End Business Flow" style="text;html=1;align=left;verticalAlign=middle;fontSize=16;fontStyle=1;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="40" y="20" width="520" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="start" value="Start" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="90" width="80" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="step1" value="Discover Tool&#xa;(find_tools)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="170" y="85" width="150" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="dec1" value="Approval&#xa;Required?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="380" y="70" width="120" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="approve" value="In-Chat Approval&#xa;(Allow / Deny)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="365" y="220" width="150" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="deny" value="Fail Closed&#xa;(Denied)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="170" y="220" width="130" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="batch" value="Start Durable Job&#xa;(kb_batch_index)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="560" y="85" width="160" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="hash" value="Read Local File&#xa;+ SHA-256 Check" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="770" y="85" width="160" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="dec2" value="Content&#xa;Changed?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="990" y="70" width="120" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="skip" value="Mark Skipped&#xa;(skip++)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="980" y="220" width="140" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="ingest" value="RAG Chunk &amp; Store&#xa;(ref_name isolated)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1180" y="85" width="170" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="ckpt" value="Atomic Checkpoint&#xa;.pi/jobs/{id}.json" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1180" y="220" width="170" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="chatui" value="Live Chat Banner&#xa;(Pause/Resume/Cancel)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="760" y="220" width="170" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="adminStart" value="Platform Admin&#xa;(Migrations Console)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="420" width="160" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="backup" value="Async pg_dump Backup&#xa;(Live Bytes + SHA-256)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="260" y="420" width="170" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="plan" value="Plan &amp; Verify Migration&#xa;(Bounded Vector Drain)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="490" y="420" width="170" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="confirm" value="DB Dropdown Confirm&#xa;(Inline Error on Fail)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="720" y="420" width="170" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="audit" value="Audit Chain Verify&#xa;(tamper-evident log)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="950" y="420" width="170" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="gates" value="CI Quality Gates&#xa;(test:replay + test:boundaries)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1170" y="420" width="180" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="start" target="step1">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2" value="dynamic call" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="step1" target="dec1">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e3" value="No" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="dec1" target="batch">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e4" value="Yes" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="dec1" target="approve">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e5" value="Deny" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#b85450;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="approve" target="deny">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e6" value="Allow" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="approve" target="batch">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="640" y="250"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e7" value="item" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="batch" target="hash">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e8" value="base64" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="hash" target="dec2">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e9" value="Yes" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="dec2" target="ingest">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e10" value="No" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="dec2" target="skip">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e11" value="save cursor" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ingest" target="ckpt">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e12" value="skip++" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="skip" target="ckpt">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e13" value="live emit" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ckpt" target="chatui">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="1265" y="340"/>
+          <mxPoint x="845" y="340"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e14" value="1. Backup" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="adminStart" target="backup">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e15" value="2. Plan" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="backup" target="plan">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e16" value="3. Apply" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="plan" target="confirm">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e17" value="4. Audit" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="confirm" target="audit">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e18" value="5. Gate" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;dashed=1;fontSize=9;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="audit" target="gates">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

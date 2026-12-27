@@ -9,6 +9,7 @@ import * as path from 'node:path';
 import { debugLog } from '../../debug-logger';
 import { ReadDedupeCache } from './read-dedupe-cache.js';
 import { eventText } from './tool-feedback-enoent.js';
+import { toolsWithCategory } from './tool-capability-registry.js';
 import type { FeedbackResultEvent, FeedbackResultPatch, ReadRecord } from './models/tool-feedback.js';
 
 /** Share of the recorded text that must survive eviction for the result to count as present. */
@@ -17,7 +18,7 @@ const LIVE_RATIO = 0.5;
 interface ContextMessageLike { role?: string; toolCallId?: string; content?: unknown }
 
 /** Tool names handled by the dedupe logic. */
-export const DEDUPE_TOOLS: ReadonlySet<string> = new Set(['read', 'read_code_block']);
+export const DEDUPE_TOOLS: ReadonlySet<string> = toolsWithCategory('pathArgReader');
 
 function pathOf(input: Record<string, unknown>): string {
   return String(input.path ?? input.file_path ?? '');

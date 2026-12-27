@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS knowledge_entries (
   project_id TEXT DEFAULT NULL,
   source TEXT,
   source_ref TEXT,
+  ref_name TEXT,
   tags TEXT NOT NULL DEFAULT '',
   confidence REAL NOT NULL DEFAULT 1.0,
   access_count INTEGER NOT NULL DEFAULT 0,
@@ -22,6 +23,7 @@ CREATE TABLE IF NOT EXISTS knowledge_entries (
   structured_map TEXT NOT NULL DEFAULT '{}',
   quality_score INTEGER DEFAULT NULL,
   archived INTEGER NOT NULL DEFAULT 0,
+  archived_at TEXT DEFAULT NULL,
   agent_name TEXT DEFAULT NULL,
   owner TEXT DEFAULT NULL
 );
@@ -54,6 +56,16 @@ CREATE TABLE IF NOT EXISTS knowledge_vectors (
   model TEXT NOT NULL DEFAULT 'paraphrase-multilingual-MiniLM-L12-v2',
   dimensions INTEGER NOT NULL DEFAULT 384,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  -- SA4E-467 (TDD §4.4): the provenance columns — the logical parity of the
+  -- PostgreSQL pgvector columns. SQLite keeps the BLOB vector column as its
+  -- ANN source; there is no vector type / HNSW index on SQLite.
+  content_hash TEXT NOT NULL DEFAULT '',
+  source TEXT,
+  backend_kind TEXT NOT NULL DEFAULT 'onnx',
+  needs_reindex INTEGER NOT NULL DEFAULT 0,
+  provenance_source TEXT,
+  provenance_confidence TEXT,
+  embedded_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (entry_id) REFERENCES knowledge_entries(id) ON DELETE CASCADE
 );
 
@@ -64,6 +76,8 @@ CREATE TABLE IF NOT EXISTS knowledge_graph_edges (
   relation TEXT NOT NULL,
   weight REAL NOT NULL DEFAULT 1.0,
   metadata TEXT,
+  source_chunk_id INTEGER DEFAULT NULL,
+  target_chunk_id INTEGER DEFAULT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (source_id) REFERENCES knowledge_entries(id) ON DELETE CASCADE,
   FOREIGN KEY (target_id) REFERENCES knowledge_entries(id) ON DELETE CASCADE

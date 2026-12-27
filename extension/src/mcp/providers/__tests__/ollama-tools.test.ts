@@ -23,23 +23,16 @@ describe("ollamaChatWithTools", () => {
       const body = JSON.parse(init.body);
       expect(body.model).toBe("llama3.2");
       expect(body.stream).toBe(false);
-      expect(body.tools).toEqual([
-        { type: "function", function: { name: "search", description: "Search", parameters: { type: "object" } } },
-      ]);
+      expect(body.tools).toEqual([{ type: "function", function: { name: "search", description: "Search", parameters: { type: "object" } } }]);
       expect(body.messages).toEqual([{ role: "user", content: "find docs" }]);
       expect(body.options).toEqual({ temperature: 0.3 });
       return jsonResponse({ message: { content: "here" } });
     });
-
-    const res = await ollamaChatWithTools(
-      "http://localhost:11434",
-      "llama3.1",
+    const res = await ollamaChatWithTools("http://localhost:11434", "llama3.1",
       [{ role: "user", content: "find docs" }],
       [{ name: "search", description: "Search", inputSchema: { type: "object" } }],
       { model: "llama3.2", temperature: 0.3 },
-      (msgs) => msgs.map(m => ({ role: m.role, content: m.content })),
-    );
-
+      (msgs) => msgs.map(m => ({ role: m.role, content: m.content })));
     expect(res).toEqual({ type: "text", text: "here" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][1].signal).toBeUndefined();

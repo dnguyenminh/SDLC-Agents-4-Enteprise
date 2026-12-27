@@ -8,6 +8,8 @@ export interface EvidenceCompactorOptions {
   target?: number;
   exemptEvidenceIds?: ReadonlySet<string>;
   estimateTokens?: (text: string) => number;
+  /** SA4E-454 1B-C: context window size for dynamic eviction thresholds (hysteresis). */
+  nCtx?: number;
 }
 export interface EvidenceCompactionResult {
   messages: Message[]; evictedCount: number; prunedCount?: number; truncatedCount?: number;

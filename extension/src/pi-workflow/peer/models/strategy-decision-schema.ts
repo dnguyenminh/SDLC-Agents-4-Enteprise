@@ -12,6 +12,13 @@ export const StrategyDecisionSchema = z.object({
   scopes: z.array(z.unknown()).catch([]),
   mode: z.unknown().catch('blocking'),
   roles: z.array(z.unknown()).catch([]),
+  // SA4E-454 fix: default 'high' — a legacy reply (or a model that omits the
+  // field) must NOT be treated as uncertain and forced into a 2nd LLM debate
+  // call on every turn. Only an explicit "low" triggers the debate.
+  confidence: z.enum(['high', 'low']).catch('high'),
+  lesson: z.any().optional(),
+  // SA4E-454 Part 1: access mode — optional, defaults to 'write' for backward compat
+  accessMode: z.enum(['read-only', 'write']).optional(),
 });
 
 /** Parsed raw decision. */

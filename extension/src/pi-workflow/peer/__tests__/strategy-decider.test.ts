@@ -38,11 +38,12 @@ describe('shouldAskStrategy — physical guardrails', () => {
   it('returns false for a non-real session', () => {
     expect(shouldAskStrategy({ ...base, isRealSession: false })).toBe(false);
   });
-  it('returns false when nCtx is undefined', () => {
-    expect(shouldAskStrategy({ ...base, nCtx: undefined })).toBe(false);
+  // SA4E-454: the regex intent gate is GONE — the LLM decides at EVERY nCtx.
+  it('returns true when nCtx is undefined (the LLM decides at every window)', () => {
+    expect(shouldAskStrategy({ ...base, nCtx: undefined })).toBe(true);
   });
-  it('returns false when nCtx exceeds the small-tier threshold', () => {
-    expect(shouldAskStrategy({ ...base, nCtx: 32768 })).toBe(false);
+  it('returns true when nCtx exceeds the small-tier threshold (no regex gate)', () => {
+    expect(shouldAskStrategy({ ...base, nCtx: 32768 })).toBe(true);
   });
   it('returns false when the tab already delegated this turn', () => {
     expect(shouldAskStrategy({ ...base, alreadyDelegated: true })).toBe(false);

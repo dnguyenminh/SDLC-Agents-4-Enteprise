@@ -1,5 +1,9 @@
 /**
  * SA4E-369 — the peer_send tool (D4): the task message to another chat tab.
+ *
+ * SA4E-445 fix #6: added `mode` parameter:
+ *   - 'queue' (default): enqueue task, runs after current task completes
+ *   - 'replace': cancel current task on target tab, run new task immediately
  */
 import { Type } from 'typebox';
 import { PEER_MESSAGE_MAX_CHARS } from './constants.js';
@@ -19,7 +23,8 @@ const PEER_SEND_DESCRIPTION =
   'Send a task message to another chat tab. Blocking mode waits for the peer reply; ' +
   `async mode returns a taskId to poll with peer_status. Max ${PEER_MESSAGE_MAX_CHARS} chars. ` +
   'Any image(s) the user attached to THIS turn are forwarded automatically to the ' +
-  'target tab, so you can delegate "read/describe this image" to a vision-capable peer.';
+  'target tab, so you can delegate "read/describe this image" to a vision-capable peer. ' +
+  'Mode: "queue" (default, waits for current task) or "replace" (cancels current task first).';
 
 export function buildPeerSendTool(callerTabId: string, bus: PeerBus, negotiate?: NegotiateFn): PeerToolDefinition {
   return {
@@ -31,6 +36,7 @@ export function buildPeerSendTool(callerTabId: string, bus: PeerBus, negotiate?:
       message: Type.String({ description: 'Task message for the peer agent.' }),
       async: Type.Optional(Type.Boolean({ description: 'true = fire-and-poll, false = wait for reply.' })),
       kind: Type.Optional(Type.String({ description: 'task (default) | request | notify. Parent targets are always a request.' })),
+      mode: Type.Optional(Type.String({ description: 'queue (default) | replace (cancel current task first).', enum: ['queue', 'replace'] })),
     }),
     promptSnippet: 'Send an agent-to-agent task to another tab',
     promptGuidelines: peerSendGuidelines(negotiate),

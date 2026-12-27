@@ -62,6 +62,21 @@ export class GrammarRegistry {
     return this.loadParser(langId);
   }
 
+  /**
+   * The tree-sitter parser of a file — `null` when the grammar is absent.
+   *
+   * SA4E-460: the KB chunk path needs the AST of a supported code file (the
+   * shipped `BodyExtractor`). A missing grammar (an unsupported extension, an
+   * absent WASM) is NOT an error — `null` means "no AST" and the caller sends
+   * the raw text to the chunker.
+   */
+  async getTreeSitterParser(filePath: string): Promise<Parser | null> {
+    const langId = this.getLanguageId(filePath);
+    if (!langId || this.unavailable.has(langId)) return null;
+    await this.getParser(filePath);
+    return (this.parsers.get(langId) as Parser | undefined) ?? null;
+  }
+
   /** Get language ID for a file — supports compound extensions (longest match wins). */
   getLanguageId(filePath: string): string | null {
     const lowerPath = filePath.toLowerCase().replace(/\\/g, '/');

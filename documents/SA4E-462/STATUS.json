@@ -1,0 +1,126 @@
+{
+  "ticket": "SA4E-462",
+  "title": "[Phase 3] Generation Service: Prompt + Enough-Context Loop + Citations",
+  "jira": {
+    "issueKey": "SA4E-462",
+    "issueId": 14350,
+    "epic": "SA4E-459",
+    "statusLastChecked": null,
+    "note": "Jira status not verified this session — re-check on next resume (Step 0 of SM workflow)."
+  },
+  "wave": 4,
+  "dependencies": [
+    { "ticket": "SA4E-461", "wave": 2, "relationship": "upstream — provides indexed context store consumed by Generation Service" },
+    { "ticket": "SA4E-463", "wave": 1, "relationship": "upstream — provides components Generation Service builds upon" }
+  ],
+  "currentPhase": "design",
+  "phases": {
+    "requirements": {
+      "status": "done",
+      "file": "BRD.md",
+      "version": 1,
+      "agent": "ba-agent",
+      "diagrams": ["business-flow", "use-case"],
+      "completedAt": "2026-12-22"
+    },
+    "specification": {
+      "status": "done",
+      "file": "FSD.md",
+      "version": 1,
+      "agent": "ta-agent",
+      "docxExport": "FSD-v1.0-SA4E-462.docx",
+      "diagrams": ["business-flow", "use-case", "system-context", "data-flow", "sequence-query"],
+      "completedAt": "2026-12-22"
+    },
+    "design": {
+      "status": "done",
+      "file": "TDD.md",
+      "version": 1,
+      "agent": "sa-agent",
+      "reconciled": "2026-12-23 — TDD.md exists on disk (TDD v1.0 resolved OI-01..OI-07, incl. OI-06 loopTokenBudget=2000); DOCX TDD-v1.0-SA4E-462.docx exported + attached to Jira",
+      "docxExport": "TDD-v1.0-SA4E-462.docx"
+    },
+    "test_planning": {
+      "status": "done",
+      "files": ["STP.md", "STC.md", "RTM"],
+      "agent": "qa-agent",
+      "reconciled": "2026-12-23 — STP/STC/RTM exist on disk; DOCX exported + attached to Jira. STP diagrams test-coverage/test-execution-flow being created by qa-agent (reconciliation run)",
+      "docxExport": ["STC-v1.0-SA4E-462.docx", "RTM-v1.0-SA4E-462.docx"]
+    },
+    "implementation": {
+      "status": "in_progress",
+      "agent": "dev-agent",
+      "note": "2026-12-24 honest status: generation module (generation/*), migration 022, POST/GET /api/v1/generate (health, metrics, :id, SSE, async job) and MCP mem_generate are implemented and committed on branch SA4E-445. Loop seams memoryFn/rerankFn/filterFn are wired (GenerationSeams.ts); retrieval reuses HybridSearchService -> ContextPackager (BudgetAllocator + TokenBudgetManager). Fixed: CitationExtractor never validated a citation (marker was part of the quote). AC3.7 unmounted rag stub (routes/rag.ts, summary-tree, async-queue) removed; async job path is generation/GenerationJobs.",
+      "remainingGaps": [
+        "No real-LLM evidence (all tests use a scripted fake LLM)",
+        "UG.md still has [EVIDENCE REQUIRED] markers",
+        "IngressScanner / OutputGuard / rate limit (SA4E-463 scope) not yet in the pipeline",
+        "Functions > 20 lines in GenerationService.answer etc. (code-standards item pending)",
+        "Production migration 022 not applied (user action)"
+      ]
+    },
+    "user_guide": {
+      "status": "done",
+      "file": "UG.md",
+      "version": 1,
+      "agent": "dev-agent",
+      "completedAt": "2026-12-23",
+      "note": "UG.md v1.0 (254 dòng, pre-implementation DRAFT với [EVIDENCE REQUIRED] markers — feature chưa implement). 7 error codes theo TDD §3.7. KB ingested.",
+      "docxExport": "UG-v1.0-SA4E-462.docx"
+    },
+    "testing": {
+      "status": "in_progress",
+      "agent": "qa-agent",
+      "note": "2026-12-24: added fake-LLM tests: generation/__tests__/GenerationService.citations.it.test.ts (citations + citations/generation_citations rows, fabricated marker stripped, refusal, fail-closed project), GenerationSeams.test.ts, server/routes/__tests__/generate-routes.it.test.ts (/health, /metrics RBAC, sync, SSE, async job, mem_generate). No TEST-REPORT.md and no real-LLM / PG run yet."
+    },
+    "deployment": {
+      "status": "not_started",
+      "agent": "devops-agent"
+    }
+  },
+  "diagrams": {
+    "directory": "documents/SA4E-462/diagrams/",
+    "total": 9,
+    "inventory": [
+      { "name": "business-flow", "drawio": true, "png": true, "status": "exported", "usedIn": ["BRD.md", "FSD.md"] },
+      { "name": "use-case", "drawio": true, "png": true, "status": "exported", "usedIn": ["BRD.md", "FSD.md"] },
+      { "name": "system-context", "drawio": true, "png": true, "status": "exported (SM 2026-12-23)", "usedIn": ["FSD.md"] },
+      { "name": "data-flow", "drawio": true, "png": true, "status": "exported (SM 2026-12-23)", "usedIn": ["FSD.md"] },
+      { "name": "sequence-query", "drawio": true, "png": true, "status": "exported (SM 2026-12-23)", "usedIn": ["FSD.md"] },
+      { "name": "architecture", "drawio": true, "png": true, "status": "exported", "usedIn": ["TDD.md"] },
+      { "name": "component", "drawio": true, "png": true, "status": "exported", "usedIn": ["TDD.md"] },
+      { "name": "db-schema", "drawio": true, "png": true, "status": "exported", "usedIn": ["TDD.md"] },
+      { "name": "state-query", "drawio": true, "png": true, "status": "exported", "usedIn": ["TDD.md"] }
+    ],
+    "verifiedByScan": "2026-12-23",
+    "scanNote": "All 9 drawio have PNGs (SM re-exported system-context/data-flow/sequence-query 2026-12-23 via draw.io CLI). test-coverage/test-execution-flow being added by qa-agent for STP."
+  },
+  "openIssues": [
+    { "id": "OI-01", "title": "Generator boundary: extension agent vs standalone service", "owner": "sa-agent", "dueAt": "Before TDD complete (Entry E3)", "status": "open" },
+    { "id": "OI-02", "title": "Scaffold path: implement (A) vs remove (B) for /api/rag/*", "owner": "sa-agent", "dueAt": "At TDD", "status": "open" },
+    { "id": "OI-03", "title": "Citations schema extension for chunk_id/page_heading", "owner": "sa-agent", "dueAt": "At TDD (migration plan)", "status": "open" },
+    { "id": "OI-04", "title": "LLM provider on UAT for e2e tests", "owner": "platform-team", "dueAt": "At TDD (Entry E4)", "status": "open" },
+    { "id": "OI-05", "title": "Sample question set for verification", "owner": "qa-agent + sm", "dueAt": "Test Planning (Entry E6)", "status": "open" },
+    { "id": "OI-06", "title": "Loop config defaults (max_rounds=3, token_budget=4000) — confirm", "owner": "platform-team", "dueAt": "At TDD", "status": "open" },
+    { "id": "OI-07", "title": "Async generation needed? (job table + status route)", "owner": "sa-agent", "dueAt": "At TDD", "status": "open" }
+  ],
+  "lastUpdated": "2026-12-24T00:00:00Z",
+  "sa4e459Fixes": {
+    "date": "2026-12-24",
+    "documents": "TEST-REPORT.md and SECURITY-ASSESSMENT.md added; DPG/RLN shared at documents/SA4E-459/; UG.md keeps [EVIDENCE REQUIRED] markers until a real-LLM run exists",
+    "run": "tsc --noEmit clean; generation tests green in the 113-file run (0 generation failures)"
+  },
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "8 PASS, 1 PARTIAL (AC3.9 cần LLM thật)",
+    "tests": "9 files / 89 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 19,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  },
+  "realLlmEvidence": { "date": "2026-12-25", "recordedAt": "2026-12-25T02:07:42Z", "provider": "lmstudio", "models": ["qwen-text", "qwen-vl"], "commit": "178efbd5", "summary": "documents/SA4E-462/evidence/lmstudio-real-llm-summary.md", "acReport": "documents/SA4E-459/AC-VERIFICATION-REPORT.md section 7.7" }
+}

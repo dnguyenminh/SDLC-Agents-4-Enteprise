@@ -1,0 +1,36 @@
+[SA4E-461 QA EXECUTION - E2E-API-18 (TS-12) + E2E-API-19 (TS-13) - QA oracle re-run]
+run at:     2026-12-20 14:22:53 +07:00
+git HEAD:   adde964ab85b1fe06f15c5af15e436aa76c49553
+command:    npx vitest run src/modules/kb-graph/__tests__/kb-graph-lot15-surface.test.ts   (workdir: backend/)
+scope:      in-process runtime legs (real Hono routes + real jwtAuth anonymous + real OrchestrationModule dispatch; in-memory SQLite fixture)
+note:       STC execution status for these vectors = AUTOMATED-DEV-GREEN; this run is a QA oracle re-run, round B decides official TEST-REPORT status
+
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/backend
+
+{"level":30,"time":1797751389216,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1797751389218,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1797751389219,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1797751389221,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1797751389247,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1797751389257,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1797751389263,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1797751389267,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1797751389268,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1797751389268,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"engine-schema","msg":"[engine-schema] index + V6/V7/V8 tables ensured"}
+{"level":50,"time":1797751389220,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1797751389238,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1797751389229,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1797751389230,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1797751389230,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1797751389230,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1797751389230,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1797751389231,"pid":59712,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  14:22:55
+   Duration  14.05s (transform 3.69s, setup 64ms, import 13.47s, tests 119ms, environment 0ms)
+
+
+exit code: 0

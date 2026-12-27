@@ -1,0 +1,31 @@
+test_case_id,query,expected_result_ids,category,language,ground_truth_notes
+EVAL-001,tìm hiểu về Rule-Obj-Flow,eval-001,PEGA_RULE,VI,Pega rule definition query
+EVAL-002,cách tạo flow trong Pega,eval-002,PEGA_RULE,VI,How-to create flow
+EVAL-003,Rule-Obj-Activity là gì,eval-003,PEGA_RULE,VI,Pega activity definition
+EVAL-004,quy trình tạo Decision Table,eval-004,PEGA_RULE,VI,Decision table creation process
+EVAL-005,Flow Pega hoạt động như thế nào,eval-005,PEGA_RULE,VI,Flow execution explanation
+EVAL-006,Rule-Obj-Flow vs Rule-Obj-Activity khác nhau chỗ nào,eval-006,PEGA_RULE,VI,Comparison question
+EVAL-007,tìm kiếm Rule-Obj-Report-Definition,eval-007,PEGA_RULE,VI,Report definition query
+EVAL-008,cách config declare expression,eval-008,PEGA_RULE,VI,Declare expression configuration
+EVAL-009,Work- class hierarchy,eval-009,PEGA_RULE,VI,Work class hierarchy
+EVAL-010,Data- class inheritance,eval-010,PEGA_RULE,VI,Data class inheritance
+EVAL-011,Rule-Obj-When condition,eval-011,PEGA_RULE,VI,When rule condition
+EVAL-012,Declare Index purpose,eval-012,PEGA_RULE,VI,Declare index purpose
+EVAL-013,Rule-Obj-FlowAction usage,eval-013,PEGA_RULE,VI,Flow action usage
+EVAL-014,Assignment shape in flow,eval-014,PEGA_RULE,VI,Assignment shape
+EVAL-015,Decision shape types,eval-015,PEGA_RULE,VI,Decision shape types
+EVAL-016,Subprocess vs Split-Join,eval-016,PEGA_RULE,VI,Subprocess vs split-join
+EVAL-017,Flow parameters passing,eval-017,PEGA_RULE,VI,Flow parameter passing
+EVAL-018,Rule-Obj-Validate rule,eval-018,PEGA_RULE,VI,Validate rule
+EVAL-019,Constraint rule type,eval-019,PEGA_RULE,VI,Constraint rule
+EVAL-020,Rule-Obj-FieldValue purpose,eval-020,PEGA_RULE,VI,Field value rule
+EVAL-021,How to create Rule-Obj-Flow,eval-021,PEGA_RULE,EN,English paraphrase of EVAL-002
+EVAL-022,What is Rule-Obj-Activity,eval-022,PEGA_RULE,EN,English paraphrase of EVAL-003
+EVAL-023,Pega flow creation steps,eval-023,PEGA_RULE,EN,English paraphrase of EVAL-004
+EVAL-024,Decision table creation guide,eval-024,PEGA_RULE,EN,English paraphrase of EVAL-004
+EVAL-025,Flow vs Activity differences,eval-025,PEGA_RULE,EN,English paraphrase of EVAL-006
+EVAL-026,Declare Expression configuration,eval-026,PEGA_RULE,EN,English paraphrase of EVAL-008
+EVAL-027,Work class hierarchy explained,eval-027,PEGA_RULE,EN,English paraphrase of EVAL-009
+EVAL-028,Data class inheritance in Pega,eval-028,PEGA_RULE,EN,English paraphrase of EVAL-010
+EVAL-029,When rule condition example,eval-029,PEGA_RULE,EN,English paraphrase of EVAL-011
+EVAL-030,Declare Index use cases,eval-030,PEGA_RULE,EN,English paraphrase of EVAL-012

@@ -1,0 +1,9 @@
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/backend
+
+
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+   Start at  19:59:22
+   Duration  596ms (transform 242ms, setup 51ms, import 718ms, tests 107ms, environment 0ms)
+

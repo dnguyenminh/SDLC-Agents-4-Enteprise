@@ -1,0 +1,12 @@
+test_case_id,token_type,project_id,role,expected_http_code,expected_error_code,description
+TC-232,cross_project,proj-001,project_member,403,,Cross-project token rejected (proj-999 for proj-001)
+TC-233,non_admin,proj-001,project_member,403,,Allowlist CREATE requires admin/sm
+TC-233,non_admin,proj-001,project_member,403,,Allowlist UPDATE requires admin/sm
+TC-233,non_admin,proj-001,project_member,403,,Allowlist DELETE requires admin/sm
+TC-233,non_admin,proj-001,project_member,403,,Allowlist LIST requires admin/sm
+TC-233,admin,proj-001,admin,201,,Allowlist CREATE with admin role
+TC-233,sm,proj-001,sm,201,,Allowlist CREATE with sm role
+TC-718,valid,proj-001,project_member,200,,Valid JWT - actor and projectId populated
+TC-718,invalid,proj-001,project_member,401,,Invalid JWT signature
+TC-718,expired,proj-001,project_member,401,,Expired JWT
+TC-718,missing,proj-001,project_member,401,,Missing JWT header

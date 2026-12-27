@@ -12,6 +12,7 @@ import {
 import { validateProviderBaseUrl } from "./provider-url-policy";
 import { fetchFirstModelId, detectLocalContextWindow } from "./openai-model-detect";
 import { isLocalLlmBase } from "./openai-local-host";
+import { debugLog } from "../../debug-logger";
 
 const OPENAI_SECRET_KEY = "sdlcAgents.openaiApiKey";
 const DEFAULT_MODEL = "gpt-4o";
@@ -31,11 +32,10 @@ export class OpenAIProvider extends BaseLlmProvider {
     // SEC-324-01: validate baseUrl once, fail closed (SSRF + key exfiltration).
     this.apiBase = validateProviderBaseUrl((baseUrl || DEFAULT_API_BASE).replace(/\/$/, ""));
     this.defaultModel = defaultModel || DEFAULT_MODEL;
-    // Set context window based on whether this is a local server (LM Studio) or cloud
-    // SA4E-370: local servers start at 0 (not-yet-detected) — the async probe or
-    // the resolver chain (registry → default) supplies the real window, so the
-    // 8192 placeholder can no longer be cached as "detected".
-    this.contextWindowTokens = this.isLocalServer() ? 0 : 128000;
+    // Context window: a LOCAL server (LM Studio) starts at 0 (not-yet-detected — the async
+    // probe / resolver chain supplies it; SA4E-370). A cloud OpenAI-compatible host (NVIDIA
+    // NIM) is 128000 — the predicate is the HOST (isLocalLlmBase), NOT isLocalServer().
+    this.contextWindowTokens = isLocalLlmBase(this.apiBase) ? 0 : 128000;
   }
 
   /** Resolve the effective model: prefer explicit override, then configured default,
@@ -60,7 +60,8 @@ export class OpenAIProvider extends BaseLlmProvider {
 
   /** Detect context window from /v1/models endpoint (LM Studio / local servers) */
   async detectContextWindow(): Promise<void> {
-    if (!this.isLocalServer()) return; // Cloud providers have known limits
+    // SA4E-454 dogfood: only a LOCAL host is probed (a cloud endpoint has no unauth /models call).
+    if (!isLocalLlmBase(this.apiBase)) return; // Cloud providers have known limits
     const ctx = await detectLocalContextWindow(this.apiBase, this.defaultModel);
     if (ctx !== undefined) { this.contextWindowTokens = ctx; }
   }
@@ -72,8 +73,15 @@ export class OpenAIProvider extends BaseLlmProvider {
     if (!response.ok) {
       throw new Error(`OpenAI API error ${response.status}: ${await response.text().catch(() => "Unknown")}`);
     }
-    const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-    return data.choices?.[0]?.message?.content || "";
+    const data = await response.json() as {
+      choices?: Array<{ finish_reason?: string; message?: { content?: string | null; reasoning_content?: string | null } }>;
+    };
+    const choice = data.choices?.[0];
+    const content = choice?.message?.content;
+    if (!content) { // SA4E-454 hotfix: a reasoning model that exhausts max_tokens returns content=null (finish_reason=length) — log WHY.
+      debugLog(`[OpenAIProvider] chat() empty content (finish_reason=${choice?.finish_reason ?? 'unknown'}, reasoning_len=${choice?.message?.reasoning_content?.length ?? 0}, max_tokens=${body.max_tokens})`);
+    }
+    return content || "";
   }
 
   async *chatStream(messages: LlmMessage[], options?: LlmOptions): AsyncGenerator<string> {
@@ -103,13 +111,7 @@ export class OpenAIProvider extends BaseLlmProvider {
     return { type: "text", text: data.choices?.[0]?.message?.content || "" };
   }
 
-  /**
-   * The body of the TOOLS path (the reasoning-off flag reaches it too — F5).
-   *
-   * SA4E-445 Vòng 6.2 (TA fix F5): a local model that burns its budget on
-   * `<think>` answers the tool call with an EMPTY body ⇒ the flag must be
-   * attached here too (the provider must be CONSISTENT).
-   */
+  /** The body of the TOOLS path — the reasoning-off flag reaches it too (TA fix F5: a local model burning its budget on `<think>` must get the flag here as well). */
   private async buildToolsBody(messages: LlmMessage[], tools: McpToolDefinition[], options?: LlmOptions): Promise<Record<string, unknown>> {
     const body: Record<string, unknown> = {
       model: await this.resolveModel(options?.model),

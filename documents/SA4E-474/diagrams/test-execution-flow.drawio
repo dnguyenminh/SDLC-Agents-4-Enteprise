@@ -1,0 +1,265 @@
+<mxGraphModel adaptiveColors="auto">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="title" value="Test Execution Flow — SA4E-474 Self-Learning Loop" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#1565C0;strokeColor=#1565C0;fontColor=#FFFFFF;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="20" y="10" width="1100" height="50" as="geometry"/>
+</mxCell>
+<mxCell id="swimlane_pbt" value="PBT (Property-Based)" style="swimlane;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="80" width="1100" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="pbt_start" value="Start: Generate random inputs\n(fast-check)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="swimlane_pbt">
+<mxGeometry x="30" y="20" width="180" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="pbt_props" value="Test Properties:\n• Scoring weight invariants\n• Masking idempotence\n• Citation UNIQUE constraint\n• Cooldown boundary logic" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="swimlane_pbt">
+<mxGeometry x="230" y="20" width="350" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="pbt_result" value="All properties hold?\n🟢 Pass → Continue\n🔴 Fail → Defect" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="swimlane_pbt">
+<mxGeometry x="600" y="20" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="pbt_evidence" value="Evidence: PBT logs\n→ evidence/pbt/" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="swimlane_pbt">
+<mxGeometry x="820" y="20" width="250" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e_pbt1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="pbt_start" target="pbt_props">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_pbt2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="pbt_props" target="pbt_result">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_pbt3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=2;endArrow=block;" value="Pass" edge="1" parent="1" source="pbt_result" target="pbt_evidence">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+
+<mxCell id="swimlane_ut" value="UT (Unit Tests)" style="swimlane;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="220" width="1100" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="ut_start" value="Start: vitest run\n(42 test cases)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="swimlane_ut">
+<mxGeometry x="30" y="20" width="180" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="ut_modules" value="Test Modules:\n• CitationRecorder (8)\n• QualityScorer (12)\n• LoopMetricsService (4)\n• QualityFactorStrategy (6)\n• Masking Pipeline (6)\n• Promotion Rules (6)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="swimlane_ut">
+<mxGeometry x="230" y="20" width="350" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="ut_coverage" value="Coverage ≥ 80%?\n🟢 Pass → Continue\n🔴 Fail → Defect" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="swimlane_ut">
+<mxGeometry x="600" y="20" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="ut_evidence" value="Evidence: UT logs + coverage\n→ evidence/ut/" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="swimlane_ut">
+<mxGeometry x="820" y="20" width="250" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e_ut1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="ut_start" target="ut_modules">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_ut2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="ut_modules" target="ut_coverage">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_ut3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" value="Pass" edge="1" parent="1" source="ut_coverage" target="ut_evidence">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+
+<mxCell id="swimlane_it" value="IT (Integration Tests)" style="swimlane;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="360" width="1100" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="it_start" value="Start: vitest + Hono app.request()\n(28 test cases)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#E65100;fontSize=11;" vertex="1" parent="swimlane_it">
+<mxGeometry x="30" y="20" width="180" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="it_flows" value="Integration Flows:\n• GenService → CitationRecorder\n• GenService → QualityScorer\n• QualityScorer → CompositeScorer (event)\n• MCP mem_outcome → QualityScorer\n• MCP mem_promote → Scanner\n• Scanner → Admin Review\n• Masking Pipeline (all writes)\n• Retrieval Evidence Bridge" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E65100;fontSize=11;" vertex="1" parent="swimlane_it">
+<mxGeometry x="230" y="20" width="350" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="it_result" value="All flows work?\n🟢 Pass → Continue\n🔴 Fail → Defect" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="swimlane_it">
+<mxGeometry x="600" y="20" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="it_evidence" value="Evidence: IT logs + DB state\n→ evidence/it/" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="swimlane_it">
+<mxGeometry x="820" y="20" width="250" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e_it1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="it_start" target="it_flows">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_it2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="it_flows" target="it_result">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_it3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" value="Pass" edge="1" parent="1" source="it_result" target="it_evidence">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+
+<mxCell id="swimlane_e2eapi" value="E2E-API (REST Endpoint Tests)" style="swimlane;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="500" width="1100" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="e2eapi_start" value="Start: Real server on :3000\n(18 test cases)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#F8BBD0;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="swimlane_e2eapi">
+<mxGeometry x="30" y="20" width="180" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e2eapi_scenarios" value="API Scenarios:\n• Admin endpoints (queue, metrics)\n• Internal endpoints (citations, quality)\n• MCP tools (mem_outcome, mem_promote)\n• Auth/Role validation (401/403)\n• Error codes (400/404/409/500)\n• All 9 AC-H validated" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="swimlane_e2eapi">
+<mxGeometry x="230" y="20" width="350" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e2eapi_result" value="All AC-H pass?\n🟢 Pass → Continue\n🔴 Fail → Defect" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="swimlane_e2eapi">
+<mxGeometry x="600" y="20" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e2eapi_evidence" value="Evidence: API responses + DB\n→ evidence/e2e-api/" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="swimlane_e2eapi">
+<mxGeometry x="820" y="20" width="250" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e_e2eapi1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="e2eapi_start" target="e2eapi_scenarios">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_e2eapi2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="e2eapi_scenarios" target="e2eapi_result">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_e2eapi3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="Pass" edge="1" parent="1" source="e2eapi_result" target="e2eapi_evidence">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+
+<mxCell id="swimlane_e2eui" value="E2E-UI (Playwright Browser Tests)" style="swimlane;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="640" width="1100" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="e2eui_start" value="Start: Playwright Chromium/Firefox/WebKit\n(12 test cases)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="swimlane_e2eui">
+<mxGeometry x="30" y="20" width="180" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e2eui_screens" value="Admin Screens:\n• KB Promotion Queue (table, sort, filter)\n• Approve/Reject modals &amp; validation\n• KB Loop Metrics Dashboard (4 cards)\n• KB Entry Detail (quality score)\n• Responsive design (mobile)\n• Accessibility (keyboard nav)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="swimlane_e2eui">
+<mxGeometry x="230" y="20" width="350" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e2eui_result" value="All screens work?\n🟢 Pass → Continue\n🔴 Fail → Defect" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="swimlane_e2eui">
+<mxGeometry x="600" y="20" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e2eui_evidence" value="Evidence: Screenshots + traces\n→ evidence/e2e-ui/" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="swimlane_e2eui">
+<mxGeometry x="820" y="20" width="250" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e_e2eui1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7B1FA2;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="e2eui_start" target="e2eui_screens">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_e2eui2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7B1FA2;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="e2eui_screens" target="e2eui_result">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_e2eui3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7B1FA2;strokeWidth=2;endArrow=block;" value="Pass" edge="1" parent="1" source="e2eui_result" target="e2eui_evidence">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+
+<mxCell id="swimlane_parity" value="Parity Tests (SQLite + PostgreSQL)" style="swimlane;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="780" width="1100" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="parity_start" value="Start: Both engines\n(TC-611, TC-612)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#C5CAE9;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="swimlane_parity">
+<mxGeometry x="30" y="20" width="180" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="parity_tests" value="Parity Verification:\n• Citation write (TC-611)\n• Quality scoring (TC-611)\n• Outcome feedback (TC-611)\n• Admin approve (TC-612)\n• Admin reject (TC-612)\n• Scanner cooldown (TC-612)\n• Age filter (TC-612)\n• Metrics aggregation (TC-612)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="swimlane_parity">
+<mxGeometry x="230" y="20" width="350" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="parity_result" value="Identical behavior?\n🟢 Pass → Continue\n🔴 Fail → Defect" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="swimlane_parity">
+<mxGeometry x="600" y="20" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="parity_evidence" value="Evidence: Comparison logs\n→ evidence/parity/" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="swimlane_parity">
+<mxGeometry x="820" y="20" width="250" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e_parity1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="parity_start" target="parity_tests">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_parity2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="parity_tests" target="parity_result">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_parity3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="Pass" edge="1" parent="1" source="parity_result" target="parity_evidence">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+
+<mxCell id="swimlane_perf" value="Performance Tests" style="swimlane;html=1;fillColor=#FFF8E1;strokeColor=#FBC02D;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="920" width="1100" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="perf_start" value="Start: Benchmark runs\n(TC-600 to TC-606)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#FFECB3;strokeColor=#FBC02D;fontSize=11;" vertex="1" parent="swimlane_perf">
+<mxGeometry x="30" y="20" width="180" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="perf_targets" value="Targets:\n• Citation p95 &lt; 500ms\n• Quality p95 &lt; 1000ms\n• Outcome p95 &lt; 200ms\n• Scanner &lt; 30s\n• Queue API p95 &lt; 200ms\n• Metrics API p95 &lt; 100ms\n• Answer impact &lt; 50ms\n• Concurrent 50 parallel\n• Large answer 50K chars" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FBC02D;fontSize=11;" vertex="1" parent="swimlane_perf">
+<mxGeometry x="230" y="20" width="350" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="perf_result" value="All targets met?\n🟢 Pass → Continue\n🔴 Fail → Defect" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="swimlane_perf">
+<mxGeometry x="600" y="20" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="perf_evidence" value="Evidence: Benchmark results\n→ evidence/performance/" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="swimlane_perf">
+<mxGeometry x="820" y="20" width="250" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e_perf1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#FBC02D;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="perf_start" target="perf_targets">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_perf2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#FBC02D;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="perf_targets" target="perf_result">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_perf3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#FBC02D;strokeWidth=2;endArrow=block;" value="Pass" edge="1" parent="1" source="perf_result" target="perf_evidence">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+
+<mxCell id="swimlane_sit" value="SIT (Manual Exploratory)" style="swimlane;html=1;fillColor=#FFCDD2;strokeColor=#C62828;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+<mxGeometry x="20" y="1060" width="1100" height="120" as="geometry"/>
+</mxCell>
+<mxCell id="sit_start" value="Start: Manual testing\n(6 scenarios)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#EF9A9A;strokeColor=#C62828;fontSize=11;" vertex="1" parent="swimlane_sit">
+<mxGeometry x="30" y="20" width="180" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="sit_scenarios" value="Manual Scenarios:\n• Complex UX flows (drag-drop not applicable)\n• Visual/layout verification\n• Blocking overlay timing\n• Edge case exploratory\n• Admin UX walkthrough\n• Cross-browser spot check" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C62828;fontSize=11;" vertex="1" parent="swimlane_sit">
+<mxGeometry x="230" y="20" width="350" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="sit_result" value="No Critical defects?\n🟢 Pass → Complete\n🔴 Fail → Defect" style="shape=rhombus;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="swimlane_sit">
+<mxGeometry x="600" y="20" width="200" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="sit_evidence" value="Evidence: Notes + screenshots\n→ evidence/sit/" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="swimlane_sit">
+<mxGeometry x="820" y="20" width="250" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="e_sit1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="sit_start" target="sit_scenarios">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_sit2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;" value="" edge="1" parent="1" source="sit_scenarios" target="sit_result">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_sit3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;" value="Pass" edge="1" parent="1" source="sit_result" target="sit_evidence">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+
+<mxCell id="complete" value="TEST EXECUTION COMPLETE\nAll evidence collected → TEST-REPORT.md → KB Ingest → Jira Attach" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+<mxGeometry x="20" y="1200" width="1100" height="60" as="geometry"/>
+</mxCell>
+
+<mxCell id="defect_loop" value="Defect Found → Fix → Retest\n(Loop back to appropriate level)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFCDD2;strokeColor=#C62828;fontSize=11;align=center;" vertex="1" parent="1">
+<mxGeometry x="800" y="1280" width="320" height="50" as="geometry"/>
+</mxCell>
+
+<mxCell id="e_complete1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2E7D32;strokeWidth=3;endArrow=block;" value="" edge="1" parent="1" source="pbt_evidence" target="ut_start">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_complete2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#1565C0;strokeWidth=3;endArrow=block;" value="" edge="1" parent="1" source="ut_evidence" target="it_start">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_complete3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E65100;strokeWidth=3;endArrow=block;" value="" edge="1" parent="1" source="it_evidence" target="e2eapi_start">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_complete4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C2185B;strokeWidth=3;endArrow=block;" value="" edge="1" parent="1" source="e2eapi_evidence" target="e2eui_start">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_complete5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7B1FA2;strokeWidth=3;endArrow=block;" value="" edge="1" parent="1" source="e2eui_evidence" target="parity_start">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_complete6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#303F9F;strokeWidth=3;endArrow=block;" value="" edge="1" parent="1" source="parity_evidence" target="perf_start">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_complete7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#FBC02D;strokeWidth=3;endArrow=block;" value="" edge="1" parent="1" source="perf_evidence" target="sit_start">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_complete8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=3;endArrow=block;" value="" edge="1" parent="1" source="sit_evidence" target="complete">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_defect1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;dashed=1;" value="Fail" edge="1" parent="1" source="pbt_result" target="defect_loop">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_defect2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;dashed=1;" value="Fail" edge="1" parent="1" source="ut_coverage" target="defect_loop">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_defect3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;dashed=1;" value="Fail" edge="1" parent="1" source="it_result" target="defect_loop">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_defect4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;dashed=1;" value="Fail" edge="1" parent="1" source="e2eapi_result" target="defect_loop">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_defect5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;dashed=1;" value="Fail" edge="1" parent="1" source="e2eui_result" target="defect_loop">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_defect6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;dashed=1;" value="Fail" edge="1" parent="1" source="parity_result" target="defect_loop">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_defect7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;dashed=1;" value="Fail" edge="1" parent="1" source="perf_result" target="defect_loop">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="e_defect8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;dashed=1;" value="Fail" edge="1" parent="1" source="sit_result" target="defect_loop">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>

@@ -1,0 +1,11 @@
+task_type,owner_story,drain_allowed_by_468,code_reference,note,test_case_id,case_id
+TAG_ENRICHMENT,SA4E-468,true,backend/src/modules/memory/task-queue/backlog-drain.ts:32,Included in BACKLOG_TASK_TYPES,TC-017,BTO-01
+CODE_ENRICHMENT,SA4E-468,true,backend/src/modules/memory/task-queue/backlog-drain.ts:32,Included in BACKLOG_TASK_TYPES,TC-108,BTO-02
+VECTOR_EMBEDDING,SA4E-467,false,backend/src/modules/memory/task-queue/backlog-drain.ts:32,467-owned; never claimed by 468,TC-016,BTO-03
+WORKER_FINDING,SA4E-468,false,backend/src/modules/memory/search-filters.ts:150,Visibility opt-in only; not a drain target,TC-015,BTO-04
+WORKER_FINDING,SA4E-468,false,backend/src/modules/memory/search-filters.ts:108,Session prefix is mandatory when flag=true,TC-107,BTO-05
+WORKER_FINDING,SA4E-468,false,backend/src/modules/memory/dispatchers/search.ts:20,Fail-closed dispatcher gate,TC-016,BTO-06
+WORKER_VERDICT,SA4E-468,false,backend/src/modules/memory/search-filters.ts:110,ANDed with project and session scope,TC-208,BTO-07
+WORKER_TASK,SA4E-468,false,backend/src/modules/memory/search-filters.ts:110,Stays excluded in every branch,TC-305,BTO-08
+CODE_ENRICHMENT,SA4E-468,true,backend/src/modules/memory/task-queue/PendingTaskRepositoryRequeueRows.ts:79,Context-overflow knob OFF yields 0 LLM calls,TC-105,BTO-09
+VECTOR_EMBEDDING,SA4E-467,false,documents/SA4E-467/evidence/kb-vector-drain-plan.report.json@ac3b0db8,467 queue measured COMPLETED 3416 and PENDING 0,TC-017,BTO-10

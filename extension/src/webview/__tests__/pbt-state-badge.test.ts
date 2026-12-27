@@ -104,16 +104,10 @@ describe('PBT — BadgeManager', () => {
         (n) => {
           const badges = new Map<string, { id: string }>();
           const insertedIds: string[] = [];
-          for (let i = 0; i < n; i++) {
-            const id = `badge-${i}`;
-            badges.set(id, { id });
-            insertedIds.push(id);
-          }
+          for (let i = 0; i < n; i++) { const id = `badge-${i}`; badges.set(id, { id }); insertedIds.push(id); }
           const sizeBefore = badges.size;
           // Remove all
-          for (const id of insertedIds) {
-            badges.delete(id);
-          }
+          for (const id of insertedIds) badges.delete(id);
           return badges.size === 0 && sizeBefore === n;
         }
       ),

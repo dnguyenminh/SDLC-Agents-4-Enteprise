@@ -1,0 +1,188 @@
+<mxGraphModel adaptiveColors="auto" dx="1200" dy="900" grid="0" page="1" pageScale="1" pageWidth="1000" pageHeight="1700">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="d2_title" value="SA4E-462 — Test Execution Flow (STP §2 Test Strategy · §5 Schedule) — Wave 4 Generation Service" style="text;html=1;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="20" width="1010" height="36" as="geometry"/>
+    </mxCell>
+    <mxCell id="d2_legend" value="Xanh lá = automated level (pass-capable) · Xanh dương = process · Cam = gate/decision + manual · Đỏ = block/defect · Edge đứt = loop re-run sau fix · Nguồn: STP §5 + §2.6/§2.7 + §8" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+      <mxGeometry x="40" y="60" width="1010" height="24" as="geometry"/>
+    </mxCell>
+    <mxCell id="nStart" value="&lt;b&gt;START — P1: Test design freeze (Day 0)&lt;/b&gt;&lt;br&gt;STP/STC/RTM v1.0 — BA verdict APPROVED + SM ký" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="200" y="100" width="400" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="nP0" value="&lt;b&gt;P0 — Readiness (Day 0)&lt;/b&gt;&lt;br&gt;TDD sign-off EN-2 (OI-01…07) · SEED-Q SM confirm (E6)&lt;br&gt;Pre-flight Wave 2 labels (E1/E2) · JWT mint script (.env.uat)&lt;br&gt;Test stack: npm run db:test:up (project sa4e-test) · UAT writable — zero-write prod" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="200" y="170" width="400" height="92" as="geometry"/>
+    </mxCell>
+    <mxCell id="d1" value="Readiness gate&lt;br&gt;EN-1…EN-6 OK?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="270" y="292" width="260" height="76" as="geometry"/>
+    </mxCell>
+    <mxCell id="nBlock" value="&lt;b&gt;⛔ BLOCK&lt;/b&gt;&lt;br&gt;Escalate SM — chờ TDD sign-off (OI-01…07)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="640" y="302" width="250" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="nP2" value="&lt;b&gt;P2 — PBT + UT (Day 1)&lt;/b&gt;&lt;br&gt;fast-check: PBT-01 termination · PBT-02 citation closure · PBT-03 prompt invariants&lt;br&gt;vitest UT: TC-101…105 · TC-201…215 · TC-301…316 · TC-401…406 — LLM fake provider ở test boundary" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="200" y="398" width="400" height="84" as="geometry"/>
+    </mxCell>
+    <mxCell id="g1" value="PBT/UT&lt;br&gt;100% pass?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="270" y="512" width="260" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="defUT" value="&lt;b&gt;Defect (STP §8)&lt;/b&gt;&lt;br&gt;New → Triaged → Open → DEV fix → Fixed&lt;br&gt;SLA: P1 24h · P2 2 ngày" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="640" y="512" width="250" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="nP3" value="&lt;b&gt;P3 — IT (Day 1–2)&lt;/b&gt;&lt;br&gt;Hono app.request() in-process · DB test engine thật&lt;br&gt;Happy/alt/exception/BR/boundary/integration (TC-001…010 · 201…215 · 301…316 · 401…406 · 701…706)&lt;br&gt;Citations before/after (baseline 0 rows)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="200" y="606" width="400" height="84" as="geometry"/>
+    </mxCell>
+    <mxCell id="g2" value="IT pass?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="270" y="720" width="260" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="defIT" value="&lt;b&gt;Defect (STP §8)&lt;/b&gt;&lt;br&gt;New → Triaged → Open → DEV fix → Fixed&lt;br&gt;SLA: P1 24h · P2 2 ngày" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="640" y="720" width="250" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="nP4" value="&lt;b&gt;P4 — E2E-API (Day 2)&lt;/b&gt;&lt;br&gt;Server thật UAT · fetch + JWT thật · LLM mode theo TDD (E4)&lt;br&gt;E2E-API-01…08 · TC-705 SEED-Q guarded: npm run db:backup + zero-write attestation · corpus KEPT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="200" y="814" width="400" height="92" as="geometry"/>
+    </mxCell>
+    <mxCell id="g4" value="E2E + DB verify&lt;br&gt;pass? (M2=0)" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="270" y="936" width="260" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="defE2E" value="&lt;b&gt;Defect (STP §8)&lt;/b&gt;&lt;br&gt;New → Triaged → Open → DEV fix → Fixed&lt;br&gt;SLA: P1 24h · P2 2 ngày" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="640" y="936" width="250" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="nP5" value="&lt;b&gt;P5 — SIT manual (Day 2–3)&lt;/b&gt;&lt;br&gt;SIT-01 review log loop/audit bằng mắt người&lt;br&gt;SIT-02 DoD ceremony SEED-Q 10/10 — SM ký" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="200" y="1030" width="400" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="g5" value="SIT sign-off OK?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="270" y="1140" width="260" height="64" as="geometry"/>
+    </mxCell>
+    <mxCell id="nP6" value="&lt;b&gt;P6 — Regression + metrics (Day 3)&lt;/b&gt;&lt;br&gt;TC-801…803 full suite + Wave 2 isolation xanh&lt;br&gt;TEST-REPORT.md — verdict từng AC (PASS/PARTIAL/FAIL) · metrics M1…M8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="200" y="1234" width="400" height="84" as="geometry"/>
+    </mxCell>
+    <mxCell id="d2" value="Exit criteria EX-1…EX-9 đạt?&lt;br&gt;(77/77 automated · 9/9 evidence · M2=M4=M5=M6=M7=0)" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="200" y="1348" width="400" height="84" as="geometry"/>
+    </mxCell>
+    <mxCell id="defExit" value="&lt;b&gt;Defect / evidence gap&lt;/b&gt;&lt;br&gt;Re-open level tương ứng&lt;br&gt;(re-open ≤ 2 vòng → escalate SM)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="640" y="1348" width="250" height="84" as="geometry"/>
+    </mxCell>
+    <mxCell id="nP7" value="&lt;b&gt;P7 — Close-out (Day 3)&lt;/b&gt;&lt;br&gt;BA/SM sign-off · KB ingest STP/STC/TEST-REPORT&lt;br&gt;Jira transition proposal" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="200" y="1462" width="400" height="72" as="geometry"/>
+    </mxCell>
+    <mxCell id="nEnd" value="&lt;b&gt;END — M-MS5: Wave 4 dossier ready&lt;/b&gt;&lt;br&gt;TEST-REPORT + RTM signed · 0 Critical/Major mở" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;align=center;verticalAlign=middle;" vertex="1" parent="1">
+      <mxGeometry x="200" y="1564" width="400" height="48" as="geometry"/>
+    </mxCell>
+    <mxCell id="e01" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;strokeColor=#6c8ebf;" edge="1" parent="1" source="nStart" target="nP0">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e02" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;strokeColor=#6c8ebf;" edge="1" parent="1" source="nP0" target="d1">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e03" value="YES — readiness OK" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontStyle=1;strokeColor=#82b366;fontColor=#2d7600;" edge="1" parent="1" source="d1" target="nP2">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e04" value="NO — thiếu TDD/E6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontStyle=1;strokeColor=#b85450;fontColor=#b85450;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="d1" target="nBlock">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e05" value="TDD sign-off xong → retry" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;dashed=1;strokeColor=#999999;fontColor=#666666;" edge="1" parent="1" source="nBlock" target="d1">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="765" y="390"/>
+          <mxPoint x="400" y="390"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e06" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;strokeColor=#6c8ebf;" edge="1" parent="1" source="nP2" target="g1">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e07" value="PASS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontStyle=1;strokeColor=#82b366;fontColor=#2d7600;" edge="1" parent="1" source="g1" target="nP3">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e08" value="FAIL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontStyle=1;strokeColor=#b85450;fontColor=#b85450;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="g1" target="defUT">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e09" value="re-run sau fix" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;dashed=1;strokeColor=#999999;fontColor=#666666;" edge="1" parent="1" source="defUT" target="nP2">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="620" y="544"/>
+          <mxPoint x="620" y="440"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;strokeColor=#6c8ebf;" edge="1" parent="1" source="nP3" target="g2">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e11" value="PASS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontStyle=1;strokeColor=#82b366;fontColor=#2d7600;" edge="1" parent="1" source="g2" target="nP4">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e12" value="FAIL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontStyle=1;strokeColor=#b85450;fontColor=#b85450;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="g2" target="defIT">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e13" value="re-run sau fix" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;dashed=1;strokeColor=#999999;fontColor=#666666;" edge="1" parent="1" source="defIT" target="nP3">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="620" y="752"/>
+          <mxPoint x="620" y="648"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;strokeColor=#6c8ebf;" edge="1" parent="1" source="nP4" target="g4">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e15" value="PASS · DB verify M2=0" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontStyle=1;strokeColor=#82b366;fontColor=#2d7600;" edge="1" parent="1" source="g4" target="nP5">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e16" value="FAIL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontStyle=1;strokeColor=#b85450;fontColor=#b85450;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="g4" target="defE2E">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e17" value="re-run sau fix" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;dashed=1;strokeColor=#999999;fontColor=#666666;" edge="1" parent="1" source="defE2E" target="nP4">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="620" y="968"/>
+          <mxPoint x="620" y="860"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;strokeColor=#6c8ebf;" edge="1" parent="1" source="nP5" target="g5">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e19" value="PASS / PARTIAL → residual notes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontStyle=1;strokeColor=#82b366;fontColor=#2d7600;" edge="1" parent="1" source="g5" target="nP6">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e20" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;strokeColor=#6c8ebf;" edge="1" parent="1" source="nP6" target="d2">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e21" value="YES — mọi gate đạt" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontStyle=1;strokeColor=#82b366;fontColor=#2d7600;" edge="1" parent="1" source="d2" target="nP7">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e22" value="NO — defect mở / evidence thiếu" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontStyle=1;strokeColor=#b85450;fontColor=#b85450;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="d2" target="defExit">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e23" value="re-test theo level của defect (re-open ≤ 2 vòng)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=10;dashed=1;strokeColor=#999999;fontColor=#666666;" edge="1" parent="1" source="defExit" target="nP2">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="930" y="1390"/>
+          <mxPoint x="930" y="465"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;strokeColor=#6c8ebf;" edge="1" parent="1" source="nP7" target="nEnd">
+      <mxGeometry relative="1" as="geometry">
+      </mxGeometry>
+    </mxCell>
+  </root>
+</mxGraphModel>

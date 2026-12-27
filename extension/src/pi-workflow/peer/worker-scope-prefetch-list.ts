@@ -14,6 +14,7 @@ import {
   TEST_FILE_RE,
 } from './worker-scope-prefetch-files.js';
 import { batchScopeFiles } from './delegation-scope-batch.js';
+import { VENDOR_FILE_RE } from './delegation-scope-files.js';
 
 /** Options of one scope listing. */
 export interface ScopePrefetchOptions {
@@ -27,6 +28,19 @@ export const BASE_SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'out', 'b
 /** The name of the test directory. */
 export const TEST_DIR_NAME = '__tests__';
 
+/**
+ * SA4E-454 dot 8.7.13 — vendored/minified bundles are NEVER reviewable: a UI
+ * worker that drew `3d-force-graph.min.js` (one logical line, 1.3 MB) read it,
+ * compacted once and filed INCOMPLETE SYNTHESIS — there was nothing to review.
+ * Minified/`bundle` builds are excluded from every scope listing.
+ *
+ * SA4E-454 dot 8.7.18: the ONE source of the rule moved to `delegation-scope-files`
+ * (the module that decides "which files belong to a scope") so the scope
+ * SELECTION (plan/estimate/split) also drops minified files — re-exported here
+ * so the existing import path keeps working.
+ */
+export { VENDOR_FILE_RE };
+
 /** Build the skip-dirs set for a given role. */
 export function buildSkipDirs(excludeTests: boolean): Set<string> {
   const set = new Set(BASE_SKIP_DIRS);
@@ -38,7 +52,11 @@ export function buildSkipDirs(excludeTests: boolean): Set<string> {
 function batchFilesOf(workspaceRoot: string, scope: string, excludeTests: boolean): string[] | null {
   const batch = batchScopeFiles(workspaceRoot, scope);
   if (!batch) return null;
-  return excludeTests ? batch.filter((f) => !TEST_FILE_RE.test(path.basename(f))) : batch;
+  return batch.filter((f) => {
+    const base = path.basename(f);
+    if (excludeTests && TEST_FILE_RE.test(base)) return false;
+    return !VENDOR_FILE_RE.test(base);
+  });
 }
 
 /** The source files of one DIRECTORY scope (round-robin, source files first). */
@@ -48,7 +66,8 @@ function dirFilesOf(
   const skipDirs = buildSkipDirs(excludeTests);
   const scopeDir = path.resolve(workspaceRoot, scope);
   const allFiles = collectAllFiles(scopeDir, workspaceRoot, skipDirs, excludeTests);
-  const found = collectFilesRoundRobin(scopeDir, workspaceRoot, skipDirs, excludeTests);
+  const found = collectFilesRoundRobin(scopeDir, workspaceRoot, skipDirs, excludeTests)
+    .filter((f) => !VENDOR_FILE_RE.test(path.basename(f)));
   const tsFiles = found.filter((f) => SOURCE_EXT.test(f));
   const otherFiles = found.filter((f) => !SOURCE_EXT.test(f));
   return { files: [...tsFiles, ...otherFiles], totalDiscovered: allFiles.length };

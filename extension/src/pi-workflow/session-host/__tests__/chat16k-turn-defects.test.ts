@@ -148,6 +148,7 @@ describe('DEFECT-CHAT16K-07 — Sync detectedContextWindow (16384) into ContextU
       getFlags: () => new CountedFlags(),
       getCompactor: () => ({} as never),
       sendToWebview: vi.fn(),
+      getModelId: () => 'test-model',
     };
     await detectInitialContextWindow(deps);
     expect(fakeEngine.detectContextWindowEarly).toHaveBeenCalledTimes(1);
@@ -166,6 +167,7 @@ describe('DEFECT-CHAT16K-07 — Sync detectedContextWindow (16384) into ContextU
       getFlags: () => new CountedFlags(),
       getCompactor: () => ({} as never),
       sendToWebview: (m) => sent.push(m),
+      getModelId: () => 'test-model',
     };
     const adapter = new PiWorkflowAdapter({
       mcpManager: { isRunning: () => false, port: null } as never,

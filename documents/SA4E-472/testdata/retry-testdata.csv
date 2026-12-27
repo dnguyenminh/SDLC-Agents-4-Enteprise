@@ -1,0 +1,14 @@
+test_case_id,round,original_query,rewritten_query,segments_returned,avg_segment_score,tokens_this_round,cumulative_tokens,stop_reason,description
+TC-006,0,"explain the retrieval grader node","explain the retrieval grader node",3,0.4,500,500,continue,Initial retrieval low avg score
+TC-006,1,"explain the retrieval grader node","retrieval grader node Self-RAG gate LangGraph",3,0.85,600,1100,success,Rewrite improves relevance
+TC-010,0,"query with low relevance","query with low relevance",3,0.3,500,500,continue,Round 1: low score
+TC-010,1,"query with low relevance","rewritten query 1",3,0.35,500,1000,continue,Round 2: still low
+TC-010,2,"query with low relevance","rewritten query 2",3,0.4,500,1500,max_rounds,Round 3: maxRetryRounds=2 reached
+TC-011,0,"query with large segments","query with large segments",2,0.4,1500,1500,continue,Round 1: 1500 tokens
+TC-011,1,"query with large segments","rewritten query 1",2,0.45,1000,2500,budget_exhausted,Round 2: exceeds retryTokenBudget=2000
+TC-101,0,"query rewrite unavailable","query rewrite unavailable",3,0.3,500,500,rewrite_failed,No rewriteFn provided
+TC-102,0,"query rewrite throws","query rewrite throws",3,0.3,500,500,rewrite_failed,rewriteFn throws error
+TC-105,0,"what is ContextRetriever and how to use it","what is ContextRetriever and how to use it",3,0.4,500,500,continue,Initial avg score 0.4
+TC-105,1,"what is ContextRetriever and how to use it","ContextRetriever usage detailed explanation",3,0.85,600,1100,success,First retry succeeds
+TC-404,0,"query with maxRetryRounds=0","query with maxRetryRounds=0",3,0.3,500,500,none,No retry when maxRetryRounds=0
+TC-405,0,"query with retryTokenBudget=0","query with retryTokenBudget=0",3,0.3,500,500,budget_exhausted,No retry when budget=0

@@ -1,0 +1,13 @@
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:vector:benchmark:plan
+> tsx scripts/kb-vector-store/benchmark-ann.mjs --dry-run
+
+argv: ["--dry-run"] · env: KB_VECTOR_MODE=- KB_VECTOR_TARGET_DB=- KB_VECTOR_ALLOW_WRITE=- KB_VECTOR_ALLOW_PROD=- KB_VECTOR_BACKUP_VERIFIED=- · mode: PLAN
+[kb-vector] KB_VECTOR_BENCH_STALE_CORPUS: the corpus holds 581 stale row(s) (needs_reindex = true) ⇒ G-1 fails; re-embed first, or run with KB_VECTOR_BENCH_INTERIM=1 for a provisional measurement
+npm error Lifecycle script `kb:vector:benchmark:plan` failed with error:
+npm error code 2
+npm error path C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error workspace sdlc-agent-4-enterprise-server@1.56.0
+npm error location C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c tsx scripts/kb-vector-store/benchmark-ann.mjs --dry-run

@@ -72,7 +72,8 @@ export class AdapterLegacyTurns extends AdapterSessionTurns {
     state: PipelineState,
     chatInput: string,
     ticketKey: string,
-    originTabId: string
+    originTabId: string,
+    abortSignal?: AbortSignal
   ): Promise<void> {
     // SA4E-391 Bug 1: the origin tab is PINNED by the caller at SUBMIT time —
     // never re-read from the mutable, shared `store.activeTab` here.
@@ -91,14 +92,13 @@ export class AdapterLegacyTurns extends AdapterSessionTurns {
       // SA4E-370 S2: role from active agent for this tab, not hardcoded 'sm-agent'.
       // Falls back to 'sm-agent' when no agent is selected (backward compat).
       const tabId = originTabId; // SA4E-391: pinned at SUBMIT time (caller)
-      // SA4E-391 cross-tab routing: stamp THIS turn's origin tab onto every
-      // stream event (and direct error) the legacy path emits. Turns are
-      // single-flight so the running turn owns the StreamHandler origin for
-      // its whole lifetime; trySessionTurn re-stamps the same tab if it runs.
-      this.streamHandler.setOriginTabId(tabId);
+      // SA4E-391 cross-tab routing: this turn's stream events go through a
+      // per-turn view bound to its origin tab — never the shared root origin,
+      // which a concurrent/queued turn could re-stamp mid-turn.
+      const stream = this.streamHandler.forTab(tabId);
       const active = this.activeAgents.get(tabId);
       const sessionRole = active?.role || 'sm-agent';
-      if (await this.trySessionTurn(state, chatInput, ticketKey, sessionRole, chatTimeoutMs, turnStreamId, originTabId)) return;
+      if (await this.trySessionTurn(state, chatInput, ticketKey, sessionRole, chatTimeoutMs, turnStreamId, originTabId, false, undefined, abortSignal)) return;
       // FIX A + B: initialize + seed credentials + register gateway + resolve model (correct order).
       const { modelUnresolved, credentialsPresent } = await configureEngineProvider(this.engine, this.secrets);
       // FIX C: PI_MODEL_UNRESOLVED only for the true no-model case (registry has no model).
@@ -144,7 +144,7 @@ export class AdapterLegacyTurns extends AdapterSessionTurns {
           systemPrompt,
           contextRunner: (msgs) => runContextPipeline(workspaceRoot, msgs, onEvent),
           turnBudget,
-          onToolEvent: (e) => this.postToolLiveEvent(e),
+          onToolEvent: (e) => this.postToolLiveEvent(e, originTabId),
         }
       );
       debugLog(`[Chat] turn via=legacy ext=${getExtensionVersion()} workspace=${this.workspaceRoot} tools=${byName.size} used=${result.toolCalls.length} systemPrompt=${systemPrompt.length}ch`);
@@ -154,11 +154,11 @@ export class AdapterLegacyTurns extends AdapterSessionTurns {
       // switch would otherwise write this turn's history into the other tab.
       this.store.setHistory(nextState.chatHistory || [], originTabId);
       const turnStart = Date.now();
-      replayTurnChunks(this.streamHandler, result.streamChunks || [], turnStreamId);
+      replayTurnChunks(stream, result.streamChunks || [], turnStreamId);
       // ⛔ ROOT-CAUSE FIX (SA4E-289) + streaming-identity fix: ALWAYS close the
       // stream with the SAME turnStreamId — even textless (tool-only) turns
       // opened a bubble that must be closed, or the cursor blinks forever.
-      this.streamHandler.emitComplete('pi', Date.now() - turnStart, turnStreamId);
+      stream.emitComplete('pi', Date.now() - turnStart, turnStreamId);
       if (result.error) {
         // Local endpoints: enrich raw HTTP errors with the endpoint checklist
         // (UAT otherwise gets an bare "HTTP 401" with nothing actionable).
@@ -166,8 +166,7 @@ export class AdapterLegacyTurns extends AdapterSessionTurns {
       }
     } catch (err) {
       debugError('[PiWorkflowAdapter] turn failed', err as Error);
-      // SA4E-391: stamp origin so a failure renders in the producing tab.
-      this.streamHandler.setOriginTabId(originTabId);
+      // SA4E-391: the error carries its originTabId explicitly (no shared stamp).
       this.onEvent({ type: 'chat:error', code: 'PI_TURN_FAILED', message: (err as Error).message, retryable: true, originTabId } as ChatExtToWebviewMessage);
     }
   }

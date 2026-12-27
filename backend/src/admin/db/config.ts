@@ -49,11 +49,12 @@ export async function recordConfigChange(
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [section, key, oldValue, newValue, changedBy, new Date().toISOString(), requiresRestart ? 1 : 0],
   );
-  // Prune: keep only the most recent 50 entries
+  // Prune: keep the most recent 50 entries AND the latest row per (section,key), because
+  // getLatestConfigValue() reads persisted settings (e.g. kbRag flags) from this table.
   await adapter.runAsync(
     `DELETE FROM config_changes WHERE id NOT IN (
        SELECT id FROM config_changes ORDER BY changed_at DESC LIMIT 50
-     )`,
+     ) AND id NOT IN (SELECT MAX(id) FROM config_changes GROUP BY section, key)`,
   );
 }
 

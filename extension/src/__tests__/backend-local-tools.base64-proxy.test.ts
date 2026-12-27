@@ -131,20 +131,11 @@ describe('Base64ProxyService', () => {
   });
 
   it('TC-18: rewriteSchemasForLlm hides content_base64, adds output_path', () => {
-    const tools = service.rewriteSchemasForLlm([
-      {
-        name: 'drawio_export_png',
-        description: 'Export. Returns output_base64.',
-        inputSchema: {
-          type: 'object',
-          properties: {
-            file_path: { type: 'string' },
-            content_base64: { type: 'string' },
-          },
-          required: ['content_base64'],
-        },
-      },
-    ]);
+    const tool = {
+      name: 'drawio_export_png', description: 'Export. Returns output_base64.',
+      inputSchema: { type: 'object', required: ['content_base64'], properties: { file_path: { type: 'string' }, content_base64: { type: 'string' } } },
+    };
+    const tools = service.rewriteSchemasForLlm([tool]);
     const schema = tools[0].inputSchema!;
     const props = schema.properties as Record<string, any>;
     expect(props.content_base64).toBeUndefined();

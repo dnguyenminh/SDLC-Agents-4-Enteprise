@@ -4,13 +4,12 @@
  * empty search result checks, and ping-pong cycle detection.
  */
 import { extractToolResultText } from '../pi-event-mapper.js';
+import { toolsWithCategory } from './tool-capability-registry.js';
 import type { SessionTurnHooks } from './turn-guards.js';
 
-export const SEARCH_TOOLS = new Set(['find', 'grep', 'ls']);
+export const SEARCH_TOOLS = toolsWithCategory('search');
 /** Tools whose successful execution proves forward progress and resets the empty-search streak. */
-export const PROGRESS_SEARCH_OR_READ_TOOLS = new Set([
-  'find', 'grep', 'ls', 'read', 'read_code_block', 'read_method', 'code_search', 'get_curated_context', 'mem_search',
-]);
+export const PROGRESS_SEARCH_OR_READ_TOOLS = toolsWithCategory('progressSearchOrRead');
 const EMPTY_PATTERNS = /^(?:\(?\s*)?(?:no files found|no matches found|0 matches|empty directory|directory is empty|no matching|nothing found)\b/i;
 const GREP_HIT_LINE_RE = /^[^\r\n]+:\d+:/m;
 const MAX_EMPTY_NOTICE_CHARS = 160;
@@ -97,9 +96,7 @@ export function isToolFailureResult(result: unknown): boolean {
  * FILE_NOT_FOUND as a normal result (isError=false), so the doom loop of
  * guessing the same missing file was invisible to the circuit breaker.
  */
-export const FAILURE_LOOP_EXEMPT_TOOLS = new Set([
-  'read', 'read_method', 'ls', 'find', 'grep', 'peer_list', 'peer_status', 'submit_finding',
-]);
+export const FAILURE_LOOP_EXEMPT_TOOLS = toolsWithCategory('failureLoopExempt');
 
 function canonicalize(obj: unknown): unknown {
   if (obj == null || typeof obj !== 'object') {

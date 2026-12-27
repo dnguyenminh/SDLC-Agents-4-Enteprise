@@ -1,6 +1,9 @@
 /**
  * Agent persona resolution (extracted from tab-tools.ts, Group C): reads an agent definition file and returns
  * its identity, capabilities and persona body. Also exposes `label` / `outputDoc` for responsibility profiles.
+ *
+ * SA4E-445 fix #4: added async `resolveAgentPersonaWithDigest` that uses SHA-256
+ * cached LLM digest for the persona body (0 token on cache hit).
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -119,4 +122,20 @@ export function resolveAgentPersona(role: string, workspaceRoot?: string): Agent
     debugLog(`[agent-persona] ${role}: could not read agent file (${(err as { code?: string }).code ?? 'error'}); using fallback`);
   }
   return fallback;
+}
+
+/**
+ * SA4E-445 fix #4 — async resolution with SHA-256 cached LLM digest.
+ *
+ * On cache hit: returns persona with LLM digest as personaBody (0 token LLM).
+ * On cache miss: calls LLM ONCE to generate digest, caches it, returns it.
+ * Fail-open: returns sync resolution result if LLM unavailable/error.
+ */
+export async function resolveAgentPersonaWithDigest(
+  role: string,
+  workspaceRoot: string,
+  provider?: (prompt: string) => Promise<string>
+): Promise<AgentPersonaInfo> {
+  const { resolveAgentPersonaWithDigest: impl } = await import('./agent-persona-digest.js');
+  return impl(role, workspaceRoot, provider);
 }

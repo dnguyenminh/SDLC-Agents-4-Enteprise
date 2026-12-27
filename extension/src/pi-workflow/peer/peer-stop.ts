@@ -34,12 +34,35 @@ export function peerStopReason(tabId: string): PeerStopReason | undefined {
   return stopped.get(tabId);
 }
 
-/** Clear the stop flag (a NEW turn starts on the tab). */
+/**
+ * The turn EPOCH of each tab: bumped every time a NEW turn starts.
+ *
+ * LIVE EVIDENCE (2026-12-24, worker `5a39e444`): the watchdog cut turn #1 at
+ * 08:40:17 (WORKER_BUDGET_EXCEEDED) and raised the stop flag; 49 s later the
+ * coordinator dispatched turn #2, whose start CLEARED the tab flag. The cut
+ * turn #1 was still inside its work loop (compacting), saw `shouldStop() ===
+ * false` and ran 50 more minutes with no task owning it — the tab stayed
+ * "Working" forever. A turn now stops when the flag is up OR its epoch is stale.
+ */
+const epochs = new Map<string, number>();
+/** Clear the stop flag (a NEW turn starts on the tab) and open a new epoch. */
 export function clearPeerStopped(tabId: string): void {
   stopped.delete(tabId);
+  epochs.set(tabId, (epochs.get(tabId) ?? 0) + 1);
 }
-
-/** Drop all stop flags (teardown / tests). */
+/** The current turn epoch of a tab (0 before the first turn). */
+export function peerTurnEpoch(tabId: string): number {
+  return epochs.get(tabId) ?? 0;
+}
+/**
+ * The stop check of ONE turn: true when the tab was stopped or a newer turn
+ * started on it (`epoch` is the value read when this turn began).
+ */
+export function isPeerTurnStopped(tabId: string, epoch: number): boolean {
+  return stopped.has(tabId) || peerTurnEpoch(tabId) !== epoch;
+}
+/** Drop all stop flags and epochs (teardown / tests). */
 export function resetPeerStopped(): void {
   stopped.clear();
+  epochs.clear();
 }

@@ -12,14 +12,13 @@
  * per-worker validation (PEER_010) → async branch → workspace-root guard →
  * the bounded blocking run.
  */
-import { pLimit } from '../../pi-agent/map-reduce/p-limit.js';
 import { getCurrentTurnImages } from './runtime.js';
 import { executeSpawnParallelAsync } from './spawn-async.js';
 import {
   atMaxDepth, depthLimitResult, resolveSpawnWorkspaceRoot, reviewWorkerSpawnRefusal,
 } from './spawn-guard.js';
 import { resolveConcurrencyLimit } from './spawn-concurrency.js';
-import { runParallelWorker } from './spawn-parallel-worker.js';
+import { runBlockingWorkers } from './spawn-parallel-run.js';
 import { joinResults, resolveJoinStrategy, type JoinStrategy } from './spawn-parallel-join.js';
 import type { BlockingSpawnOptions, ParallelWorkerContext } from './spawn-parallel-setup.js';
 import { textResult } from './tool-results.js';
@@ -27,7 +26,6 @@ import { SpawnParallelParams } from './spawn-params.js';
 import type { PeerBus } from './bus.js';
 import type { PeerToolDefinition } from './tools.js';
 import type { PeerTabManager } from './tab-types.js';
-import type { ParallelWorkerResult } from './types.js';
 import type { BriefLlm } from './subagent-prompt.js';
 import type { SpawnWorkerSpec } from './spawn-types.js';
 
@@ -92,33 +90,8 @@ function buildContext(
     images: getCurrentTurnImages(callerTabId),
     llm: opts.llm, tabManager: opts.tabManager, collectLate: opts.collectLate,
     deadlineAt: opts.deadlineAt, toolCallId: opts.toolCallId,
+    round: opts.round, onProgress: opts.onProgress,
   };
-}
-
-/** Map one settled promise to a worker result. */
-function mapSettled(
-  settled: PromiseSettledResult<ParallelWorkerResult>,
-  worker: SpawnWorkerSpec,
-): ParallelWorkerResult {
-  if (settled.status === 'fulfilled') return settled.value;
-  return {
-    workerId: 'unknown', role: worker.role ?? '', title: worker.title,
-    status: 'rejected', output: '',
-    error: settled.reason instanceof Error ? settled.reason.message : String(settled.reason),
-    evidenceIds: [],
-  };
-}
-
-/** Run the workers of a parallel spawn with a bounded parallelism. */
-async function runBlockingWorkers(
-  ctx: ParallelWorkerContext,
-  workers: SpawnWorkerSpec[],
-  concurrency: number,
-): Promise<ParallelWorkerResult[]> {
-  const limit = pLimit(concurrency);
-  const promises = workers.map((worker) => limit(async () => runParallelWorker(ctx, worker)));
-  const settled = await Promise.allSettled(promises);
-  return settled.map((s, idx) => mapSettled(s, workers[idx]!));
 }
 
 /** The BLOCKING branch of a parallel spawn (the bounded parallel run). */
@@ -144,7 +117,13 @@ export async function executeSpawnParallel(
   params: unknown,
   tabManager?: PeerTabManager,
   llm?: BriefLlm,
-  options?: { deadlineAt?: number; toolCallId?: string },
+  options?: {
+    deadlineAt?: number;
+    toolCallId?: string;
+    /** SA4E-454 m3 Bug #3: delegation round + progress labels (blocking path). */
+    round?: number;
+    onProgress?: (label: string) => void;
+  },
 ): Promise<unknown> {
   const p = (params ?? {}) as ParallelSpawnParams;
   const pre = preflightParallel(callerTabId, bus, p);
@@ -155,7 +134,7 @@ export async function executeSpawnParallel(
   return runBlockingSpawn(callerTabId, bus, pre.workers, resolveJoinStrategy(p.joinStrategy), {
     tabManager, llm, collectLate: p.collectLate !== false,
     sequential: p.sequential === true, deadlineAt: options?.deadlineAt,
-    toolCallId: options?.toolCallId,
+    toolCallId: options?.toolCallId, round: options?.round, onProgress: options?.onProgress,
   });
 }
 

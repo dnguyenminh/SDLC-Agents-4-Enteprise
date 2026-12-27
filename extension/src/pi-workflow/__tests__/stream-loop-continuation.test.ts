@@ -26,7 +26,8 @@ describe('buildLoopContinuationPrompt (CHAT-LOOP-CONT)', () => {
     expect(prompt).not.toContain('give your final answer');
     expect(prompt).toContain('Do NOT summarize or stop prematurely');
     expect(prompt).toContain('STOP looking for them immediately');
-    expect(prompt).toContain('run compiler/test diagnostics via shell/sandbox_exec');
+    expect(prompt).toContain('mem_search');
+    expect(prompt).not.toContain('npx tsc --noEmit');
   });
 
   it('works for the answer surface too', () => {

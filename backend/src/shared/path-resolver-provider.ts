@@ -6,7 +6,7 @@
  */
 
 import type { Logger } from 'pino';
-import { getWorkspacePath } from '../config/index.js';
+import { getFileAccessBoundaryPath } from '../config/index.js';
 import { MultiWorktreePathResolver } from './multi-worktree-path-resolver.js';
 import { WorkspaceAllowlist } from './workspace-allowlist.js';
 
@@ -15,8 +15,10 @@ let sharedResolver: MultiWorktreePathResolver | null = null;
 /** Lazily create (or return) the shared resolver singleton. */
 export function getSharedPathResolver(logger: Logger): MultiWorktreePathResolver {
   if (sharedResolver === null) {
-    const legacyRoot = getWorkspacePath();
-    const allowlist = WorkspaceAllowlist.load(legacyRoot, logger);
+    // SA4E-475 — the FILE-ACCESS boundary root (repo root), NOT the app config
+    // workspace (cwd → `<repo>/backend`, which owns the DB path).
+    const legacyRoot = getFileAccessBoundaryPath();
+    const allowlist = WorkspaceAllowlist.load(legacyRoot, logger, process.env, [legacyRoot]);
     sharedResolver = new MultiWorktreePathResolver(allowlist, legacyRoot, logger);
   }
   return sharedResolver;

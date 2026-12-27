@@ -1,0 +1,73 @@
+SA4E-460 — Wave 1 (C2) — REAL apply of migration 010 on the UAT database
+Agent: DEV · Date: 2026-12-19 · Target: sa4e_db_uat · Prod: sa4e_db (ZERO-WRITE)
+
+=====================================================================
+STEP 1 — npm run db:uat:backup                                    exit 0
+=====================================================================
+[db:uat:backup] argv: [] · env: DB_UAT_APPLY= DB_UAT_DOWN= DB_UAT_SOURCE= DB_UAT_TARGET=
+[db:uat:backup] Dumping sa4e_db_uat via sa4e-postgres/pg_dump ...
+[db:uat:backup] Archive: C:\projects\kiro\SDLC-Agents-4-Enterprise\backend\backups\sa4e_db_uat_2026-12-19-02-06-49.dump
+[db:uat:backup] Bytes: 3331930888
+[db:uat:backup] pg_restore --list TOC entries: 698
+[db:uat:backup] OK
+
+Backup file : sa4e_db_uat_2026-12-19-02-06-49.dump
+Backup size : 3331930888 bytes (≈3.10 GiB)
+TOC entries : 698
+
+=====================================================================
+STEP 2 — npm run kb:chunk:migrate:plan   (read-only)              exit 0
+=====================================================================
+[kb-chunk] plan {"mode":"PLAN","target":"sa4e_db_uat","measured_database":"sa4e_db_uat","version":10,"name":"add_knowledge_chunk","statement_count":24,"checksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26","boot_path_is_read_only":true,"boot_scan_files":381,"rollback_supported":false,"verdict":"ABSENT","reconciled":false}
+
+=====================================================================
+STEP 3 — npm run kb:chunk:migrate:apply                           exit 0
+=====================================================================
+KB_CHUNK_ALLOW_PROD_IS_SET=False
+env: KB_CHUNK_ALLOW_WRITE=1  KB_CHUNK_BACKUP_VERIFIED=1  KB_CHUNK_APPLIED_BY=dev-agent
+     KB_CHUNK_BACKUP_REF=sa4e_db_uat_2026-12-19-02-06-49.dump  KB_CHUNK_TARGET_DB=sa4e_db_uat
+     KB_CHUNK_ALLOW_PROD=<UNSET>
+
+[kb-chunk] apply {"mode":"APPLY","target":"sa4e_db_uat","measured_database":"sa4e_db_uat","version":10,"name":"add_knowledge_chunk","statement_count":24,"checksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26","boot_path_is_read_only":true,"boot_scan_files":381,"rollback_supported":false,"ledger":{"version":10,"name":"add_knowledge_chunk","applied_at":"2026-12-18T19:15:03.967Z","applied_by":"dev-agent","backup_ref":"sa4e_db_uat_2026-12-19-02-06-49.dump","statement_count":24,"checksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26"},"verdict":"PASS"}
+
+=====================================================================
+STEP 4 — npm run kb:chunk:migrate:verify   (read-only)            exit 0
+=====================================================================
+[kb-chunk] verify {"mode":"VERIFY","target":"sa4e_db_uat","measured_database":"sa4e_db_uat","version":10,"name":"add_knowledge_chunk","statement_count":24,"checksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26","boot_path_is_read_only":true,"boot_scan_files":381,"rollback_supported":false,"ledgerVersion":10,"liveVersion":10,"missingTables":[],"expectedChecksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26","ledgerChecksum":"1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26","verdict":"PASS","reconciled":true,"status":"healthy","httpStatus":200,"reasonCode":null,"reason":null}
+
+=====================================================================
+STEP 5 — the ledger (read-only SELECT)                            exit 0
+=====================================================================
+SELECT version, name, applied_at, applied_by, backup_ref, statement_count, checksum FROM kb_schema_ledger;
+version          : 10
+name             : add_knowledge_chunk
+applied_at       : 2026-12-18T19:15:03.967Z
+applied_by       : dev-agent                          (non-empty)
+backup_ref       : sa4e_db_uat_2026-12-19-02-06-49.dump (non-empty)
+statement_count  : 24
+checksum         : 1513911e9a39a8d0f176e913d5719968d8a06e34abb36229abc443bb937a5b26  (== the plan checksum)
+
+=====================================================================
+STEP 6 — invariant A (read-only counts on sa4e_db_uat)            exit 0
+=====================================================================
+                          BEFORE      AFTER      CHANGED
+knowledge_vectors          2835        2835       NO
+knowledge_entries         34629       34629       NO
+memory_audit              70991       70991       NO
+chunk tables (4 names)       0           4       YES (expected — migration 010)
+
+=====================================================================
+STEP 7 — the prod database is still ZERO-WRITE (read-only)        exit 0
+=====================================================================
+SELECT count(*) FROM information_schema.tables
+ WHERE table_name IN ('knowledge_chunk','knowledge_chunk_vector','knowledge_quarantine','kb_schema_ledger');
+  before = 0   after = 0
+SELECT count(*) FROM knowledge_vectors;      before = 0   after = 0
+SELECT count(*) FROM knowledge_entries;      before = 35231  after = 35231
+SELECT count(*) FROM memory_audit;           before = 72773  after = 72773
+
+=====================================================================
+Forbidden commands — NOT used
+=====================================================================
+docker compose down -v · down --volumes · volume rm · volume prune ·
+system prune · docker rm -f sa4e-postgres · any write/DDL on sa4e_db (prod)

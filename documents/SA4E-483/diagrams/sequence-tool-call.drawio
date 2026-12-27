@@ -1,0 +1,148 @@
+<mxGraphModel adaptiveColors="auto" dx="1422" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="780" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="SA4E-483 — Sequence Diagram: POST /mcp/tools/call (RBAC, Visibility &amp; Output Masking)" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;fontColor=#1e293b;" vertex="1" parent="1">
+      <mxGeometry x="180" y="20" width="920" height="36" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="p_client" value="&lt;b&gt;Caller&lt;/b&gt;&lt;br&gt;(Agent / Extension)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.5;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="40" y="80" width="150" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="p_route" value="&lt;b&gt;tools.ts&lt;/b&gt;&lt;br&gt;(POST /mcp/tools/call)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;strokeWidth=1.5;fontColor=#0c4a6e;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="250" y="80" width="160" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="p_policy" value="&lt;b&gt;Policy &amp;amp; RBAC&lt;/b&gt;&lt;br&gt;(DB + toolAccess)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=1.5;fontColor=#7f1d1d;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="470" y="80" width="150" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="p_router" value="&lt;b&gt;ToolRouter&lt;/b&gt;&lt;br&gt;(MCP Execution)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#475569;strokeWidth=1.5;fontColor=#0f172a;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="690" y="80" width="150" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="p_masker" value="&lt;b&gt;Masking Gate&lt;/b&gt;&lt;br&gt;(GovernedMasker)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fce7f3;strokeColor=#db2777;strokeWidth=1.5;fontColor=#831843;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="910" y="80" width="150" height="50" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ll_client" value="" style="endArrow=none;dashed=1;strokeColor=#94a3b8;strokeWidth=1.5;html=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="115" y="130" as="sourcePoint"/>
+        <mxPoint x="115" y="720" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="ll_route" value="" style="endArrow=none;dashed=1;strokeColor=#94a3b8;strokeWidth=1.5;html=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="330" y="130" as="sourcePoint"/>
+        <mxPoint x="330" y="720" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="ll_policy" value="" style="endArrow=none;dashed=1;strokeColor=#94a3b8;strokeWidth=1.5;html=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="545" y="130" as="sourcePoint"/>
+        <mxPoint x="545" y="720" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="ll_router" value="" style="endArrow=none;dashed=1;strokeColor=#94a3b8;strokeWidth=1.5;html=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="765" y="130" as="sourcePoint"/>
+        <mxPoint x="765" y="720" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="ll_masker" value="" style="endArrow=none;dashed=1;strokeColor=#94a3b8;strokeWidth=1.5;html=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="985" y="130" as="sourcePoint"/>
+        <mxPoint x="985" y="720" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m1" value="1. POST /mcp/tools/call {tool_name, args}" style="endArrow=block;endFill=1;strokeColor=#2563eb;strokeWidth=1.5;html=1;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="115" y="170" as="sourcePoint"/>
+        <mxPoint x="330" y="170" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="note_auth" value="2. resolveCallerIdentity() + Zod validate + SEC-02/03 scope checks" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#cbd5e1;fontSize=10;fontColor=#334155;" vertex="1" parent="1">
+      <mxGeometry x="210" y="190" width="240" height="34" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m3" value="3. checkToolAccess(caller, tool_name) + getPolicy(server_id, tool_name)" style="endArrow=block;endFill=1;strokeColor=#dc2626;strokeWidth=1.5;html=1;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="330" y="255" as="sourcePoint"/>
+        <mxPoint x="545" y="255" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="alt_denied" value="alt [hidden OR RBAC denied OR lookup error (fail-closed)]" style="swimlane;startSize=22;rounded=0;html=1;fillColor=none;strokeColor=#dc2626;dashed=1;strokeWidth=1.5;fontSize=10;fontStyle=1;fontColor=#991b1b;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="70" y="280" width="510" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="m3_deny" value="4a. Deny (hidden / forbidden / fail-closed)" style="endArrow=open;dashed=1;strokeColor=#dc2626;strokeWidth=1.5;html=1;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="545" y="320" as="sourcePoint"/>
+        <mxPoint x="330" y="320" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m3_403" value="4b. HTTP 403 FORBIDDEN (tool NOT executed)" style="endArrow=open;dashed=1;strokeColor=#dc2626;strokeWidth=1.5;html=1;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="330" y="345" as="sourcePoint"/>
+        <mxPoint x="115" y="345" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m4_ok" value="5. Allowed { visibility: 'visible', outputMasking }" style="endArrow=open;dashed=1;strokeColor=#16a34a;strokeWidth=1.5;html=1;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="545" y="395" as="sourcePoint"/>
+        <mxPoint x="330" y="395" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m5_exec" value="6. route({ tool_name, arguments: args })" style="endArrow=block;endFill=1;strokeColor=#475569;strokeWidth=1.5;html=1;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="330" y="435" as="sourcePoint"/>
+        <mxPoint x="765" y="435" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m6_raw" value="7. Raw tool result (JSON / string)" style="endArrow=open;dashed=1;strokeColor=#475569;strokeWidth=1.5;html=1;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="765" y="475" as="sourcePoint"/>
+        <mxPoint x="330" y="475" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m7_mask" value="8. maskPayload(result, outputMasking)" style="endArrow=block;endFill=1;strokeColor=#db2777;strokeWidth=1.5;html=1;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="330" y="515" as="sourcePoint"/>
+        <mxPoint x="985" y="515" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="alt_mask_err" value="alt [outputMasking != 'none' AND masker throws]" style="swimlane;startSize=22;rounded=0;html=1;fillColor=none;strokeColor=#db2777;dashed=1;strokeWidth=1.5;fontSize=10;fontStyle=1;fontColor=#831843;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="70" y="540" width="960" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="m7_err" value="9a. Masking error (no raw leak)" style="endArrow=open;dashed=1;strokeColor=#db2777;strokeWidth=1.5;html=1;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="985" y="580" as="sourcePoint"/>
+        <mxPoint x="330" y="580" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m7_500" value="9b. HTTP 500 MASKING_ERROR" style="endArrow=open;dashed=1;strokeColor=#db2777;strokeWidth=1.5;html=1;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="330" y="605" as="sourcePoint"/>
+        <mxPoint x="115" y="605" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m8_ok" value="10. Sanitized result (redacted PII/secrets)" style="endArrow=open;dashed=1;strokeColor=#16a34a;strokeWidth=1.5;html=1;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="985" y="655" as="sourcePoint"/>
+        <mxPoint x="330" y="655" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m9_200" value="11. HTTP 200 OK (masked payload)" style="endArrow=open;dashed=1;strokeColor=#16a34a;strokeWidth=1.5;html=1;labelBackgroundColor=#ffffff;fontSize=10;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="330" y="690" as="sourcePoint"/>
+        <mxPoint x="115" y="690" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+  </root>
+</mxGraphModel>

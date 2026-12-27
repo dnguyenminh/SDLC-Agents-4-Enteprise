@@ -15,7 +15,6 @@ import {
   mcpConfigViolationAsync,
   rejectDisallowedServer,
   requireMcpManage,
-  resolveProjectId,
 } from './mcp-crud-shared.js';
 
 /** The merged config (current row + patch) validated before the UPDATE. */
@@ -54,10 +53,9 @@ async function loadUpdateTarget(
   c: any,
   adapter: DatabaseAdapter,
   serverId: string,
-  projectId: string,
   body: any,
 ): Promise<{ existing: any } | Response> {
-  const existing = await adapter.getAsync<any>('SELECT * FROM mcp_servers WHERE (name = ? OR server_id = ?) AND project_id = ?', [serverId, serverId, projectId]);
+  const existing = await adapter.getAsync<any>('SELECT * FROM mcp_servers WHERE name = ? OR server_id = ?', [serverId, serverId]);
   if (!existing) return c.json({ error: `Server "${serverId}" not found` }, 404);
   // SA4E-445 RES-02: validate the MERGED config (current row + patch) BEFORE
   // the UPDATE and before the immediate reconnect. NEW-08: the ASYNC layer
@@ -123,13 +121,12 @@ async function applyDisabledTransition(
 async function applyLiveServerUpdate(
   ctx: AdminContext,
   serverName: any,
-  projectId: string,
   configChanged: boolean,
   disabled: any,
 ): Promise<void> {
   const clientManager = getClientManager(ctx);
   if (!clientManager) return;
-  const cfg = await McpServerConfigRepository.getServerByName(serverName, projectId);
+  const cfg = await McpServerConfigRepository.getServerByName(serverName);
   if (configChanged) {
     await reconnectAfterConfigChange(ctx, clientManager, serverName, cfg);
   } else if (disabled !== undefined) {
@@ -140,14 +137,14 @@ async function applyLiveServerUpdate(
 /** Write the patch, audit it and re-align the live server connection. */
 async function applyMcpServerUpdate(
   ctx: AdminContext, c: any, adapter: DatabaseAdapter, existing: any,
-  projectId: string, body: any, user: any,
+  body: any, user: any,
 ): Promise<Response> {
   const serverName = existing.name;
   const { fields, params } = buildUpdateFields(body);
   await writeUpdate(adapter, fields, params, existing.server_id);
   addMcpLog(ctx, serverName, 'INFO', `Config updated by ${user.username}`);
   await recordAudit(user.userId, user.username, 'UPDATE_SERVER', 'mcp', serverName);
-  await applyLiveServerUpdate(ctx, serverName, projectId, isConfigChanged(body), body.disabled);
+  await applyLiveServerUpdate(ctx, serverName, isConfigChanged(body), body.disabled);
   return c.json({ success: true, name: serverName });
 }
 
@@ -163,8 +160,7 @@ export async function handleUpdateMcpServer(ctx: AdminContext, c: any): Promise<
   if (disallowed) return disallowed;
   const body = await c.req.json();
   const adapter = getDbAdapter();
-  const projectId = await resolveProjectId(adapter);
-  const target = await loadUpdateTarget(c, adapter, serverId, projectId, body);
+  const target = await loadUpdateTarget(c, adapter, serverId, body);
   if (target instanceof Response) return target;
-  return applyMcpServerUpdate(ctx, c, adapter, target.existing, projectId, body, gate.user);
+  return applyMcpServerUpdate(ctx, c, adapter, target.existing, body, gate.user);
 }

@@ -21,9 +21,11 @@ afterEach(() => {
 });
 
 describe('delegation budget — the wall-clock ceiling', () => {
-  it('has a finite default (30 min)', () => {
-    expect(DELEGATION_TOTAL_BUDGET_MS).toBe(30 * 60 * 1000);
-    expect(delegationBudgetMs()).toBe(DELEGATION_TOTAL_BUDGET_MS);
+  it('has NO_TIMEOUT (0) as the unlimited default (SA4E-454)', () => {
+    expect(DELEGATION_TOTAL_BUDGET_MS).toBe(0);
+    expect(delegationBudgetMs()).toBe(0);
+    expect(budgetExpired(Date.now() - 10_000_000)).toBe(false);
+    expect(remainingBudgetMs(Date.now() - 10_000_000)).toBe(Number.POSITIVE_INFINITY);
   });
 
   it('reads the env override', () => {
@@ -55,10 +57,12 @@ describe('delegation budget — the wall-clock ceiling', () => {
 });
 
 describe('worker budget — what one worker may consume', () => {
-  it('states the file + time ceiling in the brief', () => {
+  // No wall-clock ceiling any more: the worker follows the STOP RULES (worker-stop-rules.ts).
+  it('states the file ceiling + the STOP RULES pointer in the brief, no minutes', () => {
     const lines = workerBudgetLines();
     expect(lines).toContain('25 files');
-    expect(lines).toContain('20 minutes');
+    expect(lines).toContain('STOP RULES');
+    expect(lines).not.toMatch(/minute/);
     expect(lines).toContain('REPORT');
   });
 });

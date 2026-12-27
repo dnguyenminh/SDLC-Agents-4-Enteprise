@@ -1,0 +1,19 @@
+test_case_id,input_query,input_limit,input_type,input_include_worker_findings,input_source_prefix,input_tags,input_scope,expected_validation_ok,expected_error_message,expected_sql_contains,description
+UT-09,"test",5,,false,,,"auto",true,,entry_type != 'WORKER_FINDING',Default: no flag, excludes WORKER_FINDING
+UT-09,"test",10,"WORKER_FINDING",false,,,"auto",true,,entry_type = 'WORKER_FINDING',Type filter explicit
+UT-09,"test",5,,false,,"tag1,tag2","auto",true,,tags @> ARRAY['tag1','tag2'],Tags filter parsed
+UT-10,"test",5,,true,"worker-findings/abc123/",,"auto",true,,sourcePrefix = 'worker-findings/abc123/',Valid prefix accepted
+UT-10,"test",5,,true,"worker-verdicts/def456/",,"auto",true,,sourcePrefix = 'worker-verdicts/def456/',worker-verdicts prefix accepted
+UT-10,"test",5,,true,"temp-kb/ghi789/",,"auto",true,,sourcePrefix = 'temp-kb/ghi789/',temp-kb prefix accepted
+UT-10,"test",5,,true,,,"auto",false,"include_worker_findings requires source_prefix (e.g. \"worker-findings/<sessionId>/\")",,Missing prefix rejected
+UT-10,"test",5,,true,"",,"auto",false,"include_worker_findings requires source_prefix (e.g. \"worker-findings/<sessionId>/\")",,Empty prefix rejected
+UT-10,"test",5,,"true",,"auto",false,"Invalid include_worker_findings: Expected boolean",,Non-boolean rejected (Zod)
+UT-12,,,,true,undefined,,,false,"include_worker_findings requires source_prefix (e.g. \"worker-findings/<sessionId>/\")",,Undefined prefix
+UT-12,,,,true,"",,,false,"include_worker_findings requires source_prefix (e.g. \"worker-findings/<sessionId>/\")",,Empty string prefix
+UT-12,,,,true,"invalid-prefix/",,,false,"include_worker_findings requires a session-shaped source_prefix (worker-findings|worker-verdicts|temp-kb)/<uuid>/",,Invalid format rejected
+UT-12,,,,true,"worker-findings/no-uuid/",,,false,"include_worker_findings requires a session-shaped source_prefix (worker-findings|worker-verdicts|temp-kb)/<uuid>/",,Missing UUID rejected
+UT-12,,,,false,"anything/",,,true,,Flag off = no validation
+UT-13,,,,false,,,"auto",true,,entry_type != 'WORKER_FINDING' AND entry_type != 'WORKER_TASK',Default excludes both
+UT-14,,,,true,"worker-findings/abc123/",,"auto",true,,entry_type IN ('WORKER_FINDING','WORKER_VERDICT','TEMP_KB') AND source LIKE 'worker-findings/abc123/%',Flag ON lifts WORKER_FINDING exclusion
+UT-14,,,,true,"worker-findings/abc123/",,"auto",true,,entry_type != 'WORKER_TASK',WORKER_TASK still excluded
+UT-15,,,,true,"worker-findings/abc%def/",,"auto",true,,source LIKE 'worker-findings/abc!%def!/%' ESCAPE '!',Wildcards escaped in prefix

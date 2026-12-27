@@ -6,53 +6,41 @@ vi.mock('fs', () => ({
   statSync: vi.fn(() => ({ isDirectory: () => true })),
 }));
 
+/** Workspace/agent-dir resolver mocks shared by the orchestrator scenarios. */
+function makeResolvers() {
+  const workspaceResolver = { resolve: vi.fn(() => '/ws') } as any;
+  const agentDirResolver = {
+    getAgentDir: vi.fn(() => '/agent'),
+    isDirectoryExists: vi.fn(() => true),
+  } as any;
+  return { workspaceResolver, agentDirResolver };
+}
+
 describe('SessionOrchestrator', () => {
   it('creates session with explicit resource loader', async () => {
-    const workspaceResolver = { resolve: vi.fn(() => '/ws') } as any;
-    const agentDirResolver = {
-      getAgentDir: vi.fn(() => '/agent'),
-      isDirectoryExists: vi.fn(() => true),
-    } as any;
-
+    const { workspaceResolver, agentDirResolver } = makeResolvers();
     const orchestrator = new SessionOrchestrator({ workspaceResolver, agentDirResolver });
-
     const sdk = {
-      SessionManager: {
-        inMemory: vi.fn((cwd) => ({ cwd })),
-      },
+      SessionManager: { inMemory: vi.fn((cwd) => ({ cwd })) },
       createAgentSession: vi.fn((cfg) => ({ id: 's1', cfg })),
     };
-
     const result = await orchestrator.createSession(sdk as any);
 
     expect(workspaceResolver.resolve).toHaveBeenCalled();
     expect(agentDirResolver.getAgentDir).toHaveBeenCalled();
     expect(sdk.SessionManager.inMemory).toHaveBeenCalledWith('/ws');
-    expect(sdk.createAgentSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        cwd: '/ws',
-        sessionManager: { cwd: '/ws' },
-        resourceLoader: expect.any(Object),
-      })
-    );
+    expect(sdk.createAgentSession).toHaveBeenCalledWith(expect.objectContaining({ cwd: '/ws', sessionManager: { cwd: '/ws' }, resourceLoader: expect.any(Object) }));
     expect(result.session).toEqual({ id: 's1', cfg: expect.any(Object) });
     expect(result.resourceLoader).toBeDefined();
   });
 
   it('aborts on reload failure', async () => {
-    const workspaceResolver = { resolve: vi.fn(() => '/ws') } as any;
-    const agentDirResolver = {
-      getAgentDir: vi.fn(() => '/agent'),
-      isDirectoryExists: vi.fn(() => true),
-    } as any;
-
+    const { workspaceResolver, agentDirResolver } = makeResolvers();
     const orchestrator = new SessionOrchestrator({ workspaceResolver, agentDirResolver });
 
     // Mock createResourceLoader to return failing loader
-    const { createResourceLoader } = await import('../resource-loader.factory');
-    const original = createResourceLoader;
-    // @ts-ignore
-    vi.spyOn(await import('../resource-loader.factory'), 'createResourceLoader').mockReturnValue({
+    const factory = await import('../resource-loader.factory');
+    vi.spyOn(factory, 'createResourceLoader').mockReturnValue({
       reload: () => { throw new Error('reload fail'); },
     });
 

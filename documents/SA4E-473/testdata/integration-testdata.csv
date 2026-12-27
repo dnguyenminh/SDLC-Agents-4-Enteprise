@@ -1,0 +1,6 @@
+test_case_id,file_path,pipeline_steps,expected_outcome,description
+TC-700,test/fixtures/multimodal/sample-text.pdf,"convert->quarantine->mask->chunk->embed->audit",SUCCESS,Full pipeline binary ingestion
+TC-701,documents/SA4E-473/diagrams/business-flow.drawio,"parse->quarantine->mask->chunk->embed->audit",SUCCESS,Drawio full pipeline
+TC-702,test/fixtures/multimodal/scanned.pdf,"ocr->quarantine->mask->chunk->embed->audit",SUCCESS,OCR full pipeline
+TC-703,test/fixtures/multimodal/poor-scan.pdf,"vlm->quarantine->mask->chunk->embed->audit",SUCCESS,VLM fallback full pipeline
+TC-704,test/fixtures/multimodal/sample-text.pdf,"idempotency_check->audit",SAME_ENTRY,Idempotency with Wave 1 UNIQUE

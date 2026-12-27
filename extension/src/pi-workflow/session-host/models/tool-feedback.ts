@@ -77,6 +77,8 @@ export interface ToolFeedbackOptions {
    * it — without it the legacy char threshold applies.
    */
   safeThresholdTokens?: number;
+  /** Active session transcript path blocked by `isSelfTranscriptPath()`. */
+  activeSessionPath?: string;
 }
 
 /** A successful read remembered for the current turn. */

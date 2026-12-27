@@ -15,6 +15,7 @@ import { MemoryEngine } from '../engine/index.js';
 import { handleSearch } from '../dispatchers/search.js';
 import { resolveScope, applyScopeFilter } from '../dispatchers/search-scope.js';
 import type { SearchResult } from '../models.js';
+import { pinHybridFlag, CHUNK_DEGRADE_WARNING } from './hybrid-flag-pin.js';
 
 const CTX = { userId: 'user-1', projectId: 'app-A' };
 // Use a simple FTS-friendly query that matches both entries
@@ -98,15 +99,16 @@ describe('SA4E-445 JJ14 — mem_search scope filter (via applyScopeFilter)', () 
   });
 });
 
-describe('SA4E-445 JJ14 — pending block opt-in', () => {
+describe('SA4E-445 JJ14 — pending block opt-in (flag OFF = legacy contract; hybrid ON case at the end)', () => {
   let ctx: TempDb;
   let engine: MemoryEngine;
 
   beforeEach(async () => {
     ctx = await makeTempDb();
     engine = ctx.engine;
+    pinHybridFlag(false); // explicit legacy contract
   });
-  afterEach(async () => { await ctx.close(); });
+  afterEach(async () => { pinHybridFlag(null); await ctx.close(); });
 
   it('AC#2: default (no include_pending) does NOT contain pending block', async () => {
     const db = ctx.dbManager.getDb();
@@ -159,5 +161,19 @@ describe('SA4E-445 JJ14 — pending block opt-in', () => {
     const out = await handleSearch(engine, CTX, { query: SEARCH_QUERY, limit: 10, include_pending: true, type: 'CONTEXT' });
     expect(out).toContain('project-pending');
     expect(out).not.toContain('other-pending');
+  });
+
+  it('hybrid ON (default) on a DB without the chunk store: lexical-only degrade keeps the pending opt-in and warns', async () => {
+    pinHybridFlag(null);
+    const db = ctx.dbManager.getDb();
+    try { db.exec('ALTER TABLE knowledge_entries ADD COLUMN enrichment_status TEXT'); } catch { /* column exists */ }
+    await engine.insert({ scope: 'PROJECT', project_id: 'app-A', type: 'CONTEXT', content: 'adapter race pending', summary: 'pending-entry' });
+    db.exec("UPDATE knowledge_entries SET enrichment_status = 'pending'");
+    const withPending = await handleSearch(engine, CTX, { query: SEARCH_QUERY, limit: 10, include_pending: true, type: 'CONTEXT' });
+    expect(withPending).toContain(CHUNK_DEGRADE_WARNING);
+    expect(withPending).toContain('--- Pending Entries (need enrichment) ---');
+    const without = await handleSearch(engine, CTX, { query: SEARCH_QUERY, limit: 10, type: 'CONTEXT' });
+    expect(without).toContain(CHUNK_DEGRADE_WARNING);
+    expect(without).not.toContain('--- Pending Entries');
   });
 });

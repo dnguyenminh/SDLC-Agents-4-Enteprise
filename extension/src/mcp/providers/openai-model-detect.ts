@@ -4,6 +4,7 @@
  * they log at debug level and return undefined so callers keep defaults.
  */
 import { fetchLmStudioContextWindow } from './lmstudio-context.js';
+import { fetchLlamaServedContext } from './llama-props-context.js';
 
 /** Detect the first loaded model id from a local server /v1/models endpoint. */
 export async function fetchFirstModelId(
@@ -37,19 +38,49 @@ export interface LocalModelEntry {
   status?: { value?: string; args?: string[] };
 }
 
-function parseCtxSizeArg(args?: string[]): number | undefined {
-  if (!Array.isArray(args)) return undefined;
+/** The numeric value of a `--flag <N>` / `--flag=<N>` / `-f <N>` / `-f=<N>` arg (undefined when absent/invalid). */
+function numericFlagArg(args: string[], flags: readonly string[]): number | undefined {
   for (let i = 0; i < args.length; i++) {
-    const raw = args[i] === "--ctx-size"
-      ? args[i + 1]
-      : args[i]?.startsWith("--ctx-size=")
-        ? args[i].slice("--ctx-size=".length)
-        : undefined;
+    const token = args[i];
+    if (token === undefined) continue;
+    let raw: string | undefined;
+    for (const flag of flags) {
+      if (token === flag) raw = args[i + 1];
+      else if (token.startsWith(`${flag}=`)) raw = token.slice(flag.length + 1);
+      if (raw !== undefined) break;
+    }
     if (raw === undefined) continue;
     const parsed = Number.parseInt(raw, 10);
     if (Number.isFinite(parsed) && parsed > 0) return parsed;
   }
   return undefined;
+}
+
+/**
+ * SA4E-454 dot 8.4.1 Muc 2 — the `--parallel` / `-np` slot count of a llama.cpp
+ * launch. The KV pool (`--ctx-size`) is SHARED by the slots: each slot serves
+ * `ctxSize / parallel`. Default 1 when absent or invalid.
+ */
+export function parseParallelArg(args?: string[]): number {
+  if (!Array.isArray(args)) return 1;
+  const n = numericFlagArg(args, ["--parallel", "-np"]);
+  return n && n > 0 ? n : 1;
+}
+
+/**
+ * SA4E-454 dot 8.4.1 Muc 2 — the per-slot SERVED window from the launch args:
+ * `--ctx-size` (or `-c`) divided by `--parallel` / `-np`.
+ *
+ * LIVE EVIDENCE (dogfood 2026-12-16 11:40): `args: ["--ctx-size", "65536",
+ * "--parallel", "2"]` served 32768/slot — reading 65536 pinned budget.nCtx at
+ * 65.536 while the real per-slot window was 32.768. Old contract kept:
+ * `["--ctx-size", "65536"]` (no parallel) ⇒ 65536 (HM7 test).
+ */
+export function servedCtxFromArgs(args?: string[]): number | undefined {
+  if (!Array.isArray(args)) return undefined;
+  const ctxSize = numericFlagArg(args, ["--ctx-size", "-c"]);
+  if (!ctxSize || ctxSize <= 0) return undefined;
+  return Math.floor(ctxSize / parseParallelArg(args));
 }
 
 /**
@@ -67,11 +98,14 @@ export function extractModelContextWindow(model?: LocalModelEntry): number | und
   if (typeof model.loaded_context_length === "number" && model.loaded_context_length > 0) return model.loaded_context_length;
   if (typeof model.max_context_length === "number" && model.max_context_length > 0) return model.max_context_length;
   if (typeof model.meta?.n_ctx === "number" && model.meta.n_ctx > 0) return model.meta.n_ctx;
+  // llama.cpp launch args — `--ctx-size` is the whole KV POOL divided by
+  // `--parallel` (the per-slot served window, SA4E-454 dot 8.4.1). Read BEFORE
+  // `context_length`, which llama-server reports as n_ctx_train (e.g. 262144).
+  const served = servedCtxFromArgs(model.status?.args);
+  if (served !== undefined) return served;
   if (typeof model.context_length === "number" && model.context_length > 0) return model.context_length;
   if (typeof model.max_model_len === "number" && model.max_model_len > 0) return model.max_model_len;
-  // Last resort: the llama.cpp launch args — `--ctx-size` is the whole KV POOL
-  // (e.g. 65536 for 4 slots), NOT the per-slot served window.
-  return parseCtxSizeArg(model.status?.args);
+  return undefined;
 }
 
 function selectLocalContextWindow(
@@ -96,6 +130,23 @@ function selectLocalContextWindow(
   return undefined;
 }
 
+/**
+ * The served window of the preferred model (or the first loaded one) via the
+ * llama-server `/props` API. Skips models that are not "loaded" so the probe
+ * never triggers a router autoload.
+ */
+async function probeLoadedModelContext(
+  apiBase: string,
+  models: LocalModelEntry[],
+  preferredModelId?: string,
+): Promise<number | undefined> {
+  const preferred = preferredModelId?.trim();
+  const target = preferred
+    ? models.find((m) => m.id === preferred)
+    : models.find((m) => m.status?.value === "loaded");
+  if (!target || target.status?.value !== "loaded") return undefined;
+  return await fetchLlamaServedContext(apiBase, target.id);
+}
 /** Detect context window from /v1/models (LM Studio / llama-server / local servers). */
 export async function detectLocalContextWindow(apiBase: string, preferredModelId?: string): Promise<number | undefined> {
   try {
@@ -106,6 +157,9 @@ export async function detectLocalContextWindow(apiBase: string, preferredModelId
     if (response.ok) {
       const data = await response.json() as { data?: LocalModelEntry[] };
       if (Array.isArray(data.data) && data.data.length > 0) {
+        // Ask the loaded model's own server for its served n_ctx (the API is the source of truth).
+        const served = await probeLoadedModelContext(apiBase, data.data, preferredModelId);
+        if (served !== undefined) return served;
         const result = selectLocalContextWindow(data.data, preferredModelId);
         if (result !== undefined) return result;
       }

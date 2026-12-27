@@ -1,0 +1,1291 @@
+{
+  "ticket": "SA4E-460",
+  "proof": "H6 runtime route inventory",
+  "generated_at": "2026-12-24T15:01:25.637Z",
+  "instance": {
+    "pid": 49712,
+    "port": 63199,
+    "isolated_data_dir": true
+  },
+  "total_routes": 304,
+  "h6_paths_expected": [
+    "/api/v1/kb/chunk/stats",
+    "/api/v1/kb/chunk/health",
+    "/api/v1/kb/vector/stats",
+    "/api/v1/kb/vector/health",
+    "/api/v1/kb/quarantine",
+    "/api/v1/kb/audit"
+  ],
+  "h6_paths_mounted": [
+    "/api/v1/kb/vector/stats",
+    "/api/v1/kb/vector/health",
+    "/api/v1/kb/chunk/stats",
+    "/api/v1/kb/chunk/health",
+    "/api/v1/kb/quarantine",
+    "/api/v1/kb/audit"
+  ],
+  "forbidden_paths": [
+    "/api/v1/kb/vector/search",
+    "/api/v1/kb/vector/query",
+    "/api/v1/kb/chunk/search",
+    "/api/v1/kb/chunk/query",
+    "/api/v1/kb/chunk/retrieve",
+    "/api/v1/kb/quarantine/search"
+  ],
+  "forbidden_paths_found": [],
+  "excluded_from_scope": [
+    "POST /api/engine/search (pinned engine snapshot route — TDD §3.7)"
+  ],
+  "kb_routes": [
+    {
+      "method": "GET",
+      "path": "/api/v1/kb/vector/stats"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kb/vector/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kb/chunk/stats"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kb/chunk/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kb/quarantine"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/kb/quarantine/:quarantineId/review"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/kb/quarantine/review"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kb/audit"
+    }
+  ],
+  "routes": [
+    {
+      "method": "ALL",
+      "path": "/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/admin/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/admin/auth/login"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/index/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tags/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/mcp/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/pega/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/pega/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/engine/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/engine/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/agent-runs/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/agent-runs/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/mcp-servers/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/mcp-servers/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/mcp-servers/*"
+    },
+    {
+      "method": "GET",
+      "path": "/health"
+    },
+    {
+      "method": "GET",
+      "path": "/mcp/tools/list"
+    },
+    {
+      "method": "POST",
+      "path": "/mcp/tools/call"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/summary"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/recent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/kb/graph"
+    },
+    {
+      "method": "GET",
+      "path": "/api/kb/graph/node/:id"
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/overview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/analytics/timeline"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tags/list"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tags"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/tags/:id"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/tags/:id"
+    },
+    {
+      "method": "GET",
+      "path": "/api/quality/scores"
+    },
+    {
+      "method": "GET",
+      "path": "/api/quality/summary"
+    },
+    {
+      "method": "POST",
+      "path": "/api/index/source"
+    },
+    {
+      "method": "POST",
+      "path": "/api/index/document"
+    },
+    {
+      "method": "POST",
+      "path": "/api/index/documents"
+    },
+    {
+      "method": "POST",
+      "path": "/api/index/full"
+    },
+    {
+      "method": "POST",
+      "path": "/api/index/file-events"
+    },
+    {
+      "method": "POST",
+      "path": "/api/index/ingest-docs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/index/sync-pega-rules"
+    },
+    {
+      "method": "POST",
+      "path": "/api/index/cancel"
+    },
+    {
+      "method": "GET",
+      "path": "/api/index/progress"
+    },
+    {
+      "method": "GET",
+      "path": "/api/index/file-status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/index/retry-failed"
+    },
+    {
+      "method": "GET",
+      "path": "/api/packages/list"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/packages/:id"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/admin/*"
+    },
+    {
+      "method": "GET",
+      "path": "/admin"
+    },
+    {
+      "method": "GET",
+      "path": "/admin/*"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/auth/login"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/auth/register"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/auth/refresh"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/auth/exchange"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/auth/logout"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/auth/me"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/auth/change-password"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/register"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/refresh"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/exchange"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/logout"
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/change-password"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/impersonate/:userId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/profile"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/profile"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users/:id/reset-password"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users/:id/change-password"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/users/:id/status"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/users/:id"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/users/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users/:id/force-logout"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/rbac/groups"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/rbac/groups/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/rbac/groups"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/rbac/groups/:id"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/rbac/groups/:id"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/rbac/permissions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mcp/servers"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/mcp/servers/:id/restart"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/mcp/servers/:id/tools/:toolName/toggle"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/mcp/servers/:id/logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/mcp/servers"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/mcp/servers/:id"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/mcp/servers/:id"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/llm/models"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/llm/test"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/config"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/config/:section/:key"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/config/history"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/config/:section/reset"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/config/reset-all"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/audit"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/taskworker/stats"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/taskworker/progress"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/taskworker/retry-all"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/search"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/entries"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/entries/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/entries/:id/enrich"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/entries/:id/enrich/poll"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/entries/:id/enrich-save"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/graph"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/graph/cluster/:clusterId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/graph/sync"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/graph/populate-edges"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/graph/positions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/graph/spatial"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/entries/:id/tags"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/entries/:id/tags"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/tags"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/tags"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/kb/tags/:name"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/kb/tags/:name"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/tags/merge"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/tags/:name/entries"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/entries/:id/link"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/entries/:id/links"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/promotions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/promotions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/promotions/:id/review"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/export"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/import"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/kb/entries/all"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/quality"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/self-learning/stats"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kb/self-learning/queue"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/self-learning/queue/:entryId/review"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/kb/web-ingest"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/stats"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/analytics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/sse"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/database/migrate"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/database/migrate/cancel"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/database/switch-to-sqlite"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/database/switch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/database/status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/database/test-connection"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/database/validate-schema"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/projects"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/projects/register"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/sso-providers"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/sso-providers"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/admin/sso-providers/:id"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/sso-providers/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sa4e-215/auth/login"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sa4e-215/auth/register"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sa4e-215/auth/refresh"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sa4e-215/auth/exchange"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sa4e-215/auth/logout"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sa4e-215/auth/me"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sa4e-215/auth/change-password"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sa4e-215/decisions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sa4e-215/decisions"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sa4e-215/decisions/:id"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sa4e-215/mcp/servers"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sa4e-215/mcp/servers"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sa4e-215/mcp/servers/:id"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/sa4e-215/mcp/servers/:id"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/sa4e-215/mcp/servers/:id"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/entra/login"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/entra/callback"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/:provider/login"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/:provider/callback"
+    },
+    {
+      "method": "POST",
+      "path": "/login"
+    },
+    {
+      "method": "POST",
+      "path": "/register"
+    },
+    {
+      "method": "POST",
+      "path": "/refresh"
+    },
+    {
+      "method": "POST",
+      "path": "/exchange"
+    },
+    {
+      "method": "POST",
+      "path": "/logout"
+    },
+    {
+      "method": "GET",
+      "path": "/me"
+    },
+    {
+      "method": "POST",
+      "path": "/change-password"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/sso/providers"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/:provider/login"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mcp-servers"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mcp-servers/:name"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mcp-servers"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/mcp-servers/:name"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/mcp-servers/:name"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mcp-servers/:name/reconnect"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/rate-limit/config"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/rate-limit/config"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/enrich"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/model/swap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/enrich/status"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/*"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/memory/search"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/memory/ingest"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/memory/ingest-file"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/code/search"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/context/curated"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/status"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/migrate-scope"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/*"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kb/vector/stats"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kb/vector/health"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/*"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kb/chunk/stats"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kb/chunk/health"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/*"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kb/quarantine"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/kb/quarantine/:quarantineId/review"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/kb/quarantine/review"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/*"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/kb/audit"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/generate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/generate/health"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/generate/metrics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/generate/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/check-rule"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/ingest-rule"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/pega/schemas"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/schemas"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/ast-parse"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/ast-prompt"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/discover"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/browser-plan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/crawl-plan"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/crawl-batch"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/rulecatalog/bulk-check"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/detect-project"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/clear-project"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/fetch-rule"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/evaluate-expression"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/evaluate-when"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/evaluate-constraints"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/evaluate-decision-table"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/evaluate-decision-tree"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/simulate-flow"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/render-section"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/render-harness"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/pega/health"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/ingest-stream"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/pega/jobs/:id"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/sync-to-kb"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/references"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/pega/ingest-rule/*"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/ingest-rule"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/*"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/schema/generate"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/schema/analyze"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/pega/schema/store"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/pega/schema/find"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/pega/schema/update"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/threads"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/threads"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/threads/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/threads/*"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/agents"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/v1/agents"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/threads"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/threads"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/threads/:id"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/threads/:id/messages"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/threads/:id/checkpoint"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/threads/:id/checkpoint"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/threads/:id/checkpoint"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/threads/:id/events"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/threads/:id/artifacts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/agents"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/threads/:id"
+    },
+    {
+      "method": "ALL",
+      "path": "/api/tools/*"
+    },
+    {
+      "method": "GET",
+      "path": "/api/tools"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tools/find"
+    },
+    {
+      "method": "POST",
+      "path": "/api/tools/execute"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/project-types"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/enrichment/status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/enrichment/status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/enrichment/failures"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/enrichment/failures"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/enrichment/failures"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/enrichment/retry-failed"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/enrichment/retry-failed"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/enrichment/retry-failed"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/enrichment/reconcile-orphans"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/enrichment/reconcile-orphans"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/enrichment/reconcile-orphans"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/search"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/search"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/skeleton"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/skeleton"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/call-graph"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/call-graph"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/repo-map"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/repo-map"
+    },
+    {
+      "method": "GET",
+      "path": "/api/engine/runs/:runId/events"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/sessions"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/runs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/runs/:runId/finish"
+    },
+    {
+      "method": "GET",
+      "path": "/api/engine/runs/:runId/resume"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/runs/:runId/plans"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/engine/runs/:runId/plans/:planId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/runs/:runId/steps"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/engine/runs/:runId/steps/:stepId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/runs/:runId/approvals"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/approvals/:approvalId/decision"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/runs/:runId/patches/stage"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/runs/:runId/patches/:changeSetId/apply"
+    },
+    {
+      "method": "POST",
+      "path": "/api/engine/runs/:runId/patches/:changeSetId/discard"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent-runs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent-runs/:id/events"
+    },
+    {
+      "method": "ALL",
+      "path": "/mcp"
+    }
+  ]
+}

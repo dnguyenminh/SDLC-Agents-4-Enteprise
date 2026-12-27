@@ -71,6 +71,7 @@ jobs:
           git add package.json
 
       - run: npm install
+      - run: npm run test:gates
       # FIX: esbuild-production FIRST, then copy-resources — esbuild can clean/overwrite
       # webview-assets that copy-resources copies. Original order (copy-resources first)
       # caused the 9.25MB vsix missing settings webview assets (v1.54.1 GitHub Release).

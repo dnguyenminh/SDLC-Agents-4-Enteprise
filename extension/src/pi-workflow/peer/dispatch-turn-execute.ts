@@ -5,8 +5,10 @@
  */
 import { runWorkerWorkLoop } from './worker-work-loop.js';
 import { withWorkerWatchdog } from './worker-watchdog.js';
-import { isPeerStopped } from './peer-stop.js';
-import { createThinkingAccumulator, exploreThinkingSink, WORKER_EXPLORE_MAX_THINKING_CHARS } from './worker-thinking-fallback.js';
+import { isPeerTurnStopped, peerTurnEpoch } from './peer-stop.js';
+import { createThinkingAccumulator, exploreThinkingSink } from './worker-thinking-fallback.js';
+import { toolEventWithStepReset, type WorkerThinkingSink } from './worker-thinking-step-reset.js';
+import { proportionalThinkingCapChars, usableFromNCtx } from '../../pi-agent/proportional-budget.js';
 import { emitPeerContext } from './peer-context-event.js';
 import { getAgentRuns } from './agent-runs.js';
 import type { TurnContext, TurnResult } from './dispatch-turn-types.js';
@@ -67,8 +69,19 @@ function workerScopeOf(ctx: TurnContext): string | undefined {
   return run?.scope;
 }
 
+/** The gauge + stop-flag hooks of the worker loop session context. */
+function workerLoopHooks(ctx: TurnContext, epoch: number): Pick<WorkerLoopSessionContext, 'onContext' | 'shouldStop'> {
+  const { peer } = ctx;
+  // `epoch` was read when THIS turn began: a newer turn on the tab stops this loop (peer-stop.ts).
+  return {
+    // SA4E-445 FIX: the worker tab's context gauge (it stayed at 0).
+    onContext: (usedTokens: number) => emitPeerContext(ctx.bus, peer, usedTokens),
+    shouldStop: () => isPeerTurnStopped(peer.tabId, epoch),
+  };
+}
+
 /** The worker-loop session context of ONE worker turn. */
-function workerContextOf(ctx: TurnContext, initialThinking?: string): WorkerLoopSessionContext {
+function workerContextOf(ctx: TurnContext, epoch: number, initialThinking?: string): WorkerLoopSessionContext {
   const { peer } = ctx;
   const scope = workerScopeOf(ctx);
   return {
@@ -83,11 +96,28 @@ function workerContextOf(ctx: TurnContext, initialThinking?: string): WorkerLoop
     // SA4E-445 FIX: the verified findings live under the coordinator tab id.
     ...(peer.parentTabId ? { parentTabId: peer.parentTabId } : {}),
     ...(peer.nCtxDetected ? { nCtx: peer.nCtxDetected } : {}),
+    // SA4E-454 m3 Bug #4: verifiers get the tighter exploration budget.
+    ...(peer.isVerifier === true ? { isVerifier: true } : {}),
     ...(initialThinking ? { initialThinking } : {}),
-    // SA4E-445 FIX: the worker tab's context gauge (it stayed at 0).
-    onContext: (usedTokens: number) => emitPeerContext(ctx.bus, peer, usedTokens),
-    shouldStop: () => isPeerStopped(peer.tabId),
+    ...workerLoopHooks(ctx, epoch),
   };
+}
+
+/**
+ * The FIRST turn's exploration sink + tool events (dot 8.5 Muc 3: the sink is
+ * PER-STEP — every tool-call boundary resets the counter; the accumulated
+ * 184 + 7.009 + 2.939 = 10.132c used to cut 9/11 workers at 35–58% context).
+ */
+function explorationOf(
+  ctx: TurnContext, cap: { fn?: (t: string) => void; get: () => string | undefined },
+  onToolEvent?: (e: never) => void,
+): { sink?: WorkerThinkingSink; toolEvents?: (e: never) => void } {
+  const { peer, host } = ctx;
+  if (!peer.spawnedByPeer) return { sink: cap.fn as WorkerThinkingSink | undefined, toolEvents: onToolEvent };
+  const sink = exploreThinkingSink(
+    () => host.abort?.(), cap.fn, peer.nCtxDetected, undefined, peer.isVerifier === true,
+  ) as WorkerThinkingSink | undefined;
+  return { sink: (sink ?? cap.fn) as WorkerThinkingSink | undefined, toolEvents: toolEventWithStepReset(sink, onToolEvent) };
 }
 
 /**
@@ -97,20 +127,17 @@ function workerContextOf(ctx: TurnContext, initialThinking?: string): WorkerLoop
  * stop must be asserted at the REAL entry point, not through a re-implementation).
  */
 export async function runTurnBody(ctx: TurnContext): Promise<TurnResult> {
-  const { peer, host, onToolEvent, onThinking, ebvVerify, wrapped } = ctx;
-  // SA4E-445 JJ12: small-tier exploration cap (nCtx <= 16384) at 8,000 chars.
-  const isSmallTier = peer.nCtxDetected != null && peer.nCtxDetected <= 16384;
-  const cap = thinkingCapture(onThinking, isSmallTier ? WORKER_EXPLORE_MAX_THINKING_CHARS : undefined);
-  // JJ12 AC#3: a small-tier WORKER exploration turn STOPS at the cap instead
-  // of burning the whole output budget on monologue (3m58s / 4,096 tokens,
-  // then `stop = length`, textLen = 0) — the captured analysis survives in
-  // `cap.get()` for the synthesis turn. A normal (non-worker) peer turn keeps
-  // the soft cap only: aborting it would lose its reply entirely.
-  const explore = peer.spawnedByPeer
-    ? exploreThinkingSink(() => host.abort?.(), cap.fn, peer.nCtxDetected) ?? cap.fn
-    : cap.fn;
-  const first = await host.promptTurn(wrapped, peerTurnOptions(ctx), onToolEvent, explore);
+  const { peer, host, onToolEvent, onThinking, wrapped } = ctx;
+  const epoch = peerTurnEpoch(peer.tabId); // captured BEFORE the first model call
+  // SA4E-454 dot 8.4: the exploration cap is PROPORTIONAL at EVERY window.
+  const nCtx = typeof peer.nCtxDetected === 'number' && peer.nCtxDetected > 0 ? peer.nCtxDetected : undefined;
+  const thinkCap = nCtx !== undefined
+    ? proportionalThinkingCapChars(usableFromNCtx(nCtx), undefined, peer.isVerifier === true)
+    : undefined;
+  const cap = thinkingCapture(onThinking, thinkCap);
+  const exploration = explorationOf(ctx, cap, onToolEvent);
+  const first = await host.promptTurn(wrapped, peerTurnOptions(ctx), exploration.toolEvents as never, exploration.sink);
   if (!peer.spawnedByPeer) return first;
   const opts = peerTurnOptions(ctx) as { turnOrigin: 'peer' };
-  return await runWorkerWorkLoop(host, first, opts, onToolEvent, onThinking, workerContextOf(ctx, cap.get()));
+  return await runWorkerWorkLoop(host, first, opts, onToolEvent, onThinking, workerContextOf(ctx, epoch, cap.get()));
 }

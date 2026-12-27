@@ -1,0 +1,210 @@
+<mxfile host="app.diagrams.net" modified="2026-12-19T00:00:00.000Z" agent="TA-Agent-SA4E-461" version="24.7.8" type="device">
+  <diagram id="wave2-data-model-erd" name="Wave 2 Data Model ERD">
+    <mxGraphModel dx="1420" dy="880" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1320" pageHeight="880" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Figure 4-1 — SA4E-461 Wave 2 Data Model ERD — predicate project_id / scope (FSD §4.1)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="960" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_entries" value="knowledge_entries" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;swimlaneFillColor=#ffffff;fillColor=#DAE8FC;strokeColor=#6c8ebf;fontSize=12;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="70" width="230" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_entries_r1" value="id : INTEGER (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_entries">
+          <mxGeometry y="26" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_entries_r2" value="project : TEXT NOT NULL — Wave 2 (M-020)" style="text;strokeColor=#D6B656;fillColor=#FFF2CC;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_entries">
+          <mxGeometry y="50" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_entries_r3" value="(other Wave 1 fields — unchanged, see TDD §4)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=10;html=1;fontStyle=2" vertex="1" parent="ent_entries">
+          <mxGeometry y="74" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_chunk" value="knowledge_chunk" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;swimlaneFillColor=#ffffff;fillColor=#DAE8FC;strokeColor=#6c8ebf;fontSize=12;html=1;" vertex="1" parent="1">
+          <mxGeometry x="360" y="70" width="230" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_chunk_r1" value="chunk_id : INTEGER (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_chunk">
+          <mxGeometry y="26" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_chunk_r2" value="entry_id : INTEGER (FK → knowledge_entries.id)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_chunk">
+          <mxGeometry y="50" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_chunk_r3" value="chunk_index : INTEGER" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_chunk">
+          <mxGeometry y="74" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_chunk_r4" value="(Wave 1 fields — see TDD §4)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=10;html=1;fontStyle=2" vertex="1" parent="ent_chunk">
+          <mxGeometry y="98" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv" value="knowledge_chunk_vector" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;swimlaneFillColor=#ffffff;fillColor=#DAE8FC;strokeColor=#6c8ebf;fontSize=12;html=1;" vertex="1" parent="1">
+          <mxGeometry x="680" y="70" width="250" height="338" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r1" value="chunk_id : INTEGER (PK, FK → knowledge_chunk)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_kcv">
+          <mxGeometry y="26" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r2" value="embedding : vector(384) / BLOB" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_kcv">
+          <mxGeometry y="50" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r3" value="model : TEXT NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_kcv">
+          <mxGeometry y="74" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r4" value="dimensions : INTEGER NOT NULL (= 384)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_kcv">
+          <mxGeometry y="98" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r5" value="content_hash : TEXT NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_kcv">
+          <mxGeometry y="122" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r6" value="backend_kind : TEXT NOT NULL (&apos;onnx&apos;)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_kcv">
+          <mxGeometry y="146" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r7" value="needs_reindex : BOOLEAN NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_kcv">
+          <mxGeometry y="170" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r8" value="provenance_source : TEXT NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_kcv">
+          <mxGeometry y="194" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r9" value="provenance_confidence : TEXT NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_kcv">
+          <mxGeometry y="218" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r10" value="embedded_at : TIMESTAMP NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_kcv">
+          <mxGeometry y="242" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r11" value="actor : TEXT NOT NULL (B-22)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_kcv">
+          <mxGeometry y="266" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r12" value="project_id : TEXT NOT NULL — Wave 2 (M-020)" style="text;strokeColor=#D6B656;fillColor=#FFF2CC;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_kcv">
+          <mxGeometry y="290" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_kcv_r13" value="0..1 row per chunk — DISC-2" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=10;html=1;fontStyle=2" vertex="1" parent="ent_kcv">
+          <mxGeometry y="314" width="250" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_ledger" value="kb_schema_ledger" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;swimlaneFillColor=#ffffff;fillColor=#DAE8FC;strokeColor=#6c8ebf;fontSize=12;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="70" width="230" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_ledger_r1" value="version : INTEGER (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_ledger">
+          <mxGeometry y="26" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_ledger_r2" value="applied_at : TIMESTAMP" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_ledger">
+          <mxGeometry y="50" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_ledger_r3" value="1 row per applied migration version" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=10;html=1;fontStyle=2" vertex="1" parent="ent_ledger">
+          <mxGeometry y="74" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_audit" value="memory_audit" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;swimlaneFillColor=#ffffff;fillColor=#DAE8FC;strokeColor=#6c8ebf;fontSize=12;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="480" width="230" height="218" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_audit_r1" value="id : INTEGER (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_audit">
+          <mxGeometry y="26" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_audit_r2" value="operation : TEXT (e.g. VECTOR_READ)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_audit">
+          <mxGeometry y="50" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_audit_r3" value="entry_id / chunk_id : INTEGER (FK, nullable)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_audit">
+          <mxGeometry y="74" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_audit_r4" value="project_id : TEXT — Wave 2 (M-020)" style="text;strokeColor=#D6B656;fillColor=#FFF2CC;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_audit">
+          <mxGeometry y="98" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_audit_r5" value="actor : TEXT NOT NULL (B-22)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_audit">
+          <mxGeometry y="122" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_audit_r6" value="actor_source : TEXT" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_audit">
+          <mxGeometry y="146" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_audit_r7" value="details : TEXT" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_audit">
+          <mxGeometry y="170" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_audit_r8" value="created_at : TIMESTAMP" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_audit">
+          <mxGeometry y="194" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar" value="knowledge_quarantine" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;swimlaneFillColor=#ffffff;fillColor=#DAE8FC;strokeColor=#6c8ebf;fontSize=12;html=1;" vertex="1" parent="1">
+          <mxGeometry x="360" y="480" width="230" height="338" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r1" value="id : INTEGER (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="26" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r2" value="entry_id : INTEGER (FK, NULL for chunk-level)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="50" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r3" value="chunk_id : INTEGER (FK, NULL for entry-level)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="74" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r4" value="project_id : TEXT — Wave 2 (M-020)" style="text;strokeColor=#D6B656;fillColor=#FFF2CC;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="98" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r5" value="state : enum quarantined | blocked" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="122" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r6" value="reason_code : TEXT" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="146" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r7" value="reason_detail : TEXT (redacted)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="170" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r8" value="trust_tier : TEXT" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="194" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r9" value="actor : TEXT NOT NULL" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="218" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r10" value="created_at : TIMESTAMP" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="242" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r11" value="reviewed_by : TEXT (NULL until review)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="266" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r12" value="reviewed_at : TIMESTAMP (NULL until review)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="290" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_quar_r13" value="resolution : enum promoted | dismissed" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_quar">
+          <mxGeometry y="314" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_search" value="search_log" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;swimlaneFillColor=#ffffff;fillColor=#DAE8FC;strokeColor=#6c8ebf;fontSize=12;html=1;" vertex="1" parent="1">
+          <mxGeometry x="680" y="480" width="230" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_search_r1" value="id : INTEGER (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_search">
+          <mxGeometry y="26" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_search_r2" value="project_id : TEXT — Wave 2" style="text;strokeColor=#D6B656;fillColor=#FFF2CC;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_search">
+          <mxGeometry y="50" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_search_r3" value="scope : TEXT — Wave 2" style="text;strokeColor=#D6B656;fillColor=#FFF2CC;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_search">
+          <mxGeometry y="74" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_search_r4" value="entry_id : INTEGER — Wave 2" style="text;strokeColor=#D6B656;fillColor=#FFF2CC;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1;fontStyle=1" vertex="1" parent="ent_search">
+          <mxGeometry y="98" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_search_r5" value="created_at : TIMESTAMP" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;html=1" vertex="1" parent="ent_search">
+          <mxGeometry y="122" width="230" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="note_fk" value="FK policy — ON DELETE CASCADE: knowledge_chunk rows are deleted with their knowledge_entries parent; knowledge_chunk_vector rows are deleted with their knowledge_chunk parent.&#10;&#10;Forward-only migrations (C2): no rollback — corrective changes append a new kb_schema_ledger version (M-010 / M-020 / M-021)." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;dashed=1;align=left;verticalAlign=top;spacing=8;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="1000" y="480" width="270" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="Legend — yellow rows: Wave 2 additions (M-020 / M-021): project on knowledge_entries; project_id on knowledge_chunk_vector, knowledge_quarantine, memory_audit, search_log (+ scope, entry_id on search_log).&#10;&#10;Cardinalities: entries 1..N chunk; chunk 1..0..1 chunk_vector (DISC-2)." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;align=left;verticalAlign=top;spacing=8;fontSize=10" vertex="1" parent="1">
+          <mxGeometry x="1000" y="650" width="270" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="1 : N&#10;entry_id FK · CASCADE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=10;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ent_entries" target="ent_chunk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="1 : 0..1&#10;chunk_id FK · CASCADE · DISC-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=10;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ent_chunk" target="ent_kcv">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="1 : N&#10;entry_id (held)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.1;entryY=0;entryDx=0;entryDy=0;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=10;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ent_entries" target="ent_quar">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="0..N&#10;chunk_id (held)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=10;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ent_chunk" target="ent_quar">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="N : 1&#10;refs entry_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;dashed=1;strokeColor=#9673A6;strokeWidth=1.5;fontSize=10;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ent_audit" target="ent_entries">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="N : 1&#10;refs entry_id" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.9;entryY=1;entryDx=0;entryDy=0;dashed=1;strokeColor=#9673A6;strokeWidth=1.5;fontSize=10;fontColor=#1F2937;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ent_search" target="ent_entries">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="795" y="440" />
+              <mxPoint x="247" y="440" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

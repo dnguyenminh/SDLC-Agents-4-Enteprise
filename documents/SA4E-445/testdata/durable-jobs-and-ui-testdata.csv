@@ -1,0 +1,16 @@
+test_case_id,job_id,status,total,cursor,succeeded,skipped,failed,error_groups,recent_errors,expected_display_status,expected_bar_color,expected_result,description
+PBT-01,../escape,n/a,0,0,0,0,0,,,throw,,Rejects traversal/invalid jobId; accepts /^[A-Za-z0-9][A-Za-z0-9._-]*$/,JOB_ID_PATTERN property test (200 invalid + 200 valid)
+PBT-04,<script>alert(1)</script>,completed,5,5,0,0,5,5x <err>,file.md: <err>,failed,#ef4444,Escaped HTML; invariant displayStatus across random inputs,displayStatus & esc() property test (b7e0dffd)
+UT-01,kb-index-2026-12-27T01-00-00,queued,10,0,0,0,0,,,queued,#2563eb,Atomic temp+rename succeeds after 3 EPERM retries; duplicate throws,Lifecycle transitions & Windows retry
+UT-02,kb-index-resume-01,paused,5,2,2,0,0,,,paused,#2563eb,Resumes strictly at index 2 (c.md); mid-abort on d.md keeps cursor=3,Exact cursor resume & abort handling
+UT-03,kb-index-cb-01,running,8,0,0,0,5,5x mem_ingest_file tool is not connected,,paused,#2563eb,Auto-pauses after 5 consecutive failures; items 5..7 not run,Circuit breaker threshold=5
+UT-04,kb-index-orphaned-01,paused,10,4,4,0,0,,,cancelled,#2563eb,Orphaned paused job transitions to cancelled; DELTA-09 race noted,Cancel paused/orphaned job (6e558084)
+UT-05,kb-index-bounds-01,completed,15,15,0,0,15,7 unique reasons (top 5 kept),15 errors (last 10 reversed),failed,#ef4444,errorGroups.length=5 desc; recentErrors.length=10 reversed,summarizeDurableJob bounds
+UT-06,kb-index-ds-allfail,completed,3,3,0,0,3,,,failed,#ef4444,displayStatus='failed' when succeeded=0 && failed>0,displayStatus all-failed (b7e0dffd)
+UT-06,kb-index-ds-partial,completed,10,10,7,0,3,,,completed with errors,#f59e0b,displayStatus='completed with errors' when succeeded>0 && failed>0,displayStatus partial-error (b7e0dffd)
+UT-06,kb-index-ds-ok,completed,10,10,10,0,0,,,completed,#22c55e,displayStatus='completed' when failed=0,displayStatus happy path (b7e0dffd)
+UT-07,kb-index-b7e0,completed,2,2,0,0,2,2x Blocked: policy,"BRD.md: Blocked: policy; FSD.md: Blocked: policy",failed,#ef4444,Banner #ef4444 + errorGroups only; Popup errorGroups + recentErrors,b7e0dffd banner & popup rendering
+IT-01,kb-index-it-01,queued,6,0,0,0,0,,,cancelled,#2563eb,start->checkpoint->pause->resume@2->cancel orphaned->clearFinished,Full durable job lifecycle integration
+E2E-UI-01,kb-index-e2e-fail,completed,2,2,0,0,2,2x Blocked: policy,"BRD.md: Blocked: policy; FSD.md: Blocked: policy",failed,#ef4444,Playwright verifies failed label + 2x + BRD.md + FSD.md visible,Chat Jobs UI b7e0dffd E2E
+E2E-UI-02,kb-index-e2e-ops,running,6,1,1,0,0,,,cancelled,#2563eb,Pause/Resume/Cancel emit chat:jobAction; oc_dismissed_jobs_v1 persists,Chat Jobs UI actions & dismiss persistence
+SIT-01,kb-index-sit-theme,completed,2,2,0,0,2,2x Timeout,"SPEC.md: Timeout; PLAN.md: Timeout",failed,#ef4444,Dark+/Light+ contrast >=4.5:1 & wrap clean at <768px width,Manual visual/accessibility inspection

@@ -1,0 +1,93 @@
+<mxGraphModel adaptiveColors="auto">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="laneA" value="Caller (Agent)" style="swimlane;horizontal=0;startSize=110;fillColor=#dae8fc;html=1;" parent="1" vertex="1">
+<mxGeometry x="40" y="40" width="1600" height="200" as="geometry"/>
+</mxCell>
+<mxCell id="laneB" value="mem_search dispatcher" style="swimlane;horizontal=0;startSize=110;fillColor=#d5e8d4;html=1;" parent="1" vertex="1">
+<mxGeometry x="40" y="240" width="1600" height="200" as="geometry"/>
+</mxCell>
+<mxCell id="laneC" value="CRAG — evaluator / rewriter / fallback chain" style="swimlane;horizontal=0;startSize=110;fillColor=#fff2cc;html=1;" parent="1" vertex="1">
+<mxGeometry x="40" y="440" width="1600" height="340" as="geometry"/>
+</mxCell>
+<mxCell id="astart" value="" style="ellipse;fillColor=#000000;html=1;" parent="laneA" vertex="1">
+<mxGeometry x="140" y="80" width="40" height="40" as="geometry"/>
+</mxCell>
+<mxCell id="asend" value="Send mem_search(query)" style="rounded=1;whiteSpace=wrap;html=1;" parent="laneA" vertex="1">
+<mxGeometry x="230" y="70" width="210" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="arecv" value="Receive results OR reason + sources tried" style="rounded=1;whiteSpace=wrap;html=1;" parent="laneA" vertex="1">
+<mxGeometry x="1280" y="70" width="280" height="60" as="geometry"/>
+</mxCell>
+<mxCell id="aend" value="" style="ellipse;fillColor=#000000;html=1;" parent="laneA" vertex="1">
+<mxGeometry x="1402" y="150" width="36" height="36" as="geometry"/>
+</mxCell>
+<mxCell id="bretr" value="Retrieve — hybrid RRF (H6 on) or legacy FTS" style="rounded=1;whiteSpace=wrap;html=1;" parent="laneB" vertex="1">
+<mxGeometry x="230" y="65" width="230" height="70" as="geometry"/>
+</mxCell>
+<mxCell id="bpack" value="Package result — source labels + score; composite tie-break" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" parent="laneB" vertex="1">
+<mxGeometry x="900" y="65" width="250" height="70" as="geometry"/>
+</mxCell>
+<mxCell id="ceval" value="Evaluator — score relevance (heuristic default / LLM optional) + threshold + log" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" parent="laneC" vertex="1">
+<mxGeometry x="230" y="55" width="240" height="90" as="geometry"/>
+</mxCell>
+<mxCell id="cthr" value="Score ≥ threshold?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffe6cc;" parent="laneC" vertex="1">
+<mxGeometry x="540" y="45" width="160" height="110" as="geometry"/>
+</mxCell>
+<mxCell id="crew" value="Rewrite query — bounded rounds + token budget; log each round" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;" parent="laneC" vertex="1">
+<mxGeometry x="770" y="60" width="220" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="cchain" value="Fallback chain: KB semantic → code_search/search_symbols → kb_graph_query; log source used" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;" parent="laneC" vertex="1">
+<mxGeometry x="1050" y="60" width="260" height="80" as="geometry"/>
+</mxCell>
+<mxCell id="cenough" value="Found?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffe6cc;" parent="laneC" vertex="1">
+<mxGeometry x="1370" y="50" width="120" height="100" as="geometry"/>
+</mxCell>
+<mxCell id="clabel" value="Label “không đủ dữ liệu” + reason + sources tried (never silent)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;" parent="laneC" vertex="1">
+<mxGeometry x="1050" y="220" width="260" height="70" as="geometry"/>
+</mxCell>
+<mxCell id="f1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="astart" target="asend" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="asend" target="bretr" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f3" value="zero hits = below threshold" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="bretr" target="ceval" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="ceval" target="cthr" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f5" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="cthr" target="bpack" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f6" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="cthr" target="crew" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f7" value="retry (bounded rounds + budget)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;" parent="1" source="crew" target="bretr" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f8" value="rounds/budget exhausted" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="crew" target="cchain" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="cchain" target="cenough" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f10" value="found (source logged)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="cenough" target="bpack" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f11" value="not found" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="cenough" target="clabel" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f12" value="reason + sources tried" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="clabel" target="arecv" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="bpack" target="arecv" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="f14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;" parent="1" source="arecv" target="aend" edge="1">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>

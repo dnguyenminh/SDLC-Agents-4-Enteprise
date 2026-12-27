@@ -11,6 +11,7 @@ import type { Logger } from 'pino';
 import pino from 'pino';
 import { resolveCoreToolNames } from '../config/CoreTools.js';
 import { trackToolUsage } from './toolUsageTracker.js';
+import { stripReservedKeys, type Args } from './routes/tools-scope.js';
 
 const connectedTransports = new Set<any>();
 const log = pino({ name: 'mcp-server' });
@@ -70,11 +71,18 @@ export function getMcpServer(registry: ModuleRegistry, logger: Logger, projectCo
     }
 
     try {
+      // SA4E-461 FIX-461-02 point 4 (v2.2, closes SEC-461-08 on /mcp transport):
+      // strip caller-supplied reserved scope keys at EVERY nesting level BEFORE
+      // any stamp — same deep strip as the REST edge (tools.ts). Order is invariant:
+      //   projectContext present => trusted keys below OVERWRITE (safe as before);
+      //   projectContext absent  => args stay stripped (no scope) => fail-closed.
+      stripReservedKeys((args || {}) as Args, logger, name);
       // Inject project context from HTTP request headers (multi-tenant support).
       // Stamp the trusted scope under BOTH conventions so every consumer sees it:
       //  - `__projectId` / `__userId`: canonical keys read by code-intel tools and
       //    QueryLayer scope filters (fail-closed when absent → empty results).
-      //  - `_projectContext`: object form read by the memory tool decorators.
+      //  - `_projectContext`: object form read by the memory tool decorators
+      //    (trusted carrier — only ever set here from the authenticated context).
       // Mirrors stampProjectScope() on the REST /tools route (single source of truth).
       const enrichedArgs = projectContext
         ? {

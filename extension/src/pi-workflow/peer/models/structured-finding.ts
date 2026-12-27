@@ -18,7 +18,17 @@ import { z } from 'zod';
  * the drift let the model submit a 512-char quote and be rejected for a
  * limit it could not know.
  */
-export const STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS = 400;
+/**
+ * SA4E-454 dot 8.7.24 — the `quoted_code` cap raised 400 → 2000.
+ *
+ * A verified finding is stored in the KB (NOT in the model's live context), so
+ * the old 400-char cap (~10-15 lines) was unsatisfiable for a REAL code region
+ * (the live `submit_finding` failures quoted a 16-line range > 400 chars and
+ * were rejected in a loop). 2000 chars (~40-60 lines) fits a real region while
+ * still bounding the record. Zod + the TypeBox tool schema + the reject hint all
+ * interpolate THIS constant, so they can never drift apart.
+ */
+export const STRUCTURED_FINDING_MAX_QUOTED_CODE_CHARS = 2000;
 export const STRUCTURED_FINDING_MAX_SYMPTOM_CHARS = 500;
 export const STRUCTURED_FINDING_MAX_ROOT_CAUSE_CHARS = 500;
 
@@ -48,6 +58,12 @@ export const VerifiedFindingRecordSchema = StructuredFindingInputSchema.extend({
   scope: z.string(),
   round: z.number().int().min(1),
   verifiedAt: z.string(),
+  /**
+   * SA4E-454 dot 8.7.2 Muc 1 — the tabs that CONFIRMED this finding on top of
+   * the original `workerTabId` (a Round-2 Verifier confirming a Round-1 Doer).
+   * Optional ⇒ 100% backwards-compatible with the existing store files.
+   */
+  confirmedByTabIds: z.array(z.string()).optional(),
 });
 
 export type StructuredFindingInput = z.input<typeof StructuredFindingInputSchema>;

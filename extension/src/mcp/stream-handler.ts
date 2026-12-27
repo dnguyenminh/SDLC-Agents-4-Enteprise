@@ -11,8 +11,8 @@ import { StreamNewlineClamp } from "./stream-newline-clamp";
 const MAX_BUFFER_SIZE = 100;
 
 export class StreamHandler {
-  private buffer: ChatExtToWebviewMessage[] = [];
-  private flushTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Buffer + debounce timer in ONE shared object: every tab view (`forTab`) drains the same queue in order. */
+  private readonly core: { buffer: ChatExtToWebviewMessage[]; timer: ReturnType<typeof setTimeout> | null } = { buffer: [], timer: null };
   private readonly DEBOUNCE_MS = 50;
   private originTabId: string | undefined;
   /** SA4E-445 BB8 — the consecutive-newline clamp of every OPEN stream. */
@@ -44,6 +44,17 @@ export class StreamHandler {
    * the producing tab. */
   getOriginTabId(): string | undefined {
     return this.originTabId;
+  }
+
+  /**
+   * Per-turn view bound to `tabId`: shares this handler's buffer, timer, clamp and
+   * `emit` (and any instance spies), but owns its origin. Concurrent / late turns
+   * therefore never re-stamp each other's events (no shared `setOriginTabId` race).
+   */
+  forTab(tabId: string): StreamHandler {
+    const view = Object.create(this) as StreamHandler;
+    view.originTabId = tabId;
+    return view;
   }
 
   /** Add originTabId to message if set (stamp from the running turn). */
@@ -91,17 +102,18 @@ export class StreamHandler {
     content: string,
     streamId: string
   ): void {
-    this.buffer.push({
+    // Stamp at BUFFER time with this view's own tab: a later turn can never re-stamp it.
+    this.core.buffer.push(this.withOriginTabId({
       type: "chat:streamChunk",
       streamId,
       nodeId,
       eventType,
       content,
       timestamp: new Date().toISOString(),
-    });
+    }));
 
     // Prevent unbounded buffer growth
-    if (this.buffer.length > MAX_BUFFER_SIZE) {
+    if (this.core.buffer.length > MAX_BUFFER_SIZE) {
       this.flush();
       return;
     }
@@ -159,15 +171,26 @@ export class StreamHandler {
     maxAttempts: number,
     delayMs: number,
     error: string,
-    streamId: string
+    streamId: string,
+    success: boolean
   ): void {
     this.flush();
+    // 1D-1: Emit working status for retry events
+    // SA4E-454 1D-1: auto_retry_end ONLY sends working:false when success===false
+    // When success===true, keep working:true with continuing label
+    const working = success;
+    const label = success ? `Retry ${attempt}/${maxAttempts} — continuing...` : `Retry ${attempt}/${maxAttempts} failed — stopping`;
+    this.emit(this.withOriginTabId({
+      type: "chat:workingStatus",
+      working,
+      label,
+    }));
     this.emit(this.withOriginTabId({
       type: "chat:streamChunk",
       streamId,
       nodeId,
       eventType: "retry",
-      content: JSON.stringify({ attempt, maxAttempts, delayMs, error }),
+      content: JSON.stringify({ attempt, maxAttempts, delayMs, error, success }),
       timestamp: new Date().toISOString(),
     }));
   }
@@ -233,9 +256,9 @@ export class StreamHandler {
     this.flush();
     // SA4E-445 BB8: drop the clamp state of the closed streams.
     this.newlineClamp.clear();
-    if (this.flushTimer) {
-      clearTimeout(this.flushTimer);
-      this.flushTimer = null;
+    if (this.core.timer) {
+      clearTimeout(this.core.timer);
+      this.core.timer = null;
     }
   }
 
@@ -246,8 +269,8 @@ export class StreamHandler {
   }
 
   private scheduleFlush(): void {
-    if (this.flushTimer) { return; }
-    this.flushTimer = setTimeout(() => this.flush(), this.DEBOUNCE_MS);
+    if (this.core.timer) { return; }
+    this.core.timer = setTimeout(() => this.flush(), this.DEBOUNCE_MS);
   }
 
   /**
@@ -258,13 +281,11 @@ export class StreamHandler {
    * delivered after the tool block.
    */
   flush(): void {
-    if (this.flushTimer) {
-      clearTimeout(this.flushTimer);
-      this.flushTimer = null;
+    if (this.core.timer) {
+      clearTimeout(this.core.timer);
+      this.core.timer = null;
     }
-    const messages = this.buffer.splice(0);
-    for (const msg of messages) {
-      this.emit(this.withOriginTabId(msg));
-    }
+    // Already stamped at buffer time — emit as-is.
+    for (const msg of this.core.buffer.splice(0)) this.emit(msg);
   }
 }

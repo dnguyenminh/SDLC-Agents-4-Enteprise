@@ -1,0 +1,43 @@
+{
+  "ticket": "SA4E-474",
+  "title": "[P2] Self-Learning Loop: Bật citations + quality_scores + kb_promotion_queue (cơ chế tự học)",
+  "epic": "SA4E-459",
+  "wave": 5,
+  "jiraUrl": "https://jiraassist.atlassian.net/browse/SA4E-474",
+  "jiraStatus": "To Do",
+  "priority": "Medium",
+  "dependsOn": ["SA4E-461", "SA4E-462"],
+  "currentPhase": "requirements",
+  "architecturePattern": "monolith",
+  "autonomyLevel": "L2",
+  "phases": {
+    "requirements": { "status": "done", "file": "BRD.md", "version": 1, "completedAt": "2026-12-22T00:00:00Z" },
+    "specification": { "status": "not_started", "file": "FSD.md", "version": 0 },
+    "design": { "status": "not_started", "file": "TDD.md", "version": 0 },
+    "feedback_loop": { "status": "not_started", "iterations": 0, "maxIterations": 5 },
+    "security_design_review": { "status": "not_started" },
+    "test_planning": { "status": "not_started" },
+    "devops_pipeline_setup": { "status": "not_started" },
+    "implementation": { "status": "not_started" },
+    "security_code_review": { "status": "not_started" },
+    "testing": { "status": "not_started" },
+    "pentest": { "status": "not_started" },
+    "security_deploy_review": { "status": "not_started" },
+    "deployment": { "status": "not_started" }
+  },
+  "notes": "Wave 5 story of epic SA4E-459. Blocked in practice by dependencies SA4E-461 (Wave 2, To Do) and SA4E-462 (Wave 4, To Do) — both must close before DEV. Prod sa4e_db ZERO-WRITE until final user deploy approval (User Master Directive 2026-12-17). D44: dossier managed at wave level.",
+  "lastUpdated": "2026-12-22T00:00:00Z",
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "9/9 PASS",
+    "tests": "9 files / 64 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 14,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  },
+  "realLlmEvidence": { "date": "2026-12-25", "recordedAt": "2026-12-25T02:07:42Z", "provider": "lmstudio", "models": ["qwen-text", "qwen-vl"], "commit": "178efbd5", "summary": "documents/SA4E-462/evidence/lmstudio-real-llm-summary.md", "acReport": "documents/SA4E-459/AC-VERIFICATION-REPORT.md section 7.7" }
+}

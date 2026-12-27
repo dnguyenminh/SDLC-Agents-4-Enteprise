@@ -1,14 +1,9 @@
 /**
- * SA4E-445 PHẦN 9 — the BUDGET GATE of ONE session host.
+ * SA4E-445 PHẦN 9 — the BUDGET GATE of ONE session host (split out of
+ * create-host.ts — one concern per file, ≤200 lines/file).
  *
- * (Split out of create-host.ts — one concern per file, the repo standard keeps
- * every file inside 200 lines and every function inside 20.)
- *
- * THE GATE MEASURES THE SAME CONTEXT THE HOST SENDS:
- *   the base agents files (AGENTS.md family) are compressed + capped BEFORE
- *   the measurement, exactly like `composeAgentsFiles` does on the real path
- *   (SA4E-445 UAT 23:00 — the gate measured the RAW files and falsely
- *   throttled the coordinator).
+ * THE GATE MEASURES THE SAME CONTEXT THE HOST SENDS: the agents files are
+ * compressed + capped BEFORE the measurement, like `composeAgentsFiles` does.
  */
 import { debugLog } from '../../debug-logger';
 import { halveSteeringCap } from '../../pi-agent/budget-gate.js';
@@ -21,25 +16,14 @@ import { tokensOfNames } from './loadout.js';
 import { computeMaxBaseAgentsTokens, SDK_BASE_PROMPT_RESERVE } from './agents-files-cap.js';
 import { buildGateContextFiles, type GateContextFile } from './gate-context-files.js';
 import { resolveHostSkeletonSections } from './host-resources.js';
-import type { ContextBudget } from '../../pi-agent/models/ContextBudget';
+import { proportionalSkeletonCap } from '../../pi-agent/proportional-budget.js';
+import { usableTokensOf, type ContextBudget } from '../../pi-agent/models/ContextBudget';
 import type { SessionGateResult } from '../../pi-agent/session-budget-gate.js';
 import type { SkeletonSections } from '../skeleton/skeleton-types.js';
 import type { HostParts } from './create-host-context.js';
 
-/**
- * SA4E-445: peer workers carry the same 16K window as the coordinator but must
- * also fit tool schemas + the spawn brief, so their skeleton share is scaled to
- * 30% of the static budget (~2.7K tokens of compact file map instead of ~8.1K).
- */
+/** SA4E-445: a peer worker's skeleton share is 30% of the static budget. */
 export const WORKER_SKELETON_BUDGET_RATIO = 0.30;
-
-/**
- * SA4E-445 (UAT 02:50): small-window hosts (<=16K) cannot afford a skeleton —
- * it measured ~2.7K and DOMINATED the static, pushing the request past the
- * real 8960 window. Workers on 32K+ keep the 30% map; the coordinator keeps
- * the full share.
- */
-export const WORKER_SKELETON_MAX_WINDOW = 16384;
 
 /** A file the gate measures (the path is optional — the skeleton has none). */
 export interface GateFile {
@@ -65,11 +49,6 @@ export interface HostGate {
   steeringBudget: ContextBudget;
 }
 
-/** True when this host navigates WITHOUT a skeleton (a worker on a small window). */
-function isWorkerLean(parts: HostParts): boolean {
-  return parts.opts.isVerifier === true || parts.governance.budget.nCtx <= WORKER_SKELETON_MAX_WINDOW;
-}
-
 /** The gate's VIEW of the project context files (the capped AGENTS.md family). */
 function gateContextFiles(parts: HostParts): GateContextFile[] {
   const { opts, governance, runtime, loadout } = parts;
@@ -79,7 +58,7 @@ function gateContextFiles(parts: HostParts): GateContextFile[] {
     engineFiles: runtime.engineFiles,
     toolSchemaTokens: loadout.loadout.schemaTokens,
     workspacePrompt: governance.workspacePrompt,
-    tierSmall: governance.tier === 'small',
+    tierSmall: governance.tier === 'small', usable: usableTokensOf(governance.budget),
   });
   return buildGateContextFiles({
     files: rawCtxFiles,
@@ -94,21 +73,31 @@ function tokensOfFiles(files: ReadonlyArray<{ content: string }>): number {
   return files.reduce((sum, file) => sum + estimateTokenCount(file.content), 0);
 }
 
-/**
- * The static budget the skeleton may spend.
- *
- * SA4E-445: allocate the static budget so skeleton + ctxFiles + engine +
- * wsPrompt + toolSchema <= staticBudget. The coordinator's skeleton used to be
- * the FULL staticBudget (8236) which, with the full ctxFiles (7253), overflowed.
- */
-export function resolveSkeletonBudget(parts: HostParts, gateCtxFiles: ReadonlyArray<{ content: string }>): number {
-  const { governance, runtime, loadout, opts } = parts;
-  if (isWorkerLean(parts)) return 0;
-  if (opts.isPeerWorker) return Math.floor(governance.budget.staticBudget * WORKER_SKELETON_BUDGET_RATIO);
+/** The static the COORDINATOR may spend on the skeleton (everything not reserved). */
+function coordinatorSkeletonRemaining(parts: HostParts, gateCtxFiles: ReadonlyArray<{ content: string }>): number {
+  const { governance, runtime, loadout } = parts;
   const reserved = tokensOfFiles(gateCtxFiles) + tokensOfFiles(runtime.engineFiles)
     + estimateTokenCount(governance.workspacePrompt) + loadout.loadout.schemaTokens
     + estimateTokenCount(governance.tierPersona ?? '') + SDK_BASE_PROMPT_RESERVE + 500;
   return Math.max(0, governance.budget.staticBudget - reserved);
+}
+
+
+/**
+ * The static budget the skeleton may spend — skeleton + ctxFiles + engine +
+ * wsPrompt + toolSchema <= staticBudget (SA4E-445); the dot 8.4 proportional
+ * cap binds on top (14% coordinator [0, 12K] / 8% worker with a 1.2K floor).
+ */
+export function resolveSkeletonBudget(parts: HostParts, gateCtxFiles: ReadonlyArray<{ content: string }>): number {
+  const { governance, opts } = parts;
+  if (opts.isVerifier === true) return 0;
+  const usable = usableTokensOf(governance.budget);
+  const cap = proportionalSkeletonCap(usable, opts.isPeerWorker === true);
+  if (cap <= 0) return 0;
+  const remaining = opts.isPeerWorker
+    ? Math.floor(governance.budget.staticBudget * WORKER_SKELETON_BUDGET_RATIO)
+    : coordinatorSkeletonRemaining(parts, gateCtxFiles);
+  return Math.max(0, Math.min(remaining, cap));
 }
 
 /** The files the gate measures (the context files + the skeleton + the engine). */
@@ -147,12 +136,12 @@ function logBudgetBreakdown(
 ): void {
   const { governance, runtime, loadout, opts } = parts;
   try {
-    const skelEntries = runtime.skeletonRuntime.injector.gateEntries(sections);
+    const skel = runtime.skeletonRuntime.injector.gateEntries(sections);
     debugLog(
       `[PiSessionHost] budget for ${opts.activeAgentId ?? '?'} (worker=${!!opts.isPeerWorker}): ` +
       `runtimeStatic=${runtimeStaticCount ?? 'n/a'}, toolSchema=${loadout.loadout.schemaTokens}, ` +
       `staticBudget=${governance.budget.staticBudget}, persona=${(governance.tierPersona ?? '').length}ch | ` +
-      `parts: ctxFiles=${tokensOfFiles(ctxFiles)}, skeleton=${tokensOfFiles(skelEntries)}, engine=${tokensOfFiles(runtime.engineFiles)}, ` +
+      `parts: ctxFiles=${tokensOfFiles(ctxFiles)}, skeleton=${tokensOfFiles(skel)}, engine=${tokensOfFiles(runtime.engineFiles)}, ` +
       `wsPrompt=${estimateTokenCount(governance.workspacePrompt)}`
     );
   } catch { /* diagnostics must never break the turn */ }
@@ -169,16 +158,29 @@ async function measureAssembly(
   );
 }
 
+/** The fallback static estimate when the runtime tokenizer is unavailable (dot 8.6 Muc 2). */
+function estimateStaticOfAssembly(
+  parts: HostParts, ctxFiles: GateContextFile[], sections: SkeletonSections,
+): number {
+  const { governance, runtime, loadout } = parts;
+  const skeleton = runtime.skeletonRuntime.injector.gateEntries(sections);
+  return tokensOfFiles(ctxFiles) + tokensOfFiles(skeleton) + tokensOfFiles(runtime.engineFiles)
+    + estimateTokenCount(governance.workspacePrompt) + loadout.loadout.schemaTokens
+    + estimateTokenCount(governance.tierPersona ?? '') + SDK_BASE_PROMPT_RESERVE;
+}
+
 /** Measure the static assembly and run the budget gate of ONE host. */
 export async function resolveHostGate(parts: HostParts): Promise<HostGate> {
   const { governance, runtime, opts } = parts;
   const ctxFiles = gateContextFiles(parts);
   const skeletonBudget = resolveSkeletonBudget(parts, ctxFiles);
   const sections = await resolveHostSkeletonSections(
-    runtime.skeletonRuntime, opts.workspaceRoot, skeletonBudget, runtime.engineCtx,
+    runtime.skeletonRuntime, opts.workspaceRoot, skeletonBudget, runtime.engineCtx, governance.budget.nCtx,
   );
   const gateFiles = assembledGateFiles(parts, ctxFiles, sections);
   const runtimeStaticCount = await measureAssembly(parts, gateFiles);
+  // dot 8.6 Muc 2: the compaction settings subtract the REAL static (or the best fallback estimate).
+  governance.compactionStaticTokens.value = runtimeStaticCount ?? estimateStaticOfAssembly(parts, ctxFiles, sections);
   logBudgetBreakdown(parts, ctxFiles, sections, runtimeStaticCount);
   const gate = runGate(parts, gateFiles, runtimeStaticCount);
   runtime.skeletonRuntime.injector.telemetry(sections, gate);

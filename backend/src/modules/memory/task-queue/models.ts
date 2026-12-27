@@ -40,6 +40,14 @@ export interface PendingTask {
   created_at: string;
   started_at: string | null;
   completed_at: string | null;
+  /** SA4E-468: sha256 of the canonical payload — the dedupe key (TDD §7.1). */
+  content_hash?: string | null;
+  /** SA4E-468: the earliest time the task may be claimed again — the backoff gate (TDD §7.2). */
+  next_attempt_at?: string | null;
+  /** SA4E-468: the materialised error classification (TDD §4.5). */
+  error_class?: string | null;
+  /** SA4E-468: the dead-letter marker — set ⇒ terminal, excluded from every retry path (TDD §7.3). */
+  dead_lettered_at?: string | null;
 }
 
 export interface CreateTaskInput {

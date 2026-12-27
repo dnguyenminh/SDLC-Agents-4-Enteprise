@@ -1,0 +1,978 @@
+
+ RUN  v4.1.12 C:/projects/kiro/SDLC-Agents-4-Enterprise/backend
+
+{"level":40,"time":1798158343463,"pid":47580,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_VECTOR_DEGRADE","reason":"pg vector down","timestamp":"2026-12-25T00:25:43.461Z","actor":"tester","project_id":"proj-degrade","msg":"vector leg failed — degrading to the remaining legs"}
+{"level":50,"time":1798158343465,"pid":47580,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","leg":"bm25","reason":"fts boom","project_id":"proj-degrade","msg":"HYBRID_LEG_ERROR"}
+{"level":50,"time":1798158343465,"pid":47580,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","leg":"graph","reason":"graph exploded","project_id":"proj-degrade","msg":"HYBRID_LEG_ERROR"}
+{"level":40,"time":1798158343466,"pid":47580,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_VECTOR_DEGRADE","reason":"v","timestamp":"2026-12-25T00:25:43.466Z","actor":"tester","project_id":"proj-degrade","msg":"vector leg failed — degrading to the remaining legs"}
+{"level":50,"time":1798158343466,"pid":47580,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","leg":"bm25","reason":"b","project_id":"proj-degrade","msg":"HYBRID_LEG_ERROR"}
+{"level":50,"time":1798158343466,"pid":47580,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","leg":"graph","reason":"g","project_id":"proj-degrade","msg":"HYBRID_LEG_ERROR"}
+{"level":40,"time":1798158343466,"pid":47580,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_VECTOR_DEGRADE","reason":"vec","timestamp":"2026-12-25T00:25:43.466Z","actor":"tester","project_id":"proj-degrade","msg":"vector leg failed — degrading to the remaining legs"}
+{"level":50,"time":1798158343466,"pid":47580,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","leg":"bm25","reason":"bm","project_id":"proj-degrade","msg":"HYBRID_LEG_ERROR"}
+ ✓ |unit| src/modules/memory/engine/hybrid/__tests__/DegradeHandler.test.ts (6 tests) 9ms
+ ✓ |unit| src/config/kb-rag/__tests__/kb-rag-resolver.test.ts (11 tests) 16ms
+ ✓ |unit| src/modules/memory/__tests__/IncludeWorkerFindings.unit.test.ts (12 tests) 11ms
+{"level":50,"time":1798158343565,"pid":33124,"hostname":"WIN-LK2TQOOAELR","name":"query-embed-guard","operation":"HYBRID_SEARCH","reason":"query embedding model 'some/other-model' is not the index model 'Xenova/paraphrase-multilingual-MiniLM-L12-v2' (hash fallback 'sin-hash-fallback' is never comparable)","timestamp":"2026-12-25T00:25:43.564Z","actor":"tester","project_id":"proj-guard","code":"EMBEDDING_MODEL_MISMATCH","msg":"QUERY_EMBED_GUARD_REJECT"}
+{"level":50,"time":1798158343566,"pid":33124,"hostname":"WIN-LK2TQOOAELR","name":"query-embed-guard","operation":"HYBRID_SEARCH","reason":"query embedding model 'sin-hash-fallback' is not the index model 'Xenova/paraphrase-multilingual-MiniLM-L12-v2' (hash fallback 'sin-hash-fallback' is never comparable)","timestamp":"2026-12-25T00:25:43.566Z","actor":"tester","project_id":"proj-guard","code":"EMBEDDING_MODEL_MISMATCH","msg":"QUERY_EMBED_GUARD_REJECT"}
+{"level":50,"time":1798158343566,"pid":33124,"hostname":"WIN-LK2TQOOAELR","name":"query-embed-guard","operation":"HYBRID_SEARCH","reason":"query embedding has 383 dimensions, expected 384","timestamp":"2026-12-25T00:25:43.566Z","actor":"tester","project_id":"proj-guard","code":"EMBEDDING_DIMENSION_MISMATCH","msg":"QUERY_EMBED_GUARD_REJECT"}
+{"level":50,"time":1798158343566,"pid":33124,"hostname":"WIN-LK2TQOOAELR","name":"query-embed-guard","operation":"HYBRID_SEARCH","reason":"query embedding model 'sin-hash-fallback' is not the index model 'Xenova/paraphrase-multilingual-MiniLM-L12-v2' (hash fallback 'sin-hash-fallback' is never comparable)","timestamp":"2026-12-25T00:25:43.566Z","actor":"tester","project_id":"proj-guard","code":"EMBEDDING_MODEL_MISMATCH","msg":"QUERY_EMBED_GUARD_REJECT"}
+ ✓ |unit| src/modules/memory/engine/hybrid/__tests__/QueryEmbedGuard.test.ts (7 tests) 6ms
+{"level":30,"time":1798158345319,"pid":23320,"hostname":"WIN-LK2TQOOAELR","name":"pg-memory-schema","statements":47,"failed":1,"msg":"[pg-memory-schema] memory base tables ensured"}
+{"level":30,"time":1798158345347,"pid":23320,"hostname":"WIN-LK2TQOOAELR","name":"fts-recreation","msg":"[fts] PostgreSQL tsvector infrastructure created"}
+{"level":30,"time":1798158345441,"pid":36240,"hostname":"WIN-LK2TQOOAELR","name":"pg-memory-schema","statements":47,"failed":1,"msg":"[pg-memory-schema] memory base tables ensured"}
+{"level":30,"time":1798158345461,"pid":36240,"hostname":"WIN-LK2TQOOAELR","name":"fts-recreation","msg":"[fts] PostgreSQL tsvector infrastructure created"}
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridSearchService.test.ts > SA4E-461 IT — HybridSearchService (SQLite) > UT-HSS-01: full flow — ranked results, no degrade, no leg errors
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridSearch.fixes461.test.ts > SA4E-461 fixes — hybrid retrieval > UT-461-DEG-01: an embedder that throws degrades to lexical-only with a reason
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":40,"time":1798158345674,"pid":33788,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-fusion","err":"SQLITE_ERROR: sqlite3 result code 1: no such table: entry_outcomes","msg":"[hybrid-fusion] outcome priming failed - neutral outcome factor"}
+{"level":40,"time":1798158345675,"pid":31284,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_VECTOR_DEGRADE","reason":"query embedding failed: onnx runtime crashed","timestamp":"2026-12-25T00:25:45.675Z","actor":"tester","project_id":"proj-461-fix","msg":"vector leg failed — degrading to the remaining legs"}
+{"level":40,"time":1798158345679,"pid":31284,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-fusion","err":"SQLITE_ERROR: sqlite3 result code 1: no such table: entry_outcomes","msg":"[hybrid-fusion] outcome priming failed - neutral outcome factor"}
+{"level":40,"time":1798158345702,"pid":31284,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-vector-leg","projectId":"proj-461-fix","skipped":1,"expectedModel":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","expectedDimensions":384,"msg":"[hybrid-vector-leg] skipping vectors of another model/dimension (reindex required)"}
+{"level":50,"time":1798158345736,"pid":33788,"hostname":"WIN-LK2TQOOAELR","name":"query-embed-guard","operation":"HYBRID_SEARCH","reason":"query embedding model 'sin-hash-fallback' is not the index model 'Xenova/paraphrase-multilingual-MiniLM-L12-v2' (hash fallback 'sin-hash-fallback' is never comparable)","timestamp":"2026-12-25T00:25:45.736Z","actor":"tester","project_id":"proj-svc-a","code":"EMBEDDING_MODEL_MISMATCH","msg":"QUERY_EMBED_GUARD_REJECT"}
+ ✓ |unit| src/modules/memory/engine/hybrid/__tests__/HybridSearch.fixes461.test.ts (4 tests) 224ms
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridSearchService.test.ts > SA4E-461 IT — HybridSearchService (SQLite) > UT-HSS-05: vector-leg failure degrades WITH the flag (IC-55/AC2.10)
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":40,"time":1798158345793,"pid":33788,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_VECTOR_DEGRADE","reason":"SQLITE_ERROR: sqlite3 result code 1: no such table: knowledge_chunk_vector","timestamp":"2026-12-25T00:25:45.793Z","actor":"tester","project_id":"proj-svc-a","msg":"vector leg failed — degrading to the remaining legs"}
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridSearchService.test.ts > SA4E-461 IT — HybridSearchService (SQLite) > UT-HSS-06: project isolation end-to-end — zero cross-tenant results (AC2.6)
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridSearchService.test.ts > SA4E-461 IT — HybridSearchService (SQLite) > UT-HSS-07: packaged context with source labels (IC-48)
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridDefaultGate.test.ts > SA4E-459 A5 gate — hybrid flag ON (SQLite) > GATE-A1: two users, same project — neither sees the other personal (WORKSPACE) entry
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridSearchService.test.ts > SA4E-461 IT — HybridSearchService (SQLite) > UT-HSS-08: valid zero-result (empty corpus in the project) is NOT an error
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":40,"time":1798158345794,"pid":33788,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-fusion","err":"SQLITE_ERROR: sqlite3 result code 1: no such table: entry_outcomes","msg":"[hybrid-fusion] outcome priming failed - neutral outcome factor"}
+{"level":40,"time":1798158345817,"pid":33788,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-fusion","err":"SQLITE_ERROR: sqlite3 result code 1: no such table: entry_outcomes","msg":"[hybrid-fusion] outcome priming failed - neutral outcome factor"}
+{"level":40,"time":1798158345851,"pid":33788,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-fusion","err":"SQLITE_ERROR: sqlite3 result code 1: no such table: entry_outcomes","msg":"[hybrid-fusion] outcome priming failed - neutral outcome factor"}
+{"level":50,"time":1798158345761,"pid":33788,"hostname":"WIN-LK2TQOOAELR","name":"query-embed-guard","operation":"HYBRID_SEARCH","reason":"query embedding has 2 dimensions, expected 384","timestamp":"2026-12-25T00:25:45.761Z","actor":"tester","project_id":"proj-svc-a","code":"EMBEDDING_DIMENSION_MISMATCH","msg":"QUERY_EMBED_GUARD_REJECT"}
+ ✓ |unit| src/modules/memory/engine/hybrid/__tests__/HybridSearchService.test.ts (8 tests) 354ms
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridDefaultGate.test.ts > SA4E-459 A5 gate — hybrid flag ON (SQLite) > GATE-A1: two users, same project — neither sees the other personal (WORKSPACE) entry
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridDefaultGate.test.ts > SA4E-459 A5 gate — hybrid flag ON (SQLite) > GATE-B1: the vector and graph legs surface the held entry, fusion drops it for everyone
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridDefaultGate.test.ts > SA4E-459 A5 gate — hybrid flag ON (SQLite) > GATE-B1: the vector and graph legs surface the held entry, fusion drops it for everyone
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridDefaultGate.test.ts > SA4E-459 A5 gate — hybrid flag ON (SQLite) > GATE-B2: a resolved hold makes the entry searchable again
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+ ✓ |unit| src/modules/memory/chunking/__tests__/GovernedChunkIngest.idempotent-pg.test.ts (1 test) 1101ms
+{"level":40,"time":1798158345906,"pid":44152,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-vector-leg","msg":"VectorLeg called without projectId — refusing (fail-closed)"}
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridDefaultGate.test.ts > SA4E-459 A5 gate — hybrid flag ON (SQLite) > GATE-D1: embedding failure => lexical-only result, degraded flag and a warning log
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+ ✓ |unit| src/modules/memory/engine/hybrid/__tests__/HybridDefaultGate.test.ts (5 tests) 225ms
+ ✓ |unit| src/modules/memory/chunking/__tests__/BR16-write-path-stamp-pg.test.ts (2 tests) 1086ms
+{"level":30,"time":1798158346095,"pid":44152,"hostname":"WIN-LK2TQOOAELR","name":"embedding-service","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","cacheDir":"C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\.code-intel\\models-cache","dtype":"q8","msg":"Loading ONNX embedding model"}
+{"level":40,"time":1798158346220,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"memory-tool-dispatcher","entry":"C:\\Users\\ASUS\\projects\\main","reason":"does not exist or is not a directory","msg":"Allowlist entry does not exist — startup continues (BR-15)"}
+{"level":40,"time":1798158346222,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"memory-tool-dispatcher","entry":"C:\\Users\\ASUS\\orca\\workspaces\\SA4E-394-2","reason":"does not exist or is not a directory","msg":"Allowlist entry does not exist — startup continues (BR-15)"}
+{"level":40,"time":1798158346222,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"memory-tool-dispatcher","entry":"C:\\temp\\test-wt","reason":"does not exist or is not a directory","msg":"Allowlist entry does not exist — startup continues (BR-15)"}
+{"level":50,"time":1798158346240,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"memory-tool-dispatcher","err":"Database connection is not available","entryId":1,"type":"CONTEXT","msg":"[graph] Failed to upsert graph node"}
+{"level":50,"time":1798158346261,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"memory-tool-dispatcher","err":"Database connection is not available","entryId":2,"type":"CONTEXT","msg":"[graph] Failed to upsert graph node"}
+{"level":50,"time":1798158346273,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"memory-tool-dispatcher","err":"Database connection is not available","entryId":3,"type":"CONTEXT","msg":"[graph] Failed to upsert graph node"}
+{"level":30,"time":1798158346373,"pid":50168,"hostname":"WIN-LK2TQOOAELR","name":"pg-memory-schema","statements":47,"failed":1,"msg":"[pg-memory-schema] memory base tables ensured"}
+{"level":30,"time":1798158346396,"pid":50168,"hostname":"WIN-LK2TQOOAELR","name":"fts-recreation","msg":"[fts] PostgreSQL tsvector infrastructure created"}
+{"level":30,"time":1798158346441,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346442,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346444,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346446,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+ ✓ |unit| src/modules/memory/self-learning/__tests__/self-learning.parity.test.ts (2 tests) 541ms
+{"level":30,"time":1798158346507,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346533,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158346563,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346567,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":30,"time":1798158346571,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1798158346571,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346573,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346575,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346576,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346578,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1798158346578,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346579,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1798158346579,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158346584,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"engine-schema","msg":"[engine-schema] index + V6/V7/V8 tables ensured"}
+{"level":30,"time":1798158346589,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346598,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346604,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346606,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1798158346445,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346489,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346464,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346468,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346469,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346470,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346470,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346470,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158346610,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346621,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346623,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158346629,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346633,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158346635,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346636,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158346636,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-xhLteQ\\index.db"}
+{"level":30,"time":1798158346638,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346637,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346626,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":30,"time":1798158346642,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346643,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346643,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158346643,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-AsQI3Y\\index.db"}
+{"level":50,"time":1798158346579,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346611,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346591,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346593,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346593,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346594,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346594,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346594,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158346649,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":50,"time":1798158346652,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346658,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158346659,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+stdout | src/modules/memory/__tests__/IncludeWorkerFindings.it.test.ts > SA4E-468 IT — include_worker_findings (fail-closed, session-scoped) > E-6: without the flag WORKER_FINDING and WORKER_TASK stay excluded
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":50,"time":1798158346665,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158346664,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346665,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158346666,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-GaA4Ig\\index.db"}
+{"level":50,"time":1798158346577,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346601,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346590,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346591,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346591,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346592,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346592,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346592,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158346606,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346631,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346618,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346619,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346619,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346620,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346620,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346620,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158346675,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346676,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346677,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346678,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1798158346679,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":50,"time":1798158346685,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158346692,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346691,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346691,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346693,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346695,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158346698,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346698,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":40,"time":1798158346696,"pid":23676,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE","reason":"HYBRID_CHUNK_SCHEMA_MISSING","project_id":"proj-no-chunk","msg":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE"}
+{"level":50,"time":1798158346699,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346701,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158346706,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158346715,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridSearchService.chunk-schema.test.ts > BUG-SA4E-461 — hybrid search without the chunk store > mem_search (default ON) degrades to lexical-only: explicit warning + the lexical hit, never an error
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":30,"time":1798158346716,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346720,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346722,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346723,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158346723,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-DZkt3f\\index.db"}
+{"level":30,"time":1798158346726,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158346728,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346732,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158346734,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":50,"time":1798158346658,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346682,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346667,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346668,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346668,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346668,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346668,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346669,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158346737,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158346739,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346739,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158346739,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":50,"time":1798158346739,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-1YXjJx\\index.db"}
+{"level":50,"time":1798158346678,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346707,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346693,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346696,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346697,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346698,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346699,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346699,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158346743,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346743,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346744,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158346747,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":50,"time":1798158346747,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":50,"time":1798158346744,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-myES2x\\index.db"}
+{"level":50,"time":1798158346695,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346716,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346707,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346707,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346707,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346708,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346708,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346708,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158346749,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346750,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158346751,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158346758,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346758,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346759,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346751,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-sgNyFC\\index.db"}
+{"level":50,"time":1798158346701,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346719,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346710,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346710,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346710,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346711,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346711,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346711,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158346760,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158346764,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346765,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346765,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158346764,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346765,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346766,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346767,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346767,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1798158346770,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+stdout | src/modules/memory/engine/hybrid/__tests__/HybridSearchService.chunk-schema.test.ts > BUG-SA4E-461 — hybrid search without the chunk store > mem_search with the flag OFF never touches the chunk store (no warning)
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":30,"time":1798158346776,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346776,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346777,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346777,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+ ✓ |unit| src/modules/memory/engine/hybrid/__tests__/HybridSearchService.chunk-schema.test.ts (4 tests) 307ms
+{"level":30,"time":1798158346791,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346792,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346798,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346800,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158346803,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346805,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346804,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158346808,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346808,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158346809,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":50,"time":1798158346808,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-COvesr\\index.db"}
+{"level":50,"time":1798158346760,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346787,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346771,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346771,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346772,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346772,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346772,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346772,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158346811,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346815,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":50,"time":1798158346815,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158346814,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346816,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158346818,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346823,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346825,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346825,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":30,"time":1798158346825,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346826,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158346826,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346827,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+stdout | src/modules/memory/__tests__/ExplicitZeroResult.test.ts > SA4E-461 UT — ExplicitZeroResult (IC-52/AC2.8) — flag OFF (legacy contract) > UT-EZR-03: valid project context + empty corpus => valid zero-result (legacy shape)
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":30,"time":1798158346831,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346826,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-cbkfrB\\index.db"}
+{"level":50,"time":1798158346777,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346791,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346784,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346785,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346785,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346785,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346786,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346786,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158346832,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158346816,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-HwhqRs\\index.db"}
+{"level":50,"time":1798158346767,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346782,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346774,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346775,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346775,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346775,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346776,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346776,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158346833,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-Faib6d\\index.db"}
+{"level":50,"time":1798158346770,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346796,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346783,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346785,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346785,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346785,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346786,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346787,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158346838,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":50,"time":1798158346837,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":50,"time":1798158346843,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158346848,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346848,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":30,"time":1798158346848,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346848,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346849,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346850,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158346851,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":50,"time":1798158346850,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346851,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158346858,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346858,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346861,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346862,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158346862,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158346865,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346866,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346871,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346871,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158346872,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":50,"time":1798158346871,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-Gg1rAw\\index.db"}
+{"level":50,"time":1798158346827,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346845,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346834,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346836,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346836,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346836,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346836,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346837,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158346875,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346879,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":50,"time":1798158346880,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158346886,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346887,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158346889,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346889,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346890,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":30,"time":1798158346889,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":50,"time":1798158346890,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158346894,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346894,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+stdout | src/modules/memory/__tests__/IncludeWorkerFindings.it.test.ts > SA4E-468 IT — include_worker_findings (fail-closed, session-scoped) > E-9: the flag with a session prefix returns ONLY that session and never a WORKER_TASK
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":50,"time":1798158346887,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-X6tmQ4\\index.db"}
+{"level":50,"time":1798158346850,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346861,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346855,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346855,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346856,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346856,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346856,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346856,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158346898,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346898,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158346904,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158346905,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":50,"time":1798158346898,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-sCyW4D\\index.db"}
+{"level":50,"time":1798158346851,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346869,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346861,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346862,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346862,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346862,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346862,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346862,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158346911,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158346912,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346912,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346917,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":30,"time":1798158346918,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346918,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346920,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158346920,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346920,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1798158346920,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-Uwc4xs\\index.db"}
+{"level":50,"time":1798158346862,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346888,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346873,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346874,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346875,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346876,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346876,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346877,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158346923,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346923,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346924,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346925,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158346928,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":50,"time":1798158346929,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158346933,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346936,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346937,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158346937,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-ICRyTo\\index.db"}
+{"level":50,"time":1798158346890,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346906,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346896,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346897,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346898,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346898,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346899,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346899,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158346939,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346940,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346941,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346941,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158346942,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":50,"time":1798158346943,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158346947,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346952,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346953,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158346954,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346954,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158346955,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158346959,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158346962,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346965,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158346966,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346967,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346968,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158346971,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346972,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":40,"time":1798158346972,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE","reason":"HYBRID_CHUNK_SCHEMA_MISSING","project_id":"proj-ezr","msg":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE"}
+{"level":30,"time":1798158346975,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+stdout | src/modules/memory/__tests__/ExplicitZeroResult.test.ts > SA4E-461 UT — ExplicitZeroResult — hybrid ON by default > UT-EZR-03d: default (no override) on a DB without the chunk store => lexical-only zero-result + explicit warning
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":30,"time":1798158346977,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+stdout | src/modules/memory/__tests__/IncludeWorkerFindings.it.test.ts > SA4E-468 IT — include_worker_findings (fail-closed, session-scoped) > IM-3: no cross-session leak — (a) no prefix is rejected, (b) session A never returns session B rows
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":50,"time":1798158346968,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-lAbcCv\\index.db"}
+{"level":50,"time":1798158346925,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346937,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346930,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346931,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346931,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346931,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346931,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346931,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158346980,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":50,"time":1798158346972,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-8QXAdd\\index.db"}
+{"level":50,"time":1798158346920,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346941,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346930,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346931,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346931,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346932,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346932,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346933,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158346982,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":50,"time":1798158346985,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158346985,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1798158346987,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":50,"time":1798158346987,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158346991,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158346994,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158346994,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":30,"time":1798158346995,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158346996,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158346995,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158346996,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1798158346996,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-Gq3OqN\\index.db"}
+{"level":50,"time":1798158346954,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346971,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346962,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346963,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346964,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346964,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346964,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346964,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158347002,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+stdout | src/modules/memory/__tests__/SA4E-331-CrossProjectIsolation.test.ts > SA4E-331 UT — mem_search cross-project access control (flag OFF = legacy contract; hybrid ON case at the end) > mem_search finds PROJECT entries for same project
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":30,"time":1798158347012,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347013,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347013,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347014,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347014,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":50,"time":1798158346987,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-Nc9MTm\\index.db"}
+{"level":50,"time":1798158346941,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158346958,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158346948,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158346949,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158346949,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158346949,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158346949,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158346949,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158347021,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158347023,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347028,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347031,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347031,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":30,"time":1798158347031,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347032,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347032,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158347032,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347034,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":40,"time":1798158347037,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE","reason":"HYBRID_CHUNK_SCHEMA_MISSING","project_id":"app-A","msg":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE"}
+stdout | src/modules/memory/__tests__/IncludeWorkerFindings.it.test.ts > SA4E-468 IT — include_worker_findings (fail-closed, session-scoped) > E-6/E-9 with hybrid ON (default), DB without the chunk store: lexical-only degrade, warned, same exclusion + session scoping
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+stdout | src/modules/memory/__tests__/IncludeWorkerFindings.it.test.ts > SA4E-468 IT — include_worker_findings (fail-closed, session-scoped) > E-6/E-9 with hybrid ON (default), DB without the chunk store: lexical-only degrade, warned, same exclusion + session scoping
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":30,"time":1798158347044,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":50,"time":1798158347032,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-e5TQp5\\index.db"}
+{"level":50,"time":1798158346996,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347008,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347001,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347002,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347002,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347002,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347002,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347002,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":40,"time":1798158347040,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE","reason":"HYBRID_CHUNK_SCHEMA_MISSING","project_id":"app-A","msg":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE"}
+{"level":50,"time":1798158347048,"pid":25440,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158347049,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+ ✓ |unit| src/modules/memory/__tests__/IncludeWorkerFindings.it.test.ts (6 tests) 582ms
+{"level":30,"time":1798158347055,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347056,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158347056,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158347067,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347073,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347076,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347076,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+stdout | src/modules/memory/__tests__/SA4E-331-CrossProjectIsolation.test.ts > SA4E-331 UT — mem_search cross-project access control (flag OFF = legacy contract; hybrid ON case at the end) > mem_search does not find PROJECT entries for different project
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+stdout | src/modules/memory/__tests__/MemSearchScopeAndPending.it.test.ts > SA4E-445 JJ14 — pending block opt-in (flag OFF = legacy contract; hybrid ON case at the end) > AC#2: default (no include_pending) does NOT contain pending block
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":40,"time":1798158347081,"pid":50168,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_VECTOR_DEGRADE","reason":"query embedding failed: onnx runtime crashed","timestamp":"2026-12-25T00:25:47.081Z","actor":"user-a","project_id":"proj-gate-461","msg":"vector leg failed — degrading to the remaining legs"}
+{"level":50,"time":1798158347076,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-WevKDs\\index.db"}
+{"level":50,"time":1798158347032,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347049,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347041,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347041,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347041,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347041,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347042,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347042,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158347087,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":50,"time":1798158347056,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-9W5uDc\\index.db"}
+{"level":50,"time":1798158347014,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347029,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347020,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347020,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347020,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347021,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347021,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347021,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158347093,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158347098,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347099,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347101,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347102,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347106,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347107,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347109,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347110,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347125,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158347126,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+ ✓ |unit| src/modules/memory/engine/hybrid/__tests__/HybridDefaultGate.pg.test.ts (4 tests) 1609ms
+{"level":30,"time":1798158347132,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347134,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347136,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347139,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":30,"time":1798158347139,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":50,"time":1798158347139,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158347139,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-p8etBl\\index.db"}
+{"level":50,"time":1798158347102,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347122,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347113,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347114,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347115,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347116,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347116,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347116,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158347142,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347143,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+stdout | src/modules/memory/__tests__/MemSearchScopeAndPending.it.test.ts > SA4E-445 JJ14 — pending block opt-in (flag OFF = legacy contract; hybrid ON case at the end) > AC#3: include_pending: true returns pending block
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":50,"time":1798158347149,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":50,"time":1798158347143,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-ZC7Fdn\\index.db"}
+{"level":50,"time":1798158347110,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347124,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347115,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347117,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347117,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347118,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347118,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347118,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158347155,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158347160,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347160,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347162,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347163,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347167,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347168,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347170,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347171,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347177,"pid":37772,"hostname":"WIN-LK2TQOOAELR","name":"embedding-service","modelId":"Xenova/paraphrase-multilingual-MiniLM-L12-v2","cacheDir":"C:\\projects\\kiro\\SDLC-Agents-4-Enterprise\\.code-intel\\models-cache","dtype":"q8","msg":"Loading ONNX embedding model"}
+{"level":30,"time":1798158347190,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158347191,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158347197,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347197,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347201,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347202,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347206,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347206,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158347206,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347207,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158347207,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-VzIcI3\\index.db"}
+{"level":50,"time":1798158347175,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347177,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347177,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347178,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347178,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347178,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158347163,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347185,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347213,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+stdout | src/modules/memory/__tests__/MemSearchScopeAndPending.it.test.ts > SA4E-445 JJ14 — pending block opt-in (flag OFF = legacy contract; hybrid ON case at the end) > pending block returns max 10 newest entries
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":30,"time":1798158347220,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347220,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347221,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347221,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1798158347207,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-6ttwsT\\index.db"}
+{"level":50,"time":1798158347171,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347188,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347181,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347182,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347182,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347182,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347182,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347183,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158347226,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158347235,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347236,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347237,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347237,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347238,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158347246,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347250,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158347251,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347255,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347256,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158347256,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+stdout | src/modules/memory/__tests__/SA4E-331-CrossProjectIsolation.test.ts > SA4E-331 UT — mem_search cross-project access control (flag OFF = legacy contract; hybrid ON case at the end) > mem_search scope=all WITH project context returns results (regression: was fail-closed)
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":30,"time":1798158347261,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":50,"time":1798158347256,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-T1dzav\\index.db"}
+{"level":50,"time":1798158347221,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347233,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347226,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347227,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347227,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347227,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347228,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347228,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158347266,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347267,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":50,"time":1798158347267,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+stdout | src/modules/memory/__tests__/MemSearchScopeAndPending.it.test.ts > SA4E-445 JJ14 — pending block opt-in (flag OFF = legacy contract; hybrid ON case at the end) > pending block is scoped to project
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":50,"time":1798158347267,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-LHfnCZ\\index.db"}
+{"level":30,"time":1798158347276,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347237,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347248,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347242,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347243,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347243,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347243,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347244,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347244,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158347277,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347278,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347278,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1798158347285,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158347293,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347294,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347294,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347295,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347299,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158347302,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"pg-memory-schema","statements":47,"failed":1,"msg":"[pg-memory-schema] memory base tables ensured"}
+{"level":30,"time":1798158347309,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347312,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347315,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347316,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158347318,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+stdout | src/modules/memory/__tests__/SA4E-331-CrossProjectIsolation.test.ts > SA4E-331 UT — mem_search cross-project access control (flag OFF = legacy contract; hybrid ON case at the end) > mem_search scope=all does not leak other projects (SA4E-331 preserved)
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":50,"time":1798158347316,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-8HfKLV\\index.db"}
+{"level":50,"time":1798158347278,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347295,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347287,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347288,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347288,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347288,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347289,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347289,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":30,"time":1798158347330,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":50,"time":1798158347331,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158347336,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347342,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347343,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158347343,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347344,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347345,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347346,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":40,"time":1798158347354,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE","reason":"HYBRID_CHUNK_SCHEMA_MISSING","project_id":"app-A","msg":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE"}
+stdout | src/modules/memory/__tests__/MemSearchScopeAndPending.it.test.ts > SA4E-445 JJ14 — pending block opt-in (flag OFF = legacy contract; hybrid ON case at the end) > hybrid ON (default) on a DB without the chunk store: lexical-only degrade keeps the pending opt-in and warns
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+stdout | src/modules/memory/__tests__/MemSearchScopeAndPending.it.test.ts > SA4E-445 JJ14 — pending block opt-in (flag OFF = legacy contract; hybrid ON case at the end) > hybrid ON (default) on a DB without the chunk store: lexical-only degrade keeps the pending opt-in and warns
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":50,"time":1798158347343,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-PXr6uc\\index.db"}
+{"level":50,"time":1798158347295,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347312,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347301,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347302,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347302,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347302,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347302,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347302,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":40,"time":1798158347361,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE","reason":"HYBRID_CHUNK_SCHEMA_MISSING","project_id":"app-A","msg":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE"}
+{"level":50,"time":1798158347370,"pid":36496,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158347372,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+ ✓ |unit| src/modules/memory/__tests__/MemSearchScopeAndPending.it.test.ts (11 tests) 904ms
+{"level":30,"time":1798158347384,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347389,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347393,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347394,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158347394,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-lfbIG2\\index.db"}
+{"level":50,"time":1798158347346,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347367,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347356,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347359,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347359,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347359,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347360,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347360,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158347402,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158347411,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347412,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347413,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347413,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347424,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158347428,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347433,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347438,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347439,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":50,"time":1798158347439,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-eKNUow\\index.db"}
+{"level":50,"time":1798158347413,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347422,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347418,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347418,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347418,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347418,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347418,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347418,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":50,"time":1798158347446,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+{"level":30,"time":1798158347452,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347452,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347453,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347453,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347465,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158347469,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347472,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347476,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347476,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":40,"time":1798158347481,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE","reason":"HYBRID_CHUNK_SCHEMA_MISSING","project_id":"22b039993db3","msg":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE"}
+stdout | src/modules/memory/__tests__/SA4E-331-CrossProjectIsolation.test.ts > SA4E-331 UT — mem_search cross-project access control (flag OFF = legacy contract; hybrid ON case at the end) > hybrid ON (default), DB without the chunk store: degrade is lexical-only, warned, and still project-isolated
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+stdout | src/modules/memory/__tests__/SA4E-331-CrossProjectIsolation.test.ts > SA4E-331 UT — mem_search cross-project access control (flag OFF = legacy contract; hybrid ON case at the end) > hybrid ON (default), DB without the chunk store: degrade is lexical-only, warned, and still project-isolated
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":50,"time":1798158347477,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Initialized at C:\\Users\\ASUS\\AppData\\Local\\Temp\\sa4e18-XXYaNW\\index.db"}
+{"level":50,"time":1798158347453,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347463,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347458,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347459,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347459,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347459,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347459,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347459,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+{"level":40,"time":1798158347484,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE","reason":"HYBRID_CHUNK_SCHEMA_MISSING","project_id":"other-project","msg":"HYBRID_SEARCH_CHUNK_SCHEMA_DEGRADE"}
+{"level":50,"time":1798158347491,"pid":39472,"hostname":"WIN-LK2TQOOAELR","name":"database-manager","msg":"[db] Connection closed"}
+ ✓ |unit| src/modules/memory/__tests__/SA4E-331-CrossProjectIsolation.test.ts (12 tests) 1021ms
+{"level":30,"time":1798158347596,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"memory-tool-dispatcher","entryId":1,"type":"CONTEXT","msg":"[graph] Upserted graph node for KB entry"}
+{"level":30,"time":1798158347738,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"memory-tool-dispatcher","entryId":2,"type":"CONTEXT","msg":"[graph] Upserted graph node for KB entry"}
+{"level":30,"time":1798158347789,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347792,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347796,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347798,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347798,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347802,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347804,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347805,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347849,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158347851,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158347865,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347870,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347874,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347874,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158347874,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"engine-schema","msg":"[engine-schema] index + V6/V7/V8 tables ensured"}
+{"level":30,"time":1798158347874,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"admin-db","engine":"sqlite","msg":"[admin] SQLite (wasm) adapter connected and ready"}
+{"level":30,"time":1798158347877,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347888,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347889,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"memory-tool-dispatcher","entryId":3,"type":"CONTEXT","msg":"[graph] Upserted graph node for KB entry"}
+{"level":30,"time":1798158347874,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347892,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":50,"time":1798158347896,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":30,"time":1798158347897,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347898,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158347898,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"engine-schema","msg":"[engine-schema] index + V6/V7/V8 tables ensured"}
+{"level":30,"time":1798158347898,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"admin-db","engine":"sqlite","msg":"[admin] SQLite (wasm) adapter connected and ready"}
+{"level":50,"time":1798158347898,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":30,"time":1798158347889,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347907,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+stdout | src/modules/memory/__tests__/SA4E-461-TwoProjectIsolation.test.ts > SA4E-461 IT — two-project isolation (SQLite, 3 legs) > TC-02a: BM25 leg — Project A context finds ONLY Project A entries
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":50,"time":1798158347910,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":40,"time":1798158347911,"pid":44152,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-fusion","err":"SQLITE_ERROR: sqlite3 result code 1: no such table: entry_outcomes","msg":"[hybrid-fusion] outcome priming failed - neutral outcome factor"}
+{"level":50,"time":1798158347913,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+stdout | src/modules/memory/__tests__/SA4E-461-TwoProjectIsolation.test.ts > SA4E-461 IT — two-project isolation (SQLite, 3 legs) > TC-02b: graph leg — Project A context never admits foreign nodes
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":40,"time":1798158347931,"pid":44152,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-fusion","err":"SQLITE_ERROR: sqlite3 result code 1: no such table: entry_outcomes","msg":"[hybrid-fusion] outcome priming failed - neutral outcome factor"}
+{"level":30,"time":1798158347945,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+stdout | src/modules/memory/__tests__/SA4E-461-TwoProjectIsolation.test.ts > SA4E-461 IT — two-project isolation (SQLite, 3 legs) > TC-03: both directions — A cannot read B, B cannot read A (service level)
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":40,"time":1798158347951,"pid":44152,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-fusion","err":"SQLITE_ERROR: sqlite3 result code 1: no such table: entry_outcomes","msg":"[hybrid-fusion] outcome priming failed - neutral outcome factor"}
+{"level":30,"time":1798158347952,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158347956,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158347962,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347957,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"sa4e-449-schema","msg":"[sa4e-449] index_file_status table ensured"}
+{"level":50,"time":1798158347967,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Applying v1: Initial schema with FTS5"}
+{"level":30,"time":1798158347970,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347969,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] v1 applied"}
+{"level":50,"time":1798158347970,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Running graph schema migrations (SQLite sync)..."}
+{"level":50,"time":1798158347972,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158347972,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"engine-schema","msg":"[engine-schema] index + V6/V7/V8 tables ensured"}
+{"level":30,"time":1798158347972,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"admin-db","engine":"sqlite","msg":"[admin] SQLite (wasm) adapter connected and ready"}
+{"level":30,"time":1798158347973,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+stdout | src/modules/memory/__tests__/SA4E-461-TwoProjectIsolation.test.ts > SA4E-461 IT — two-project isolation (SQLite, 3 legs) > TC-03: both directions — A cannot read B, B cannot read A (service level)
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":40,"time":1798158347978,"pid":44152,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-fusion","err":"SQLITE_ERROR: sqlite3 result code 1: no such table: entry_outcomes","msg":"[hybrid-fusion] outcome priming failed - neutral outcome factor"}
+{"level":30,"time":1798158347980,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158347988,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158347990,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158347990,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"engine-schema","msg":"[engine-schema] index + V6/V7/V8 tables ensured"}
+{"level":30,"time":1798158347990,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"admin-db","engine":"sqlite","msg":"[admin] SQLite (wasm) adapter connected and ready"}
+{"level":30,"time":1798158347997,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migration-v5","msg":"[migrations] V5: multi-tenant project_id applied (legacy=default)"}
+{"level":30,"time":1798158348008,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migration-v6","msg":"[migrations] V6: 16K data model applied (28 tables + FTS5 + ownership triggers)"}
+{"level":30,"time":1798158348013,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migration-v7","msg":"[migrations] V7: agent_event, nullable code_chunk.sfr_id, ownership + immutability triggers"}
+{"level":30,"time":1798158348017,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migration-v8","msg":"[migrations] V8: agent_event.run_seq (per-run SSE sequence)"}
+{"level":50,"time":1798158348018,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] SA4E-336: added body_embeddings(project_id, symbol_id, chunk_index) unique index"}
+{"level":30,"time":1798158348019,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"engine-schema","msg":"[engine-schema] index + V6/V7/V8 tables ensured"}
+{"level":30,"time":1798158348019,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"admin-db","engine":"sqlite","msg":"[admin] SQLite (wasm) adapter connected and ready"}
+{"level":30,"time":1798158348072,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"memory-tool-dispatcher","entryId":1,"type":"CONTEXT","msg":"[graph] Upserted graph node for KB entry"}
+{"level":30,"time":1798158348078,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"memory-tool-dispatcher","entryId":2,"type":"CONTEXT","msg":"[graph] Upserted graph node for KB entry"}
+{"level":30,"time":1798158348088,"pid":11824,"hostname":"WIN-LK2TQOOAELR","name":"memory-tool-dispatcher","entryId":3,"type":"CONTEXT","msg":"[graph] Upserted graph node for KB entry"}
+ ✓ |unit| src/modules/memory/ingest/__tests__/multimodal-web.parity.test.ts (2 tests) 2018ms
+       ✓ gives the same observations as SQLite  555ms
+stdout | src/server/routes/__tests__/admin.config-kbrag-search.test.ts > kbRag.hybridSearchEnabled — hot switch of the mem_search path > PATCH on => hybrid envelope (degraded lexical-only with the stub embedder)
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":40,"time":1798158348208,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-degrade","operation":"HYBRID_SEARCH_VECTOR_DEGRADE","reason":"query embedding failed: embedder unavailable in test","timestamp":"2026-12-25T00:25:48.208Z","actor":"tester","project_id":"proj-toggle","msg":"vector leg failed — degrading to the remaining legs"}
+{"level":40,"time":1798158348209,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-fusion","err":"SQLITE_ERROR: sqlite3 result code 1: no such table: entry_outcomes","msg":"[hybrid-fusion] outcome priming failed - neutral outcome factor"}
+{"level":50,"time":1798158347797,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347833,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347811,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347814,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347814,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347814,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347815,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347815,"pid":20216,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+ ✓ |unit| src/server/routes/__tests__/admin.config-kbrag-b1.test.ts (16 tests) 648ms
+stdout | src/server/routes/__tests__/admin.config-kbrag-search.test.ts > kbRag.hybridSearchEnabled — hot switch of the mem_search path > PATCH off => legacy text output, same process, no restart
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+{"level":50,"time":1798158347970,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347991,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347980,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347981,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347981,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347981,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347982,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347982,"pid":31916,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+ ✓ |unit| src/server/routes/__tests__/admin.config-kbrag-search.test.ts (2 tests) 471ms
+{"level":50,"time":1798158347898,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347936,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347916,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347918,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347918,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347918,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347919,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347919,"pid":42456,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+ ✓ |unit| src/server/routes/__tests__/admin.config-kbrag.test.ts (8 tests) 711ms
+{"level":50,"time":1798158347913,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347938,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347930,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347930,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347931,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347931,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347931,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347931,"pid":47288,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+ ✓ |unit| src/server/routes/__tests__/admin.config-kbrag-b2.test.ts (12 tests) 750ms
+{"level":50,"time":1798158347805,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V2: Added 0 pattern columns"}
+{"level":50,"time":1798158347836,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] V4: Memory tables dropped and recreated"}
+{"level":50,"time":1798158347820,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Added 9 enhanced symbol columns"}
+{"level":50,"time":1798158347821,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Relationships table ready"}
+{"level":50,"time":1798158347821,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] File index table ready"}
+{"level":50,"time":1798158347821,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Graph metadata table ready"}
+{"level":50,"time":1798158347822,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Body embeddings table ready"}
+{"level":50,"time":1798158347822,"pid":7484,"hostname":"WIN-LK2TQOOAELR","name":"migrations","msg":"[migrations] Schema version set to 3 (sync)"}
+ ✓ |unit| src/server/routes/__tests__/admin.config-kbrag-b3.test.ts (23 tests) 794ms
+{"level":30,"time":1798158348513,"pid":44152,"hostname":"WIN-LK2TQOOAELR","name":"pg-memory-schema","statements":47,"failed":1,"msg":"[pg-memory-schema] memory base tables ensured"}
+{"level":30,"time":1798158348527,"pid":44152,"hostname":"WIN-LK2TQOOAELR","name":"fts-recreation","msg":"[fts] PostgreSQL tsvector infrastructure created"}
+stdout | src/modules/memory/__tests__/ExplicitZeroResult.test.ts > SA4E-461 UT — ExplicitZeroResult — hybrid ON by default > UT-EZR-03e: default on a hybrid-ready DB => JSON envelope with results = [] and no error (valid zero-result)
+[memory-core] Failed to read decay_config, using cached scoring options: SQLITE_ERROR: sqlite3 result code 1: no such table: decay_config
+
+ ✓ |unit| src/modules/memory/__tests__/ExplicitZeroResult.test.ts (6 tests) 2041ms
+     ✓ UT-EZR-03e: default on a hybrid-ready DB => JSON envelope with results = [] and no error (valid zero-result)  1586ms
+{"level":40,"time":1798158348874,"pid":44152,"hostname":"WIN-LK2TQOOAELR","name":"hybrid-vector-leg","msg":"VectorLeg called without projectId — refusing (fail-closed)"}
+ ✓ |unit| src/modules/memory/__tests__/SA4E-461-TwoProjectIsolation.test.ts (8 tests) 3387ms
+     ✓ TC-02a: BM25 leg — Project A context finds ONLY Project A entries  2005ms
+
+ Test Files  23 passed (23)
+      Tests  172 passed (172)
+   Start at  07:25:42
+   Duration  6.36s (transform 25.52s, setup 840ms, import 62.65s, tests 18.81s, environment 4ms)
+
+JSON report written to C:/projects/kiro/SDLC-Agents-4-Enterprise/documents/SA4E-461/testdata/vitest-run2.json
+wall_s=7

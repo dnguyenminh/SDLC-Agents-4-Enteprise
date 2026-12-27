@@ -1,0 +1,7 @@
+test_case_id,actor_identity,project_id,expected_actor_in_provenance,expected_project_in_provenance,description
+TC-001,session-user-123,test-project,session-user-123,test-project,Explicit actor and project
+TC-001,,test-project,derived-from-session,test-project,Default actor from session
+TC-001,session-user-123,,session-user-123,current-project,Default project from context
+TC-009,session-user-123,test-project,session-user-123,test-project,Re-ingest same actor
+TC-010,session-user-123,test-project,session-user-123,test-project,Modified file same actor
+TC-704,session-user-123,test-project,session-user-123,test-project,Idempotency audit actor

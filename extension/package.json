@@ -160,6 +160,10 @@
         "title": "SDLC Agents: Clear All Chat History"
       },
       {
+        "command": "sdlcAgents.clearToolApprovals",
+        "title": "SDLC Agents: Manage Saved Tool Approvals"
+      },
+      {
         "command": "sdlcAgents.openPegaIngester",
         "title": "SDLC Agents: Open Pega Ingester"
       },
@@ -256,6 +260,35 @@
           "minimum": 1,
           "maximum": 10,
           "description": "Max recursion depth for parent↔subagent delegation. 1 = workers only (no sub-workers), 2 = workers can spawn sub-workers, etc. Bounds the delegation tree. Applies to newly spawned tabs."
+        },
+        "sdlcAgents.harness.autoDelegate": {
+          "type": "string",
+          "enum": ["auto", "always", "off"],
+          "default": "auto",
+          "markdownDescription": "Auto-delegation mode of the Harness v2 (Doer → Checker).\n\n- `auto`: the LLM strategy decider is consulted for every non-trivial task — at **every** context window (`nCtx`), including 32K / 64K / 128K. The model itself picks DIRECT vs DELEGATE and the agent roles (SA4E-454: no regex/text intent guessing).\n- `always`: consults the decider too (identical to `auto` since SA4E-454) — kept for backward compatibility.\n- `off`: disables auto-delegation (the model can still call `peer_spawn_parallel` itself)."
+        },
+        "sdlcAgents.harness.verificationMode": {
+          "type": "string",
+          "enum": ["fast", "balanced", "strict"],
+          "default": "balanced",
+          "markdownDescription": "Verification depth of the Harness v2 (3 anti-hallucination gates).\n\n- `fast`: Gate 1 (Doer evidence on disk) + Gate 3 (deterministic host gate).\n- `balanced`: `fast` + Gate 2 (adversarial fresh-context Checker) for every delegation AND for Direct Mode claims about a bug/fix.\n- `strict`: `balanced` + a spot-check of the `NO FINDINGS` claims in a high-risk scope."
+        },
+        "sdlcAgents.harness.thinkingCapChars": {
+          "type": "number",
+          "default": 0,
+          "markdownDescription": "The ceiling of the thinking budget, in characters.\n\n`0` = automatic, scaled by the context window (16K → 4.000, 32K → 8.000, 64K → 14.000, ≥128K → no cap). A positive value = the user-specified ceiling (it wins at every tier)."
+        },
+        "sdlcAgents.harness.leanMediumMode": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "When `true` (default), the tool loadout stays at **lean-12** for the 32K and 64K tiers; `standard`/`full` are only used at ≥128K. When `false`, the loadout scales normally (compact-5 → lean-12 → standard → full)."
+        },
+        "sdlcAgents.harness.cloudMaxConcurrency": {
+          "type": "number",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 5,
+          "markdownDescription": "Maximum concurrent workers on cloud providers (OpenAI, Anthropic, NVIDIA, etc.).\n\n`1` = strictly sequential. `3` = default (balanced). `5` = aggressive parallelism. The Spawn Parallel tool uses this via `resolveConcurrencyLimit`. Only affects cloud models; local models (LM Studio, Ollama) are fixed at 2."
         },
         "sdlcAgents.backend.healthCheckInterval": {
           "type": "number",
@@ -384,16 +417,7 @@
         "sdlcAgents.llm.provider": {
           "type": "string",
           "default": "anthropic",
-          "enum": [
-            "anthropic",
-            "openai",
-            "ollama",
-            "lmstudio",
-            "openrouter",
-            "onnx",
-            "kiro"
-          ],
-          "description": "Active LLM provider"
+          "description": "Active LLM provider — any provider id from PROVIDER_REGISTRY (~150: anthropic, openai, google, deepseek, mistral, groq, llamacpp, vllm, nvidia, openrouter, ollama, lmstudio, onnx, kiro, ...)"
         },
         "sdlcAgents.llm.model": {
           "type": "string",
@@ -571,6 +595,9 @@
     "gen-checksums": "node scripts/gen-checksums.js",
     "test": "vitest run",
     "test:unit": "vitest run",
+    "test:replay": "vitest run src/pi-workflow/__tests__/trajectory-replay.gate.test.ts",
+    "test:boundaries": "vitest run src/pi-workflow/__tests__/module-boundaries.gate.test.ts",
+    "test:gates": "npm run test:replay && npm run test:boundaries",
     "test:ac": "vitest run acceptance-ac17 src/pi-agent/__tests__/core-engine-wiring.test.ts src/pi-agent/__tests__/engine-session-client.test.ts src/pi-agent/__tests__/engine-sse-patch.test.ts src/pi-agent/__tests__/tiktoken-real-tokenizer.test.ts src/pi-workflow/session-host/__tests__/wave6-runtime-wiring.test.ts src/pi-workflow/session-host/__tests__/wave6c-wiring-fixes.test.ts",
     "test:token": "vitest run src/pi-agent/__tests__/token-eviction.integration.test.ts src/pi-agent/__tests__/tiktoken-real-tokenizer.test.ts src/pi-workflow/transcript-compaction/__tests__/scratchpad-eviction-wiring.test.ts",
     "test:regression": "vitest run src/connection/__tests__ src/__tests__/remote-backend-health.test.ts src/__tests__/mcp-handshake.regression.test.ts src/__tests__/sa4e-regression.test.ts src/__tests__/command-manifest-consistency.test.ts src/__tests__/command-handlers.status.test.ts src/pi-workflow/__tests__/pi-workflow-e2e.integration.test.ts src/pi-workflow/__tests__/phase-router.test.ts src/pi-agent/__tests__/budget-gate-decisions.test.ts src/pi-agent/__tests__/budget-gate-enforce.test.ts src/pi-agent/__tests__/budget-gate-escalation.test.ts src/pi-agent/__tests__/context-governance-matrix.integration.test.ts src/pi-agent/__tests__/context-budget-resolver.test.ts src/pi-agent/__tests__/session-budget-gate.test.ts src/pi-agent/__tests__/session-tier-wiring.test.ts src/pi-agent/__tests__/role-scope.test.ts src/pi-agent/__tests__/scoped-steering.test.ts src/pi-agent/__tests__/tool-loadout-invariants.test.ts src/pi-agent/__tests__/tool-loadout-roles.test.ts src/pi-agent/__tests__/tool-loadout-cap.test.ts src/pi-agent/__tests__/token-eviction.integration.test.ts",

@@ -83,3 +83,30 @@ export function codeSearchScopePatch(
     : `[SCOPE CHECK] matchesInScope: ${kept.length} of ${total} hits — out-of-scope hits suppressed. Only cite files inside "${assignedScope}/".\n\n${body}`;
   return { content: [{ type: 'text', text: msg }] };
 }
+
+/** Hard cap for `find`/`ls` results so a single listing never blows up a 32K context window. */
+const LIST_OUTPUT_MAX_LINES = 120;
+const LIST_OUTPUT_MAX_CHARS = 8000;
+
+/** Cap oversized `find`/`ls` listings to prevent Turn-1 compaction that erases recent errors. */
+export function listOutputCapPatch(e: FeedbackResultEvent, prior?: FeedbackResultPatch): FeedbackResultPatch | undefined {
+  if (e.isError || (e.toolName !== 'find' && e.toolName !== 'ls')) return prior;
+  const text = prior ? prior.content.map((c) => c.text).join('\n') : eventText(e);
+  if (!text) return prior;
+  const lines = text.split('\n');
+  if (lines.length <= LIST_OUTPUT_MAX_LINES && text.length <= LIST_OUTPUT_MAX_CHARS) return prior;
+  const kept: string[] = [];
+  let chars = 0;
+  for (const line of lines) {
+    if (kept.length >= LIST_OUTPUT_MAX_LINES || (kept.length > 0 && chars + line.length + 1 > LIST_OUTPUT_MAX_CHARS)) break;
+    kept.push(line);
+    chars += line.length + 1;
+  }
+  const omitted = Math.max(0, lines.length - kept.length);
+  const note = `\n\n[truncated: showing ${kept.length} of ${lines.length} lines (${omitted} omitted) — narrow path or pattern to see more]`;
+  return { content: [{ type: 'text', text: kept.join('\n') + note }] };
+}
+
+// SA4E-445: the skeleton patches are re-exported here so the feedback
+// extension keeps ONE import of its result patches (200-line file gate).
+export { emptySkeletonPatch, skeletonResultPatch } from './empty-skeleton-patch.js';

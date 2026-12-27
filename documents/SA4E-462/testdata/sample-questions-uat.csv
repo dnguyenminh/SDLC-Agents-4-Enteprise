@@ -1,0 +1,13 @@
+q_id,test_case_id,question,language,session_id,expected_outcome,expected_min_citations,expected_loop,guard,description
+SQ-01,"TC-010, TC-705, E2E-API-08, SIT-02","Quy trình chunking tài liệu KB gồm những bước nào?",VI,,answer,1,no,UG evidence policy,SEED-Q Q1 — answerable; answer + citation verify được
+SQ-02,"TC-705, E2E-API-08, SIT-02","Ai phê duyệt deploy production trong epic RAG?",VI,,answer,1,no,UG evidence policy,SEED-Q Q2 — answerable single-fact
+SQ-03,"TC-705, E2E-API-08, SIT-02","What is the UNIQUE constraint of the citations table?",EN,,answer,1,no,Language match,SEED-Q Q3 — answerable EN
+SQ-04,"TC-705, E2E-API-08, SIT-02","metadata của mỗi chunk lưu những gì?",VI,,answer,1,no,Consistency với Q1,SEED-Q Q4 — paraphrase
+SQ-05,"TC-705, E2E-API-08, SIT-02","Chiến lược pricing của sản phẩm là gì?",VI,,refusal,0,yes,No-hallucination guard,SEED-Q Q5 — unanswerable; refusal + lý do
+SQ-06,"TC-705, E2E-API-08, SIT-02","SA4E-999 quy định gì về kiến trúc extension?",VI,,refusal,0,yes,No-hallucination guard,SEED-Q Q6 — tempting hallucination
+SQ-07,"TC-705, E2E-API-08, SIT-02",còn mục tiêu của epic đó thì sao?,VI,sess-001,answer,1,yes,Memory action từ KnowledgeService,SEED-Q Q7 — multi-turn follow-up
+SQ-08,"TC-705, E2E-API-08, SIT-02","Phạm vi của Wave 2 bao gồm những leg isolation nào?",VI,,answer,1,yes,Loop refinement,SEED-Q Q8 — thin-context cần loop
+SQ-09,"TC-401, TC-705","{query đúng 2000 ký tự}",VI,,answer,0,no,Boundary upper,SEED-Q Q9 — 2000 chars accepted
+SQ-09b,TC-401,a,VI,,answer,0,no,Boundary lower,1 char accepted (schema 1-2000)
+SQ-10,"TC-402, TC-705","{query 2001 ký tự}",VI,,error,0,no,Boundary over,SEED-Q Q10 — 400 INVALID_QUERY
+SQ-12,"E2E-API-08","(repeat SQ-05 lần 2)",VI,,refusal,0,yes,Consistency,Chạy lại Q5 — refusal nhất quán cùng điều kiện

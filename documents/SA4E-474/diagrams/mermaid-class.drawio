@@ -1,0 +1,270 @@
+<mxGraphModel dx="1800" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1920" pageHeight="760" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <mxCell id="clsCitation" value="CitationRecorder" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="40" y="40" width="300" height="286" as="geometry" />
+    </mxCell>
+    <mxCell id="clsCitation1" value="- adapter: DatabaseAdapter" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsCitation">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsCitation2" value="- logger: Logger" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsCitation">
+      <mxGeometry y="52" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsCitation3" value="- piiDetector: PiiDetector" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsCitation">
+      <mxGeometry y="78" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsCitation4" value="- credDetector: CredentialDetector" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsCitation">
+      <mxGeometry y="104" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsCitation5" value="- contentMasker: ContentMasker" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsCitation">
+      <mxGeometry y="130" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsCitation6" value="+ record(params): Promise&lt;CitationRecordResult&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsCitation">
+      <mxGeometry y="156" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsCitation7" value="- lookupEvidence(evidenceId): RetrievalEvidenceRow" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsCitation">
+      <mxGeometry y="182" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsCitation8" value="- validateChunkExists(chunkId): boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsCitation">
+      <mxGeometry y="208" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsCitation9" value="- buildContextRef(evidence): string" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsCitation">
+      <mxGeometry y="234" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsCitation10" value="- maskContext(rawContext): string" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsCitation">
+      <mxGeometry y="260" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality" value="QualityScorer" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="390" y="40" width="300" height="338" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality1" value="- adapter: DatabaseAdapter" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQuality">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality2" value="- logger: Logger" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQuality">
+      <mxGeometry y="52" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality3" value="- embeddingService: EmbeddingService" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQuality">
+      <mxGeometry y="78" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality4" value="- WEIGHTS: {faithfulness: 0.3," style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQuality">
+      <mxGeometry y="104" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality5" value="   token_coverage: 0.25, outcome: 0.25," style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQuality">
+      <mxGeometry y="130" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality6" value="   confidence: 0.2}" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQuality">
+      <mxGeometry y="156" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality7" value="+ scoreInitial(params): QualityScoreResult" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQuality">
+      <mxGeometry y="182" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality8" value="+ updateOutcome(entryId, outcome): QualityScoreResult" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQuality">
+      <mxGeometry y="208" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality9" value="- computeFaithfulness(answer, citations): number" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQuality">
+      <mxGeometry y="234" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality10" value="- computeTokenCoverage(answer, citations): number" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQuality">
+      <mxGeometry y="260" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality11" value="- computeConfidence(retrievalScores, genConf): number" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQuality">
+      <mxGeometry y="286" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQuality12" value="- upsertQualityScore(entryId, score, dims): void" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQuality">
+      <mxGeometry y="312" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsMetrics" value="LoopMetricsService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="740" y="40" width="300" height="78" as="geometry" />
+    </mxCell>
+    <mxCell id="clsMetrics1" value="- adapter: DatabaseAdapter" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsMetrics">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsMetrics2" value="+ getMetrics(): Promise&lt;LoopMetrics&gt;" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsMetrics">
+      <mxGeometry y="52" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsAdmin" value="KBAdminService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="740" y="170" width="300" height="156" as="geometry" />
+    </mxCell>
+    <mxCell id="clsAdmin1" value="- db: any" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsAdmin">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsAdmin2" value="- kbEngine: any" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsAdmin">
+      <mxGeometry y="52" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsAdmin3" value="+ reviewPromotion(data, reviewerId): void" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsAdmin">
+      <mxGeometry y="78" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsAdmin4" value="+ listPromotions(): KBPromotionEntry[]" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsAdmin">
+      <mxGeometry y="104" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsAdmin5" value="+ listEntries(...): PaginatedResult" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsAdmin">
+      <mxGeometry y="130" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsComposite" value="CompositeScorer" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="1090" y="40" width="300" height="130" as="geometry" />
+    </mxCell>
+    <mxCell id="clsComposite1" value="- adapter: DatabaseAdapter" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsComposite">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsComposite2" value="- strategies: ScoringStrategy[]" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsComposite">
+      <mxGeometry y="52" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsComposite3" value="+ computeCompositeScore(...): CompositeResult" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsComposite">
+      <mxGeometry y="78" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsComposite4" value="- calculateFinal(breakdown, ctx): number" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsComposite">
+      <mxGeometry y="104" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsStrategy" value="&#171;interface&#187; ScoringStrategy" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="1090" y="230" width="300" height="78" as="geometry" />
+    </mxCell>
+    <mxCell id="clsStrategy1" value="+ name: string" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsStrategy">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsStrategy2" value="+ apply(entry, breakdown, ctx): void" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsStrategy">
+      <mxGeometry y="52" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQualityFactor" value="QualityFactorStrategy" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="1090" y="370" width="300" height="78" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQualityFactor1" value="- adapter: DatabaseAdapter" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQualityFactor">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsQualityFactor2" value="+ apply(entry, breakdown, ctx): void" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsQualityFactor">
+      <mxGeometry y="52" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsOutcome" value="OutcomeStrategy" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="1090" y="490" width="300" height="78" as="geometry" />
+    </mxCell>
+    <mxCell id="clsOutcome1" value="- adapter: DatabaseAdapter" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsOutcome">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsOutcome2" value="+ apply(entry, breakdown, ctx): void" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsOutcome">
+      <mxGeometry y="52" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScanner" value="PromotionScanner" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="1440" y="40" width="300" height="182" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScanner1" value="- adapter: DatabaseAdapter" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScanner">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScanner2" value="- dialect: DialectHelper" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScanner">
+      <mxGeometry y="52" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScanner3" value="- logger: Logger" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScanner">
+      <mxGeometry y="78" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScanner4" value="- config: PromotionConfig" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScanner">
+      <mxGeometry y="104" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScanner5" value="+ scanForPromotionCandidates(limit): PromotionCandidate[]" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScanner">
+      <mxGeometry y="130" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScanner6" value="+ queueCandidates(candidates): {queued, autoApproved}" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScanner">
+      <mxGeometry y="156" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScope" value="ScopePromotionService" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="1440" y="280" width="300" height="234" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScope1" value="- adapter: DatabaseAdapter" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScope">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScope2" value="- dialect: DialectHelper" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScope">
+      <mxGeometry y="52" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScope3" value="- logger: Logger" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScope">
+      <mxGeometry y="78" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScope4" value="- config: PromotionConfig" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScope">
+      <mxGeometry y="104" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScope5" value="+ runPromotionCycle(): string" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScope">
+      <mxGeometry y="130" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScope6" value="+ listPending(limit): PromotionCandidate[]" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScope">
+      <mxGeometry y="156" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScope7" value="+ approve(entryId, reviewer, comment): boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScope">
+      <mxGeometry y="182" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsScope8" value="+ reject(entryId, reviewer, comment): boolean" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsScope">
+      <mxGeometry y="208" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsDBAdapter" value="&#171;interface&#187; DatabaseAdapter" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="1440" y="570" width="300" height="104" as="geometry" />
+    </mxCell>
+    <mxCell id="clsDBAdapter1" value="+ runAsync / getAsync / allAsync /" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsDBAdapter">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsDBAdapter2" value="   execAsync / transactionAsync" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsDBAdapter">
+      <mxGeometry y="52" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsDBAdapter3" value="+ getEngine(): 'sqlite' | 'postgresql' | 'mysql'" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsDBAdapter">
+      <mxGeometry y="78" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsDetectorStrategy" value="&#171;interface&#187; DetectorStrategy" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="40" y="420" width="300" height="52" as="geometry" />
+    </mxCell>
+    <mxCell id="clsDetectorStrategy1" value="+ detect(content): DetectionResult[]" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsDetectorStrategy">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsPii" value="PiiDetector" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="40" y="520" width="300" height="52" as="geometry" />
+    </mxCell>
+    <mxCell id="clsPii1" value="+ detect(content): DetectionResult[]" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsPii">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsCred" value="CredentialDetector" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="40" y="620" width="300" height="52" as="geometry" />
+    </mxCell>
+    <mxCell id="clsCred1" value="+ detect(content): DetectionResult[]" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsCred">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="clsMasker" value="ContentMasker" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;swimlaneFillColor=#ffffff;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="390" y="430" width="300" height="52" as="geometry" />
+    </mxCell>
+    <mxCell id="clsMasker1" value="+ applyMasking(content, detections, role, level, reveal): string" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=10;" vertex="1" parent="clsMasker">
+      <mxGeometry y="26" width="300" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="r1" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsCitation" target="clsPii">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r2" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsCitation" target="clsCred">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r3" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsCitation" target="clsMasker">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r4" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsQuality" target="clsMasker">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r5" value="depends on" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=open;endFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsQuality" target="clsDBAdapter">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r6" value="depends on" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=open;endFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsScanner" target="clsDBAdapter">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r7" value="composes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;startArrow=diamond;startFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsComposite" target="clsStrategy">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r8" value="implements" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsQualityFactor" target="clsStrategy">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r9" value="implements" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsOutcome" target="clsStrategy">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r10" value="emits quality.updated" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=open;endFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsQuality" target="clsComposite">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r11" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsAdmin" target="clsMasker">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r12" value="implements" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsPii" target="clsDetectorStrategy">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="r13" value="implements" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=block;endFill=0;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="clsCred" target="clsDetectorStrategy">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

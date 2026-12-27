@@ -8,6 +8,8 @@ import * as path from 'node:path';
 import type { QueryDatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { createEngineEmbedder, type EngineEmbedder } from '../chunking/async-embedder.js';
 import { withTransaction } from '../db/tx.js';
+import { runSnapshotRetention } from '../db/snapshot-retention.js';
+import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
 import { SnapshotIndexPipeline } from './index-pipeline.js';
 import type { PipelineHandlers, PipelineTarget } from './pipeline-types.js';
 import {
@@ -155,6 +157,10 @@ export async function buildSnapshotFromIndex(
   }
   const state = createSharedState(opts.workspace, displayName, revision, languages);
   const result = await new SnapshotIndexPipeline(db, buildHandlers(db, state, opts.embedder ?? createEngineEmbedder()), target, languages).run();
-  if (result.snapshotStatus === 'READY') await publishRefIndexState(db, target, revision.refName);
+  if (result.snapshotStatus === 'READY') {
+    await publishRefIndexState(db, target, revision.refName);
+    // SA4E-481 (ADR-04): best-effort snapshot retention after publish — never fails/rolls back publish.
+    try { await runSnapshotRetention(db as DatabaseAdapter, { keepReady: 2, staleBuildingHours: 24 }); } catch { /* best-effort */ }
+  }
   return { ...target, status: result.snapshotStatus, skipped: false };
 }

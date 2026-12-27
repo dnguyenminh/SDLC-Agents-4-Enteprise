@@ -1,0 +1,16 @@
+test_case_id,retrieveThreshold,segmentRelevanceThreshold,maxRetryRounds,retryTokenBudget,graderTimeoutMs,enableFalseBlockMetric,query,expected_decision,description
+TC-001,0.5,0.6,2,2000,2000,true,hello,SKIP_RETRIEVE,Default config: greeting skips
+TC-004,0.5,0.6,2,2000,2000,true,how to configure TypeScript,RETRIEVE,Default config: doc query retrieves
+TC-006,0.5,0.6,2,2000,2000,true,explain the retrieval grader node,RETRIEVE_THEN_RETRY,Default config: low score triggers retry
+TC-106,0.7,0.6,2,2000,2000,true,query_scoring_0.6,SKIP_RETRIEVE,Custom threshold 0.7: score 0.6 skips
+TC-106,0.7,0.6,2,2000,2000,true,query_scoring_0.7,RETRIEVE,Custom threshold 0.7: score 0.7 retrieves
+TC-400,0.5,0.6,2,2000,2000,true,query_scoring_exactly_0.5,RETRIEVE,Boundary: score = threshold retrieves
+TC-401,0.5,0.6,2,2000,2000,true,query_scoring_0.499,SKIP_RETRIEVE,Boundary: score < threshold skips
+TC-402,0.5,0.6,2,2000,2000,true,segment_scoring_exactly_0.6,RETRIEVE,Boundary: segment score = 0.6 included
+TC-403,0.5,0.6,2,2000,2000,true,segment_scoring_0.599,RETRIEVE,Boundary: segment score 0.599 excluded
+TC-404,0.5,0.6,0,2000,2000,true,query_low_score,RETRIEVE,Zero retry rounds: no retry attempted
+TC-405,0.5,0.6,2,0,2000,true,query_low_score,RETRIEVE,Zero retry budget: no retry attempted
+TC-406,0.5,0.6,2,2000,0,true,any_query,RETRIEVE,Zero timeout: instant fail-open
+TC-307,0.5,0.6,2,2000,2000,true,skip_query_1,SKIP_RETRIEVE,Metric: skipCount increments
+TC-307,0.5,0.6,2,2000,2000,true,skip_query_2,SKIP_RETRIEVE,Metric: skipCount increments
+TC-307,0.5,0.6,2,2000,2000,true,skip_query_3,SKIP_RETRIEVE,Metric: skipCount increments

@@ -156,7 +156,7 @@ export async function autoDelegateLargeTask(
   mode: DelegationMode = resolveDelegationMode(task),
   scopes?: readonly string[],
   hooks?: AutoDelegateHooks,
-  deps?: { mcpBridge?: PrefetchBridge; nCtx?: number },
+  deps?: { mcpBridge?: PrefetchBridge; nCtx?: number; accessMode?: 'read-only' | 'write' },
 ): Promise<AutoDelegateResult | undefined> {
   const tabManager = getPeerTabManager();
   if (!tabManager) return undefined;
@@ -170,8 +170,11 @@ export async function autoDelegateLargeTask(
     callerTabId, bus, tabManager, workspaceRoot, effectiveScopes, nCtxDetected,
     ...(unscannedDirs.length > 0 ? { unscannedDirs } : {}),
     ...(deps?.mcpBridge ? { mcpBridge: deps.mcpBridge } : {}),
+    accessMode: deps?.accessMode,
   };
   return mode === 'async'
     ? runBackground(ctx, task, roles, assignments, planSummary)
-    : runRounds(ctx, task, roles, assignments, planSummary);
+    // SA4E-454 m3 Bug #3: the hooks (onPlan notice + onProgress labels) ride
+    // into the blocking branch — the coordinator chat shows live progress.
+    : runRounds(ctx, task, roles, assignments, planSummary, hooks);
 }

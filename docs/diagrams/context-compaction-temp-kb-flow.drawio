@@ -1,0 +1,106 @@
+<mxfile host="app.diagrams.net" modified="2026-11-24T14:39:00.000Z" agent="SDLC-Agent" version="24.0.0">
+  <diagram id="activity-sequence-compaction" name="Activity &amp; Sequence — Context Compaction &amp; Temp KB Validation">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="act_group" value="1. Activity Flow — Plan, Compact to Temp KB &amp; Cross-Validate" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;startSize=30;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="12" y="52" width="588" height="1270" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" value="1. Emit Activity &amp; Sequence Plan&#xa;(Coordinator &amp; Worker Tabs)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="act_group">
+          <mxGeometry x="58.3" y="40" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" value="2. Execute Tool Calls &amp; Reasoning&#xa;(Thinking + Tool Results)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="act_group">
+          <mxGeometry x="58.3" y="260" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" value="3. Context Compaction Hook (before LLM turn)&#xa;- Thinking Block -&gt; Extract Key-Points Digest&#xa;- Stale Tool Results (&gt;75% budget) -&gt; Evict" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" vertex="1" parent="act_group">
+          <mxGeometry x="38.3" y="480" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a4" value="4a. Store Raw Thinking &amp; Evicted Context&#xa;into Session Temp KB (Index + Disk/MCP KB)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="act_group">
+          <mxGeometry x="318" y="720" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="a5" value="4b. Keep Compact Key-Points Digest&#xa;&amp; Tombstone Pointer in Active Context" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="act_group">
+          <mxGeometry x="20" y="720" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="a6" value="5. Draft Findings in Main Context&#xa;(End of Worker Loop / Synthesis Phase)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="act_group">
+          <mxGeometry x="51.7" y="950" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a7" value="6. Cross-Validate Main Context vs Temp KB&#xa;- Recover omitted facts/file:line from Temp KB&#xa;- Reconcile contradictions &amp; Purge Temp KB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" vertex="1" parent="act_group">
+          <mxGeometry x="31.7" y="1170" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ea1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="act_group" source="a1" target="a2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ea2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="act_group" source="a2" target="a3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ea3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=0.67;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="act_group" source="a3" target="a4">
+          <mxGeometry relative="1" as="geometry" ><Array as="points"><mxPoint x="251.7" y="580"/><mxPoint x="443" y="580"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="ea4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="act_group" source="a3" target="a5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ea5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=0.5;exitY=1;entryX=0.67;entryY=0;" edge="1" parent="act_group" source="a4" target="a6">
+          <mxGeometry relative="1" as="geometry" ><Array as="points"><mxPoint x="443" y="810"/><mxPoint x="238.3" y="810"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="ea6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="act_group" source="a5" target="a6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ea7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="act_group" source="a6" target="a7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="seq_group" value="2. Sequence Flow — Coordinator, Worker, Compactor &amp; Temp KB" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;startSize=30;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="680" y="12" width="773.5" height="1350" as="geometry" />
+        </mxCell>
+        <mxCell id="s_coord" value="Coordinator&#xa;(Main Context)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="seq_group">
+          <mxGeometry x="376" y="40" width="130" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s_worker" value="Worker Agent&#xa;(Active Context)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="seq_group">
+          <mxGeometry x="554" y="40" width="130" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s_comp" value="Context Compactor&#xa;(Eviction + Thinking)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" vertex="1" parent="seq_group">
+          <mxGeometry x="20" y="40" width="130" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s_kb" value="Session Temp KB&#xa;(Offloaded Store)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;" vertex="1" parent="seq_group">
+          <mxGeometry x="198" y="40" width="130" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" value="1. Emit Activity+Sequence Plan &amp; Spawn Worker" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="seq_group">
+          <mxGeometry x="293.5" y="250" width="295" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" value="2. Worker Emits Scope Plan &amp; Runs Tool + Thinking" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="seq_group">
+          <mxGeometry x="293.5" y="455" width="295" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="3. Offload Raw Thinking &amp; Evicted Tool Outputs to Temp KB" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="seq_group">
+          <mxGeometry x="293.5" y="660" width="295" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" value="4. Return Compact Key-Points Digest + Tombstone to Active Context" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="seq_group">
+          <mxGeometry x="293.5" y="865" width="295" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="s5" value="5. Cross-Validate Main Context Findings against Temp KB Entries" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;" vertex="1" parent="seq_group">
+          <mxGeometry x="211" y="1070" width="460" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="s6" value="6. Return Validated Report to Coordinator &amp; Purge Session Temp KB" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="seq_group">
+          <mxGeometry x="128.5" y="1280" width="625" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="es1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="seq_group" source="s_coord" target="s1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="es2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="seq_group" source="s1" target="s2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="es3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="seq_group" source="s2" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="es4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="seq_group" source="s3" target="s4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="es5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="seq_group" source="s4" target="s5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="es6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="seq_group" source="s5" target="s6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

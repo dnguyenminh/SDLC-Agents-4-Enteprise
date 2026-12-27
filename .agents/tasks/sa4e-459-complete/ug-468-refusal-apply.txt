@@ -1,0 +1,14 @@
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:backlog:drain:apply
+> tsx scripts/kb-backlog/drain-backlog.mjs --apply
+
+argv: ["--apply"] · env: KB_BACKLOG_MODE=- KB_BACKLOG_TARGET_DB=sa4e_db_uat KB_BACKLOG_ALLOW_WRITE=- KB_BACKLOG_ALLOW_PROD=- KB_BACKLOG_BACKUP_VERIFIED=- KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=- KB_BACKLOG_LIMIT=- KB_BACKLOG_BATCH_SIZE=- KB_BACKLOG_CONCURRENCY=- KB_BACKLOG_TASK_TYPE=- KB_BACKLOG_PROJECT=default · mode: APPLY
+[kb-backlog] KB_BACKLOG_WRITE_NOT_ALLOWED: writes are not allowed: set KB_BACKLOG_ALLOW_WRITE=1
+npm error Lifecycle script `kb:backlog:drain:apply` failed with error:
+npm error code 2
+npm error path C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error workspace sdlc-agent-4-enterprise-server@1.56.0
+npm error location C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c tsx scripts/kb-backlog/drain-backlog.mjs --apply
+

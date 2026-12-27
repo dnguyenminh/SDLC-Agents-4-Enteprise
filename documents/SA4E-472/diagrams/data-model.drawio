@@ -1,0 +1,143 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22" agent="SA Agent" version="1.0">
+  <diagram name="Data Model" id="dm-1">
+    <mxGraphModel dx="1162" dy="692" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- RetrievalDecisionRecord -->
+        <mxCell id="decision-record" value="RetrievalDecisionRecord" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;startSize=26;" vertex="1" parent="1">
+          <mxGeometry x="50" y="50" width="400" height="350" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="dr-fields" value="+ decision: RetrievalDecision
++ query: string
++ rewrittenQuery?: string
++ gateScore: number
++ segmentScores: SegmentScore[]
++ retryCount: number
++ source: string
++ decisionReason: string
++ timestamp: datetime
++ sessionId: string
++ modelTier?: string" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#E65100;fontSize=10;" vertex="1" parent="decision-record">
+          <mxGeometry x="0" y="26" width="400" height="300" as="geometry" />
+        </mxCell>
+        
+        <!-- SegmentScore -->
+        <mxCell id="segment-score" value="SegmentScore" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=11;startSize=26;" vertex="1" parent="1">
+          <mxGeometry x="500" y="50" width="350" height="200" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="ss-fields" value="+ segmentId: string
++ sourceLabel: string
++ relevanceScore: number
++ included: boolean" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="segment-score">
+          <mxGeometry x="0" y="26" width="350" height="150" as="geometry" />
+        </mxCell
+        
+        <!-- SourceLabel -->
+        <mxCell id="source-label" value="SourceLabel
+(SA4E-461)" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;startSize=26;" vertex="1" parent="1">
+          <mxGeometry x="900" y="50" width="350" height="250" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="sl-fields" value="+ filePath: string
++ page?: number
++ headingPath?: string
++ chunkId: string
++ contentHash: string" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8DAF0;strokeColor=#6A1B9A;fontSize=10;" vertex="1" parent="source-label">
+          <mxGeometry x="0" y="26" width="350" height="200" as="geometry" />
+        </mxCell>
+        
+        <!-- RetrievalGateConfig -->
+        <mxCell id="gate-config" value="RetrievalGateConfig" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=11;startSize=26;" vertex="1" parent="1">
+          <mxGeometry x="50" y="450" width="400" height="250" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="gc-fields" value="+ retrieveThreshold: number
++ segmentRelevanceThreshold: number
++ maxRetryRounds: number
++ retryTokenBudget: number
++ graderTimeoutMs: number
++ enableFalseBlockMetric: boolean" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#DCEDC8;strokeColor=#2E7D32;fontSize=10;" vertex="1" parent="gate-config">
+          <mxGeometry x="0" y="26" width="400" height="200" as="geometry" />
+        </mxCell>
+        
+        <!-- ContextSegment -->
+        <mxCell id="ctx-segment" value="ContextSegment
+(from ContextRetriever)" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;fontSize=11;startSize=26;" vertex="1" parent="1">
+          <mxGeometry x="500" y="450" width="350" height="250" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="cs-fields" value="+ id: string
++ content: string
++ sourceLabel: SourceLabel
++ tokenCount: number
++ tier: 'symbol' | 'summary' | 'detail'" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E8DAF0;strokeColor=#6A1B9A;fontSize=10;" vertex="1" parent="ctx-segment">
+          <mxGeometry x="0" y="26" width="350" height="200" as="geometry" />
+        </mxCell>
+        
+        <!-- PipelineState Extension -->
+        <mxCell id="pipeline-state" value="PipelineState
+(Extension)" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#283593;fontSize=11;startSize=26;" vertex="1" parent="1">
+          <mxGeometry x="900" y="450" width="400" height="300" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="ps-fields" value="+ retrievalDecision?: RetrievalDecision
++ retrievalGateScore?: number
++ retrievedSegments?: ContextSegment[]
++ segmentScores?: SegmentScore[]
++ retrievalRetryCount?: number
++ retrievalDecisionLog?: RetrievalDecisionRecord" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#E0E8F4;strokeColor=#283593;fontSize=10;" vertex="1" parent="pipeline-state">
+          <mxGeometry x="0" y="26" width="400" height="250" as="geometry" />
+        </mxCell>
+        
+        <!-- RetrievalDecision Enum -->
+        <mxCell id="decision-enum" value="RetrievalDecision
+(enum)" style="shape=ellipse;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#F57F17;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="50" y="750" width="200" height="100" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="de-fields" value="RETRIEVE
+SKIP_RETRIEVE
+RETRIEVE_THEN_RETRY" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3C4;strokeColor=#F57F17;fontSize=10;" vertex="1" parent="decision-enum">
+          <mxGeometry x="0" y="0" width="200" height="80" as="geometry" />
+        </mxCell>
+        
+        <!-- Relationships -->
+        <mxCell id="rel1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;endArrow=block;dashed=1;" value="contains" edge="1" parent="1" source="decision-record" target="segment-score">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell
+        
+        <mxCell id="rel2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;endArrow=block;dashed=1;" value="references" edge="1" parent="1" source="segment-score" target="source-label">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="rel3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;endArrow=block;dashed=1;" value="references" edge="1" parent="1" source="ctx-segment" target="source-label">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="rel4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2E7D32;endArrow=block;" value="configures" edge="1" parent="1" source="gate-config" target="decision-record">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="rel5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;endArrow=block;" value="uses" edge="1" parent="1" source="decision-record" target="decision-enum">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="rel6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;endArrow=block;dashed=1;" value="extends with" edge="1" parent="1" source="pipeline-state" target="decision-record">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        
+        <mxCell id="rel7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#283593;endArrow=block;dashed=1;" value="extends with" edge="1" parent="1" source="pipeline-state" target="segment-score">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell
+        
+        <mxCell id="rel8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#6A1B9A;endArrow=block;dashed=1;" value="extends with" edge="1" parent="1" source="pipeline-state" target="ctx-segment">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,173 @@
+<mxGraphModel adaptiveColors="auto">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="title" value="SA4E-445 Test Coverage Matrix (51 TCs · 6 Levels · 100% Story/UC Coverage)" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;fillColor=#f1f5f9;strokeColor=#94a3b8;rounded=1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="20" width="940" height="40" as="geometry"/>
+    </mxCell>
+    <!-- Header row -->
+    <mxCell id="h-req" value="Requirement (BRD Story / FSD UC)" style="rounded=0;html=1;fontStyle=1;fillColor=#1e293b;fontColor=#ffffff;strokeColor=#334155;" vertex="1" parent="1">
+      <mxGeometry x="20" y="80" width="320" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-pbt" value="PBT (4)" style="rounded=0;html=1;fontStyle=1;fillColor=#1e293b;fontColor=#ffffff;strokeColor=#334155;" vertex="1" parent="1">
+      <mxGeometry x="340" y="80" width="100" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-ut" value="UT (20)" style="rounded=0;html=1;fontStyle=1;fillColor=#1e293b;fontColor=#ffffff;strokeColor=#334155;" vertex="1" parent="1">
+      <mxGeometry x="440" y="80" width="100" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-it" value="IT (9)" style="rounded=0;html=1;fontStyle=1;fillColor=#1e293b;fontColor=#ffffff;strokeColor=#334155;" vertex="1" parent="1">
+      <mxGeometry x="540" y="80" width="100" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-e2ea" value="E2E-API (8)" style="rounded=0;html=1;fontStyle=1;fillColor=#1e293b;fontColor=#ffffff;strokeColor=#334155;" vertex="1" parent="1">
+      <mxGeometry x="640" y="80" width="110" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-e2eu" value="E2E-UI (6)" style="rounded=0;html=1;fontStyle=1;fillColor=#1e293b;fontColor=#ffffff;strokeColor=#334155;" vertex="1" parent="1">
+      <mxGeometry x="750" y="80" width="110" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-sit" value="SIT (4)" style="rounded=0;html=1;fontStyle=1;fillColor=#1e293b;fontColor=#ffffff;strokeColor=#334155;" vertex="1" parent="1">
+      <mxGeometry x="860" y="80" width="100" height="40" as="geometry"/>
+    </mxCell>
+    <!-- Row 1: Story 1 -->
+    <mxCell id="r1-req" value="Story 1 · UC-01, UC-02&#10;Durable Jobs &amp; Chat UI (b7e0dffd)" style="rounded=0;html=1;align=left;spacingLeft=10;fillColor=#f8fafc;strokeColor=#cbd5e1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="120" width="320" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1-pbt" value="PBT-01, 04" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="340" y="120" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1-ut" value="UT-01..07" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="440" y="120" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1-it" value="IT-01" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="540" y="120" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1-e2ea" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="640" y="120" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1-e2eu" value="E2E-UI-01, 02" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="750" y="120" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r1-sit" value="SIT-01" style="rounded=0;html=1;fillColor=#fef08a;strokeColor=#ca8a04;fontColor=#713f12;" vertex="1" parent="1">
+      <mxGeometry x="860" y="120" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <!-- Row 2: Story 2 -->
+    <mxCell id="r2-req" value="Story 2 · UC-03&#10;MCP Bridge SSE &amp; Approval Policy" style="rounded=0;html=1;align=left;spacingLeft=10;fillColor=#f8fafc;strokeColor=#cbd5e1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="170" width="320" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2-pbt" value="PBT-02" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="340" y="170" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2-ut" value="UT-08..11" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="440" y="170" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2-it" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="540" y="170" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2-e2ea" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="640" y="170" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2-e2eu" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="750" y="170" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r2-sit" value="SIT-02" style="rounded=0;html=1;fillColor=#fef08a;strokeColor=#ca8a04;fontColor=#713f12;" vertex="1" parent="1">
+      <mxGeometry x="860" y="170" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <!-- Row 3: Story 3 -->
+    <mxCell id="r3-req" value="Story 3 · UC-04&#10;KB Ingest, 20MB Cap &amp; SHA-256 Skip" style="rounded=0;html=1;align=left;spacingLeft=10;fillColor=#f8fafc;strokeColor=#cbd5e1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="220" width="320" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3-pbt" value="PBT-03" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="340" y="220" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3-ut" value="UT-12..16" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="440" y="220" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3-it" value="IT-02" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="540" y="220" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3-e2ea" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="640" y="220" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3-e2eu" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="750" y="220" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r3-sit" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="860" y="220" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <!-- Row 4: Story 4 -->
+    <mxCell id="r4-req" value="Story 4 · UC-05, UC-06, UC-07&#10;Admin Migrations, Backups &amp; Audit" style="rounded=0;html=1;align=left;spacingLeft=10;fillColor=#f8fafc;strokeColor=#cbd5e1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="270" width="320" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4-pbt" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="340" y="270" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4-ut" value="UT-17" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="440" y="270" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4-it" value="IT-06..09" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="540" y="270" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4-e2ea" value="E2E-API-01..07" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="640" y="270" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4-e2eu" value="E2E-UI-03..06" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="750" y="270" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r4-sit" value="SIT-03" style="rounded=0;html=1;fillColor=#fef08a;strokeColor=#ca8a04;fontColor=#713f12;" vertex="1" parent="1">
+      <mxGeometry x="860" y="270" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <!-- Row 5: Story 5 -->
+    <mxCell id="r5-req" value="Story 5 · UC-08&#10;V10 Indexes, Global MCP &amp; ref_name" style="rounded=0;html=1;align=left;spacingLeft=10;fillColor=#f8fafc;strokeColor=#cbd5e1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="320" width="320" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r5-pbt" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="340" y="320" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r5-ut" value="UT-18" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="440" y="320" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r5-it" value="IT-03..05" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="540" y="320" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r5-e2ea" value="E2E-API-08" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="640" y="320" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r5-e2eu" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="750" y="320" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r5-sit" value="SIT-04" style="rounded=0;html=1;fillColor=#fef08a;strokeColor=#ca8a04;fontColor=#713f12;" vertex="1" parent="1">
+      <mxGeometry x="860" y="320" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <!-- Row 6: Story 6 -->
+    <mxCell id="r6-req" value="Story 6 · UC-09&#10;CI Gates (test:boundaries + test:replay)" style="rounded=0;html=1;align=left;spacingLeft=10;fillColor=#f8fafc;strokeColor=#cbd5e1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="370" width="320" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r6-pbt" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="340" y="370" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r6-ut" value="UT-19, 20" style="rounded=0;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="440" y="370" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r6-it" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="540" y="370" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r6-e2ea" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="640" y="370" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r6-e2eu" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="750" y="370" width="110" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="r6-sit" value="—" style="rounded=0;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="860" y="370" width="100" height="50" as="geometry"/>
+    </mxCell>
+    <!-- Legend -->
+    <mxCell id="leg-auto" value="Automated Covered (47 · 92.2%)" style="rounded=1;html=1;fillColor=#bbf7d0;strokeColor=#16a34a;fontColor=#14532d;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="440" width="230" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="leg-man" value="Manual SIT Only (4 · 7.8%)" style="rounded=1;html=1;fillColor=#fef08a;strokeColor=#ca8a04;fontColor=#713f12;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="270" y="440" width="210" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="leg-na" value="N/A for Level" style="rounded=1;html=1;fillColor=#f1f5f9;strokeColor=#cbd5e1;fontColor=#64748b;" vertex="1" parent="1">
+      <mxGeometry x="500" y="440" width="130" height="30" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

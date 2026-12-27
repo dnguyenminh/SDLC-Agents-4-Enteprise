@@ -62,6 +62,13 @@ export interface PeerSessionTurnExecutor {
    * the deterministic heuristic.
    */
   compactLlm?: SessionHostLlm;
+  /**
+   * SA4E-454 dot 8.5 Muc 3 — the REAL deep compaction of the worker session
+   * (Pi SDK `AgentSession.compact()`): `TOKEN_HEADROOM_REACHED` on a HIGH
+   * window compacts and CONTINUES the work loop instead of forcing synthesis.
+   * Undefined → the loop keeps the synthesis fallback.
+   */
+  compact?(customInstructions?: string): Promise<{ summary?: string; tokensBefore?: number; tokensAfter?: number }>;
 }
 
 /**
@@ -108,6 +115,11 @@ export interface PeerSessionRequest {
   apiKey?: string;
   mcpBridge?: unknown;
   nCtxDetected?: number;
+  /**
+   * SA4E-454 m3 Bug #5: real `message_end` usage sink, forwarded to the
+   * host options so a WORKER's live usage reaches its own tab gauge.
+   */
+  onContextUsage?: (usedTokens: number, maxTokens?: number) => void;
 }
 
 /**
@@ -125,6 +137,11 @@ export interface PeerProviderContext {
   configuredModelId?: string;
   mcpBridge?: unknown;
   nCtxDetected?: number;
+  /**
+   * SA4E-454 m3 Bug #5: tab-aware live-usage sink — the gateway wraps it
+   * with the REQUEST's tabId so each worker host reports to its own tab.
+   */
+  onContextUsage?: (tabId: string, usedTokens: number, maxTokens?: number) => void;
 }
 
 /** Transport seam (D4): the ONLY session integration the peer module needs. */

@@ -1,0 +1,14 @@
+test_case_id,test_scenario,iterations,target_p95_ms,description
+TC-600,Citation recording (10 evidenceIds),100,500,TC-600: Citation async write latency
+TC-601,Quality scoring initial (with embeddings),100,1000,TC-601: Quality scoring with faithfulness embedding
+TC-601b,Quality scoring initial (heuristic fallback),100,500,TC-601: Quality scoring without embeddings (flag off)
+TC-602,Outcome feedback update,100,200,TC-602: mem_outcome → QualityScorer.updateOutcome
+TC-603,Promotion scanner full scan (34K entries),10,30000,TC-603: Cron job duration (30s = 30000ms)
+TC-604,Admin queue list API (50 items),100,200,TC-604: GET /admin/kb/promotion-queue
+TC-605,Loop metrics API,100,100,TC-605: GET /admin/kb/loop-metrics
+TC-606,Answer API latency impact (with loop vs without),50,50,TC-606: Diff with/without async writes
+TC-414,Promotion scanner 34K entries,10,30000,TC-414: Same as TC-603
+TC-415,Concurrent citation recording (50 parallel),50,50,TC-415: 50 concurrent sessions
+TC-413,Quality scoring large answer (50K chars),10,1000,TC-413: Large input performance
+TC-600b,Citation recording (1 evidenceId),100,200,Baseline: minimal citation
+TC-600c,Citation recording (50 evidenceIds),100,500,Max evidence per call

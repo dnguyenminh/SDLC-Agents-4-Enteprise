@@ -26,7 +26,7 @@ export function getWorkspacePath(): string {
 }
 
 /**
- * SA4E-445 #3 — the ENGINE workspace (the code being indexed/reviewed/sandboxed).
+ * SA4E-445 #3 / SA4E-475 — the REPO ROOT workspace.
  *
  * When the backend runs from its own `<repo>/backend` dir, this is the REPO
  * ROOT, not the backend package — otherwise `cwd:"backend"` and
@@ -34,10 +34,16 @@ export function getWorkspacePath(): string {
  * SYMLINK_ESCAPE_FORBIDDEN. Detection is narrow: only when the parent
  * package.json declares `backend` as a workspace.
  *
+ * ONE implementation, TWO public names (SA4E-475): the ENGINE workspace (the
+ * code being indexed/reviewed/sandboxed) and the KB FILE-ACCESS boundary root
+ * (what mem_ingest_file / stream_write_file may touch) MUST be the same root.
+ * They used to differ (engine = repo root, KB = backend dir) which made every
+ * repo-root document unreadable by the KB file tools.
+ *
  * Kept SEPARATE from getWorkspacePath() (app config workspace) so app
- * bootstrap keeps loading its config from the backend package.
+ * bootstrap keeps loading its config/DB from the backend package.
  */
-export function getEngineWorkspacePath(): string {
+function resolveRepoWorkspaceRoot(): string {
   const cli = cliValue('--workspace');
   if (cli) return path.resolve(cli);
   const envWs = process.env.CODE_INTEL_WORKSPACE;
@@ -55,6 +61,24 @@ export function getEngineWorkspacePath(): string {
     }
   }
   return cwd;
+}
+
+/** SA4E-445 #3 — the ENGINE workspace (the code being indexed/reviewed/sandboxed). */
+export function getEngineWorkspacePath(): string {
+  return resolveRepoWorkspaceRoot();
+}
+
+/**
+ * SA4E-475 — the KB/memory FILE-ACCESS boundary root.
+ *
+ * Path containment for every file-path tool (mem_ingest_file,
+ * stream_write_file, embed_image, …) is pinned to THIS root — the repo root
+ * when the backend runs from `<repo>/backend`. It is deliberately NOT
+ * getWorkspacePath() (cwd → `<repo>/backend`), because the latter owns the DB
+ * path (`.code-intel/index.db`) and must keep pointing at the backend package.
+ */
+export function getFileAccessBoundaryPath(): string {
+  return resolveRepoWorkspaceRoot();
 }
 
 /** The viewer port (CLI → env → 3202). */

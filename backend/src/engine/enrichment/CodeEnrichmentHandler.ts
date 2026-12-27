@@ -31,6 +31,7 @@ import { parseEnrichmentResponse } from './enrichment-response-parser.js';
 import { storeEnrichmentResults } from './enrichment-result-store.js';
 import { BudgetGuard } from './budget-guard.js';
 import { ReductionPipeline, ReductionContext } from './reduction-pipeline.js';
+import { defaultTokenEstimator, type TokenEstimator } from './token-estimator.js';
 
 /** LLM call timeout in milliseconds (BR-02). Env override: LLM_ENRICH_TIMEOUT_MS. Default 120s for slow local models. */
 const LLM_TIMEOUT_MS = parseInt(process.env.LLM_ENRICH_TIMEOUT_MS || '120000', 10);
@@ -64,6 +65,11 @@ export class CodeEnrichmentHandler {
   private readonly schemaContext: EnrichmentSchemaContextLoader;
   private readonly windowDiscovery: ContextWindowDiscovery;
   private readonly reductionPipeline: ReductionPipeline;
+  /**
+   * SA4E-468: ONE conservative estimator per handler — the guard and the
+   * prompt builder must never disagree (TDD §5.3, defect B).
+   */
+  private readonly estimator: TokenEstimator = defaultTokenEstimator;
 
   constructor(
     private readonly adapter: DatabaseAdapter,
@@ -96,71 +102,62 @@ export class CodeEnrichmentHandler {
       throw new Error(`invalid_payload: ${parsed.error.message}`);
     }
     const payload = parsed.data;
-    const context = await loadSymbolContext(this.adapter, payload);
     const strategy = this.selectStrategy(payload.symbolKind, payload.workspaceType);
-
-    // For Pega rules: load or create enriched schema context.
-    // ruleType = pxObjClass, taken from the FQN signature (first ':'-segment) —
-    // the original class, not reverse-engineered from the kind string.
+    const context = await this.loadContext(payload, strategy);
+    const windowInfo = await this.resolveWindow();
+    // SA4E-468: the guard applies the 15 % safety margin EXACTLY ONCE and returns the authoritative
+    // `inputBudget` — the handler must NOT apply it again (TDD §5.3). 2000 = prompt/schema/signature overhead estimate.
+    const budgetDecision = BudgetGuard.check({
+      digest: context.bodyText || '', window: windowInfo, promptOverheadTokens: 2000,
+    }, this.estimator);
+    const inputBudget = budgetDecision.inputBudget;
+    const messages = this.promptBuilder.build(strategy, context, inputBudget);
+    const raw = budgetDecision.withinBudget
+      ? await this.callLLMWithTimeout(messages) // single-shot
+      : await this.mapReduce(messages, strategy, context, inputBudget); // large symbol
+    const response = parseEnrichmentResponse(raw, strategy);
+    await storeEnrichmentResults(this.adapter, this.logger, payload.symbolId, response, strategy);
+  }
+  /** The symbol context; Pega rules also get their enriched schema (ruleType = pxObjClass = first ':'-segment of the FQN signature). */
+  private async loadContext(
+    payload: Parameters<typeof loadSymbolContext>[1], strategy: EnrichmentStrategy,
+  ): Promise<Awaited<ReturnType<typeof loadSymbolContext>>> {
+    const context = await loadSymbolContext(this.adapter, payload);
     if (strategy === 'PEGA_SUMMARY') {
       const ruleType = (context.signature || '').split(':')[0] || null;
       context.schemaContext = await this.schemaContext.loadOrCreateSchemaContext(ruleType, context.bodyText);
     }
-
-    // SA4E-387: Per-call model resolution and window discovery
+    return context;
+  }
+  /** SA4E-387: per-call model resolution and context-window discovery. */
+  private async resolveWindow(): Promise<WindowInfo> {
     const activeConfig = this.llmService.resolveActive();
     this.windowDiscovery.setProvider(activeConfig.provider);
     this.windowDiscovery.setModel(activeConfig.model);
     this.windowDiscovery.setBaseUrl(activeConfig.baseUrl);
-
-    const windowInfo = await this.windowDiscovery.getContextWindow();
-
-    // Calculate dynamic budget
-    const promptOverheadTokens = 2000; // estimate for system prompt + schema + signature + instructions
-    const budgetDecision = BudgetGuard.check({
-      digest: context.bodyText || '',
-      window: windowInfo,
-      promptOverheadTokens,
-    });
-
-    const inputBudget = budgetDecision.inputBudget;
-
-    // Build messages with dynamic budget
-    const messages = this.promptBuilder.build(strategy, context, inputBudget);
-
-    // Route: single-shot vs map-reduce
-    let raw: string;
-    if (budgetDecision.withinBudget) {
-      // Single-shot enrichment
-      raw = await this.callLLMWithTimeout(messages);
-    } else {
-      // Map-reduce enrichment for large symbols
-      const reductionCtx: ReductionContext = {
-        llmService: this.llmService,
-        buildPrompt: (chunk: string) => {
-          // For map-reduce, build a simpler prompt focused on the chunk
-          const chunkContext = { ...context, bodyText: chunk };
-          return this.promptBuilder.build(strategy, chunkContext, inputBudget);
-        },
-        trigger: 'budget_exceeded',
-        strategy,
-        budget: inputBudget,
-      };
-      const outcome = await this.reductionPipeline.reduce(null, context.bodyText || '', 'budget_exceeded', inputBudget, reductionCtx);
-      if (outcome.kind === 'budget_error') {
-        this.logger?.warn?.({ report: outcome.report }, 'Map-reduce failed, falling back to truncated single-shot');
-        raw = await this.callLLMWithTimeout(messages);
-      } else {
-        raw = outcome.text || '';
-        // Log map-reduce metrics
-        this.logger?.info?.({ report: outcome.report }, 'Map-reduce enrichment completed');
-      }
-    }
-
-    const response = parseEnrichmentResponse(raw, strategy);
-    await storeEnrichmentResults(this.adapter, this.logger, payload.symbolId, response, strategy);
+    return this.windowDiscovery.getContextWindow();
   }
-
+  /** Map-reduce enrichment for a symbol over the budget; a failed reduction falls back to the truncated single-shot. */
+  private async mapReduce(
+    messages: { role: string; content: string }[], strategy: EnrichmentStrategy,
+    context: Awaited<ReturnType<typeof loadSymbolContext>>, inputBudget: number,
+  ): Promise<string> {
+    const reductionCtx: ReductionContext = {
+      llmService: this.llmService,
+      // For map-reduce, build a simpler prompt focused on the chunk
+      buildPrompt: (chunk: string) => this.promptBuilder.build(strategy, { ...context, bodyText: chunk }, inputBudget),
+      trigger: 'budget_exceeded',
+      strategy,
+      budget: inputBudget,
+    };
+    const outcome = await this.reductionPipeline.reduce(null, context.bodyText || '', 'budget_exceeded', inputBudget, reductionCtx);
+    if (outcome.kind === 'budget_error') {
+      this.logger?.warn?.({ report: outcome.report }, 'Map-reduce failed, falling back to truncated single-shot');
+      return this.callLLMWithTimeout(messages);
+    }
+    this.logger?.info?.({ report: outcome.report }, 'Map-reduce enrichment completed');
+    return outcome.text || '';
+  }
   private selectStrategy(kind: string, workspaceType: string): EnrichmentStrategy {
     // SA4E-171: use isPegaKind() for all 16+ pega kinds (replaces static set)
     if (workspaceType === 'pega' && isPegaKind(kind)) return 'PEGA_SUMMARY';

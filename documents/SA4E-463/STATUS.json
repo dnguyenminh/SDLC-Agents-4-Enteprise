@@ -1,0 +1,108 @@
+{
+  "ticket": "SA4E-463",
+  "jiraId": "14351",
+  "title": "[Phase 4] Anti-Hack Hardening: Prompt Injection, Poisoning, Secret Masking, Tenant Isolation, Audit",
+  "issueType": "Story",
+  "priority": "High",
+  "jiraStatus": "In Progress (transition 21, 2026-12-18 — SM comment 12433)",
+  "parentEpic": "SA4E-459",
+  "project": "SA4E",
+  "component": "backend",
+  "labels": ["anti-hack", "audit", "backend", "data-poisoning", "phase-4", "prompt-injection", "security"],
+  "reporter": "Duc Nguyen Minh",
+  "wave": "1",
+  "waveModel": "D44 (User, 2026-12-18): don vi ho so = 1 WAVE. Wave 1 = SA4E-460 + SA4E-463 dung chung 1 bo ho so tai documents/SA4E-460/ — KHONG tao bo rieng cho SA4E-463.",
+  "waveStatus": "CLOSE_OUT_PENDING",
+  "waveStatusSource": "documents/SA4E-460/STATUS.json (updatedAt 2026-12-21T08:00:00Z)",
+  "storyRole": "Phase 4 — Anti-Hack Hardening (GATE cho Phase 5/6): prompt injection, poisoning, secret masking, tenant isolation, audit",
+  "acGroups": ["AC4.1", "AC4.2", "AC4.3", "AC4.4", "AC4.5", "AC4.6", "AC4.7", "AC4.8", "AC4.9", "AC4.10", "AC4.11"],
+  "acDisposition": {
+    "AC4.1/AC4.2": "Wave 1 delivers ingest-side controls + guardrail contract; validate-output (answer-side) DEFERRED to SA4E-462 (Wave 4) — explicit, owned (SM comment 12433)",
+    "AC4.6": "Two-branch sign-off: BM25+graph closed & tested in Wave 1; vector read path closed by NON-EXPOSURE (H6), official read path + scope predicate handed off to Wave 2 (SA4E-461, C4/B-20)",
+    "AC4.10": "Threat model + exploit report under documents/SA4E-460/ (NOT documents/SA4E-454/ — protected no-touch zone; Jira DoD wording corrected by SM comment 12433)"
+  },
+  "rtmCoverage": {
+    "source": "documents/SA4E-460/RTM.md",
+    "AC4.1-AC4.11": "100% covered (each AC has mapped TC IDs)",
+    "note": "Per-AC sign-off tracked in shared dossier (RTM/TEST-REPORT/SECURITY-ASSESSMENT), not in this per-story status file"
+  },
+  "entryConditions": {
+    "C2": "VERIFIED (residual B-28: version-9 ledger row deferred to Wave 6)",
+    "B-19": "CLOSED — detect → mask → embed → persist at 4 call sites; mask fail ⇒ refuse (0 vectors)",
+    "B-22": "CLOSED — ActorResolver + GovernedAuditWriter; actor NOT NULL; sentinel still writes audit row"
+  },
+  "perStoryDocuments": {
+    "BRD_INDEX": {
+      "path": "documents/SA4E-463/BRD.md",
+      "type": "INDEX/POINTER — not a standalone requirements dossier",
+      "status": "DONE (2026-12-22, User-approved index alternative)",
+      "note": "Created because per-story dispatch requested documents/SA4E-463/BRD.md; D44 + Wave 1 BRD §1.1 prohibit a separate BRD, so this file is navigation-only and defers to the authoritative BRD"
+    },
+    "STATUS": { "path": "documents/SA4E-463/STATUS.json", "status": "DONE (2026-12-22)" },
+    "RUN_LOG": { "path": "documents/SA4E-463/RUN-LOG.md", "status": "DONE (2026-12-22)" }
+  },
+  "authoritativeDossier": {
+    "location": "documents/SA4E-460/",
+    "BRD": { "path": "documents/SA4E-460/BRD.md", "version": "1.0", "commit": "e614e7cb", "kb": "659801", "status": "DONE — SM verify PASS" },
+    "FSD": { "path": "documents/SA4E-460/FSD.md", "version": "1.1", "commit": "b97d5212", "kb": "659847", "status": "DONE — SM verify PASS" },
+    "TDD": { "path": "documents/SA4E-460/TDD.md", "commit": "c1970267", "kb": "659839", "status": "DONE — schema A APPROVED" },
+    "STP": { "path": "documents/SA4E-460/STP.md", "status": "DONE" },
+    "STC": { "path": "documents/SA4E-460/STC.md", "status": "DONE" },
+    "RTM": { "path": "documents/SA4E-460/RTM.md", "status": "DONE — coverage 100%" },
+    "TEST-REPORT": { "path": "documents/SA4E-460/TEST-REPORT.md", "status": "DONE" },
+    "SECURITY-REVIEW": { "path": "documents/SA4E-460/SECURITY-REVIEW.md", "status": "DONE" },
+    "SECURITY-ASSESSMENT": { "path": "documents/SA4E-460/SECURITY-ASSESSMENT.md", "status": "DONE" },
+    "UG": { "path": "documents/SA4E-460/UG.md", "status": "DONE" },
+    "DPG": { "path": "documents/SA4E-459/DPG.md", "status": "SHARED (Wave 0') — amend if needed" },
+    "RLN": { "path": "documents/SA4E-459/RLN.md", "status": "SHARED (Wave 0') — amend if needed" }
+  },
+  "pendingActions": [
+    "DOCX export of Wave 1 dossier (SM)",
+    "Attach DOCX to Jira SA4E-463 (+ SA4E-460, SA4E-459) (SM)",
+    "Jira transition SA4E-463: 21 → 41 (Done) after close-out (SM)",
+    "Epic SA4E-459 status update (SM)",
+    "Answer-side validate-output of AC4.1/AC4.2: owner SA4E-462 (Wave 4) — DEFERRED marker recorded",
+    "AC4.6 vector read path: official read path + scope predicate → Wave 2 SA4E-461 (C4/B-20)"
+  ],
+  "constraints": {
+    "release": "Version stays 1.56.0 — no bump/tag/merge/push/VSIX publish",
+    "production": "sa4e_db ZERO-WRITE for vector/KB data; all migrate/test/verify on sa4e_db_uat until User approves deploy",
+    "phase56Gate": "Phase 5/6 cannot close until SA4E-463 security gate evidence is accepted (AC4.10)",
+    "noTouchZones": ["extension/src/pi-workflow/**", "documents/SA4E-454/**", "SA4E-445/**", "SA4E-466/**"]
+  },
+  "relatedTickets": {
+    "sibling": ["SA4E-460"],
+    "dependsOn": ["SA4E-467 (Wave 0' vector store)", "SA4E-468 (Wave 0' backlog drain)"],
+    "handoffTo": ["SA4E-461 (Wave 2, C4/B-20 vector read path)", "SA4E-462 (Wave 4, answer-side validation)"],
+    "webIngestStory": "SA4E-478 (must reuse Wave 1 hardening)"
+  },
+  "history": [
+    { "date": "2026-12-15", "event": "Jira ticket SA4E-463 created (Duc Nguyen Minh)" },
+    { "date": "2026-12-18", "event": "Wave 1 opened (SA4E-460 + SA4E-463, shared D44 dossier); BRD Wave 1 e614e7cb; Jira transition 21 + comment 12433; story SA4E-478 created for AC1.8" },
+    { "date": "2026-12-18", "event": "FSD v1.1 b97d5212; TDD c1970267 (schema A approved); B-19/B-22 CLOSED; C2 VERIFIED" },
+    { "date": "2026-12-18/19", "event": "DEV lots 1-4 SM-verified PASS (C2/B-19/B-22/chunking/H6/routes)" },
+    { "date": "2026-12-21", "event": "Wave 1 CLOSE_OUT_PENDING — all D44 documents complete + SM verify PASS; DOCX + Jira close-out pending" },
+    { "date": "2026-12-22", "event": "BA subagent created per-story tracking set (BRD index + STATUS.json + RUN-LOG.md) after surfacing D44 conflict and receiving User approval for the index option" }
+  ],
+  "updatedAt": "2026-12-22T00:00:00Z",
+  "updatedBy": "BA Agent (per-story index creation)",
+  "sa4e459Fixes": {
+    "date": "2026-12-24",
+    "commits": ["4c4daf88 ingress scanner, output guard, rate limit, masking, audit", "d861ad6c scope filter in RRF fusion, exclude held entries"],
+    "perStoryDocuments": { "TEST-REPORT": "documents/SA4E-463/TEST-REPORT.md (real tests only)", "SECURITY": "documents/SA4E-460/SECURITY-REVIEW.md + SECURITY-ASSESSMENT.md (shared, D44)", "DPG_RLN": "documents/SA4E-459/DPG.md + RLN.md (shared)" },
+    "acStatus": { "AC4.1": "PASS automated", "AC4.2": "PASS automated", "AC4.3": "PASS entries/FTS/search output/answers", "AC4.4": "PASS BM25 + fusion", "AC4.6": "PASS SQLite incl. fusion scope; PG not run", "AC4.8": "PASS", "AC4.9": "PASS in-memory per process", "AC4.10": "NOT closed", "AC4.11": "NOT closed" },
+    "waveStatusNote": "Earlier CLOSE_OUT_PENDING text above is historical; Jira Done does not mean AC4.10/AC4.11 are evidenced."
+  },
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "11/11 PASS",
+    "tests": "14 files / 89 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 10,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  }
+}

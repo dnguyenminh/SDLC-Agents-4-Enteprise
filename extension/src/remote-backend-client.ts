@@ -13,17 +13,12 @@ import { WrapperServer, resolveMcpMaxBodyBytes } from "./services/WrapperServer"
 import { writeRuntimeSettings, clearRuntimeSettings } from "./utils/runtime-settings";
 import { httpGetJson, httpPostJson } from "./utils/http-client-utils";
 import { buildBackendAuthHeaders } from "./utils/backend-auth-headers";
-import { PegaMcpTools } from "./mcp/PegaMcpTools";
-import { registerPegaLocalTools } from "./mcp/pega-local-tools";
-import { AtlassianCredentialService } from "./services/AtlassianCredentialService";
-import { registerAtlassianLocalTools } from "./mcp/atlassian/index";
-import { registerDevtoolsTools } from "./mcp/devtools-bridge";
-import { registerIdeControlTools } from "./mcp/ide-control-tools";
-import { registerDesignGateLocalTools } from "./tools/design-gate/design-gate-tool";
+import { registerMcpLocalTools } from "./register-mcp-local-tools";
 import { getSetting } from "./config/settings-migration";
+import { HARNESS_TIMEOUTS_MS } from "./config/harness-constants.js";
 
 /** Health check timeout in milliseconds */
-const HEALTH_TIMEOUT_MS = 5000;
+const HEALTH_TIMEOUT_MS = HARNESS_TIMEOUTS_MS.healthCheck;
 
 /**
  * Extract port number from a URL string.
@@ -66,34 +61,7 @@ export class RemoteBackendClient implements vscode.Disposable {
     this.base64Proxy = new Base64ProxyService(
       () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? workspaceFolder,
     );
-    if (secrets) {
-      try {
-        registerPegaLocalTools(new PegaMcpTools(secrets));
-      } catch (err) {
-        console.warn(`[RemoteBackendClient] Pega tools registration failed: ${(err as Error).message}`);
-      }
-      try {
-        registerAtlassianLocalTools(new AtlassianCredentialService(secrets));
-      } catch (err) {
-        console.warn(`[RemoteBackendClient] Atlassian tools registration failed: ${(err as Error).message}`);
-      }
-      // Register Chrome DevTools MCP tools (in-process, lazy browser init)
-      registerDevtoolsTools().catch((err) => {
-        console.warn(`[RemoteBackendClient] DevTools tools registration failed: ${(err as Error).message}`);
-      });
-      // Register hidden ide_* tools (puppeteer-core IDE control for AI agents — SA4E-352)
-      try {
-        registerIdeControlTools();
-      } catch (err) {
-        console.warn(`[RemoteBackendClient] IDE control tools registration failed: ${(err as Error).message}`);
-      }
-    }
-    // Design-gate tools (no credentials needed → outside secrets gate)
-    try {
-      registerDesignGateLocalTools();
-    } catch (err) {
-      console.warn(`[RemoteBackendClient] Design gate tools registration failed: ${(err as Error).message}`);
-    }
+    registerMcpLocalTools(secrets);
   }
 
   get status(): ServerStatus { return this._status; }
@@ -175,7 +143,7 @@ export class RemoteBackendClient implements vscode.Disposable {
     try {
       const json = await httpGetJson<{ tools?: any[] }>(
         `${this.backendUrl}/api/tools`,
-        { headers: this.buildAuthHeaders(), timeoutMs: 5000 }
+        { headers: this.buildAuthHeaders(), timeoutMs: HARNESS_TIMEOUTS_MS.healthCheck }
       );
       const tools = json.tools || [];
       const existing = new Set(tools.map((t: any) => t.name));
@@ -193,7 +161,7 @@ export class RemoteBackendClient implements vscode.Disposable {
     const json = await httpPostJson<any>(
       `${this.backendUrl}/api/tools/execute`,
       { tool_name: name, arguments: args },
-      { headers: this.buildAuthHeaders(), timeoutMs: 30000 }
+      { headers: this.buildAuthHeaders(), timeoutMs: HARNESS_TIMEOUTS_MS.llmLong }
     );
     if (json.error) {
       throw new Error(json.error.message || JSON.stringify(json.error));

@@ -40,6 +40,7 @@ export const TIER2_TOOLS = [
         id: { type: 'number', description: 'Entry ID (for get/delete)' },
         tier: { type: 'string', description: 'Filter by tier (for list)' },
         type: { type: 'string', description: 'Filter by type (for list)' },
+        source_prefix: { type: 'string', description: 'Filter by source prefix (for list) — e.g. "verified-findings/<sessionId>/" narrows to ONE chat session (SA4E-454 B1)' },
         limit: { type: 'number', description: 'Max results (for list, default 20)' },
       },
       required: ['action'],

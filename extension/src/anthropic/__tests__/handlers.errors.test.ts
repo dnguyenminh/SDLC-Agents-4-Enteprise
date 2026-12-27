@@ -21,33 +21,15 @@ describe('handleChatCompletions — errors', () => {
   it('TC-6: returns descriptive error when tool_use_id not found in history', async () => {
     // Pre-populate with known ID
     const response: KiroQResponse = {
-      id: 'msg_known',
-      type: 'message',
-      role: 'assistant',
-      content: [{
-        type: 'tool_use',
-        id: 'tooluse_KnownID',
-        name: 'readFile',
-        input: {},
-      }],
+      id: 'msg_known', type: 'message', role: 'assistant',
+      content: [{ type: 'tool_use', id: 'tooluse_KnownID', name: 'readFile', input: {} }],
       stop_reason: 'tool_use',
     };
     history.addAssistantMessage(response);
-
     const mockForward = vi.fn();
-
     // Send continuation with WRONG ID
-    const res = await invokeHandler(history, mockForward, {
-      messages: [],
-      toolResult: {
-        toolUseId: 'tooluse_WRONGID',
-        content: 'some result',
-        isError: false,
-      },
-    } as ContinuationRequest);
-
+    const res = await invokeHandler(history, mockForward, { messages: [], toolResult: { toolUseId: 'tooluse_WRONGID', content: 'some result', isError: false } } as ContinuationRequest);
     expect(res.getStatus()).toBe(400);
-
     // Verify descriptive error (BR-8)
     expect(res.getJson().error.type).toBe('tool_use_id_mismatch');
     expect(res.getJson().error.message).toContain('tooluse_WRONGID');
@@ -55,7 +37,6 @@ describe('handleChatCompletions — errors', () => {
     expect(res.getJson().error.received_id).toBe('tooluse_WRONGID');
     expect(res.getJson().error.available_ids).toContain('tooluse_KnownID');
     expect(res.getJson().error.turn_number).toBeGreaterThan(0);
-
     // forwardToKiroQ should NOT be called on mismatch
     expect(mockForward).not.toHaveBeenCalled();
   });

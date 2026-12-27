@@ -23,6 +23,7 @@ import {
 import { targetEntries } from './worker-findings-recall-target.js';
 import { isRawThinkingEntry, isRawThinkingBody, RAW_THINKING_NOTICE } from './worker-findings-recall-raw-thinking.js';
 import { pullLatestVerifierSummary } from './worker-findings-recall-verifier.js';
+import { refutedBanner } from './recall-refuted-banner.js';
 // SA4E-445 W2/W7: re-export the extracted helpers (the public API is unchanged).
 export { selectByQuerySections } from './recall-sections.js';
 export { detectScopeMismatch } from './recall-scope-mismatch.js';
@@ -43,13 +44,9 @@ function rawThinkingNotice(e: WorkerFindingIndexEntry): RecalledPart {
 /** LLM selection of the parts of ONE entry that answer the query. */
 async function selectRelevant(llm: BriefLlm, query: string, body: string, cap: number): Promise<string> {
   const out = await llm.chat([
-    {
-      role: 'system',
-      content:
-        'You extract evidence for a coordinator. From the worker output, copy ONLY the parts that answer the ' +
-        'QUESTION: keep file:line, symptom, root cause and any [CONFIRMED]/[REFUTED]/[CORRECTED] verdict verbatim. ' +
-        `Never add facts. If nothing is relevant reply exactly "${NONE}". Max ${cap} chars, no preamble.`,
-    },
+    { role: 'system', content: 'You extract evidence for a coordinator. From the worker output, copy ONLY the parts that answer the ' +
+      'QUESTION: keep file:line, symptom, root cause and any [CONFIRMED]/[REFUTED]/[CORRECTED] verdict verbatim. ' +
+      `Never add facts. If nothing is relevant reply exactly "${NONE}". Max ${cap} chars, no preamble.` },
     { role: 'user', content: `QUESTION: ${query}\n\nWORKER OUTPUT:\n${body}` },
   ], { maxTokens: withReasoningHeadroom(Math.ceil(cap / 3)) }); // ~3 chars/token + reasoning headroom
   return out.trim();
@@ -113,12 +110,12 @@ async function recallFromLocalPath(e: WorkerFindingIndexEntry, req: RecallReques
     return { text: `${label(e)} RECALL ERROR: local copy unreadable.`, viaLlm: false, irrelevant: true, verified: false, refs: [] };
   }
 }
-
-/** Recall one entry: fetch from KB, then LLM-select (plain excerpt if the LLM is absent/fails). */
+/** Recall one entry: fetch from KB, then LLM-select (plain excerpt fallback). */
 async function recallOne(e: WorkerFindingIndexEntry, req: RecallRequest, cap: number, llm?: BriefLlm): Promise<RecalledPart> {
   if (e.kbId === null) return await recallFromLocalPath(e, req, cap, llm);
   const mismatch = req.ids?.length ? detectScopeMismatch(e, req.query) : undefined;
   if (mismatch) return { text: mismatch, viaLlm: false, irrelevant: true, verified: false, refs: [] as string[] };
+  const banner = refutedBanner(e, req.sessionId, req.workspaceRoot ?? '');
   const verifierSummary = await pullLatestVerifierSummary(e, req, req.workspaceRoot ?? '');
   if (isRawThinkingEntry(e)) return rawThinkingNotice(e); // K2: banner/raw-thinking row
   const kb = recallKb();
@@ -128,10 +125,56 @@ async function recallOne(e: WorkerFindingIndexEntry, req: RecallRequest, cap: nu
   }
   if (isRawThinkingBody(outcome.body)) return rawThinkingNotice(e); // K2: raw-thinking body in KB
   const baseText = await selectPart(kb, e, req, cap, outcome.body, llm);
+  const withBanner = banner ? `${banner}\n${baseText.text}` : baseText.text;
   if (verifierSummary) {
-    return { text: `${verifierSummary}\n${baseText.text}`, viaLlm: baseText.viaLlm, verified: baseText.verified, refs: baseText.refs };
+    return { text: `${verifierSummary}\n${withBanner}`, viaLlm: baseText.viaLlm, verified: baseText.verified, refs: baseText.refs };
   }
-  return baseText;
+  return { ...baseText, text: withBanner };
+}
+
+/**
+ * SA4E-454 dot 8 (UAT dogfood #2): the selector LLM calls of ONE recall run
+ * through a worker pool — never more than 3 in flight. 11–15 parallel calls
+ * stormed the cloud and all timed out at 20 s; 3 stay under the rate limit.
+ */
+const MAX_PARALLEL_RECALLS = 3;
+
+/** Promise.allSettled with bounded concurrency; result order matches `items`. */
+async function mapPool<T, R>(
+  items: readonly T[], limit: number, fn: (item: T, index: number) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
+  const results: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      try { results[i] = { status: 'fulfilled', value: await fn(items[i]!, i) }; }
+      catch (err) { results[i] = { status: 'rejected', reason: err }; }
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+/**
+ * SA4E-454 dot 8: per-entry char caps. When the entries' REAL lengths fit
+ * inside maxChars (e.g. ~30 KB on a 128K tier), every entry gets its FULL
+ * size — no hard even-split that truncates long entries while short ones
+ * waste budget. Otherwise the budget is split evenly as before.
+ */
+function capsFor(rows: readonly WorkerFindingIndexEntry[], maxChars: number): number[] {
+  // SA4E-454 dot 8.1 Muc 1: budget 80 chars of overhead per entry — selectPart
+  // subtracts `label(e).length + marker.length + 4` (~label+72) from the cap it
+  // receives, and `even` must NOT subtract the overhead a SECOND time or the
+  // 16K profile (maxChars=6000, 17 entries) collapses to ~13 body chars/entry.
+  const overhead = rows.map((e) => label(e).length + 80);
+  const total = rows.reduce((s, e, i) => s + e.chars + overhead[i]!, 0) + 240;
+  const even = Math.max(60, Math.floor((maxChars - Math.max(0, rows.length - 1) * 2 - 240) / rows.length));
+  if (total > maxChars) return rows.map(() => even);
+  // Fits: each entry gets its recorded size — but NEVER below the even share:
+  // the index `chars` can UNDERREPORT the stored body, and a too-small cap
+  // would truncate the text or trigger a pointless LLM call (regression).
+  return rows.map((e, i) => Math.max(even, Math.min(e.chars + overhead[i]!, maxChars - 240)));
 }
 
 /** Recall the parts of a session's worker findings that answer `query`. */
@@ -141,8 +184,8 @@ export async function recallWorkerFindings(req: RecallRequest, llm?: BriefLlm): 
     const text = gaps.length > 0 ? `Nothing recalled: ${gaps.join('; ')}` : 'No stored worker findings for this session.';
     return { text, usedIds: [], gaps, selectedByLlm: false, verified: {}, roundConflicts: [] };
   }
-  const cap = Math.max(60, Math.floor((req.maxChars - Math.max(0, rows.length - 1) * 2 - 240) / Math.max(1, rows.length)));
-  const settled = await Promise.allSettled(rows.map((e) => recallOne(e, req, cap, llm)));
+  const caps = capsFor(rows, req.maxChars);
+  const settled = await mapPool(rows, MAX_PARALLEL_RECALLS, (e, i) => recallOne(e, req, caps[i]!, llm));
   const agg = foldResults(settled, rows, gaps);
   const roundConflicts = detectRoundConflicts(agg.citations);
   const head = roundConflicts.length > 0 ? `${roundConflicts.join('\n')}\n\n` : '';

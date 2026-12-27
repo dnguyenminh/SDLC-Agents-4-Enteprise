@@ -1,0 +1,12 @@
+# command: npm run run db:uat:down
+# started: 2026-12-16T15:18:59.6160930+07:00
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:down
+> node scripts/db/uat-db-down.mjs
+
+[db:uat:down] REFUSED — dropping sa4e_db_uat requires --yes
+[db:uat:down] Live database sa4e_db is never a target.
+
+# exit code: 0
+# finished: 2026-12-16T15:19:00.0903323+07:00

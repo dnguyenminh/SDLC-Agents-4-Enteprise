@@ -33,6 +33,9 @@
     // SA4E-445 Z5: the claim-check pointer of the persisted brief — the badge
     // makes the task traceable in the KB (two-way traceability).
     if (msg.taskKbId !== null && msg.taskKbId !== undefined) prefix += "  ·  task:#" + msg.taskKbId;
+    // SA4E-454 dot 8.1 Muc 3: an inbound task means the subagent is RUNNING.
+    tab.subagentStatus = "running";
+    if (S.updateSubagentRailItem) S.updateSubagentRailItem(msg.tabId);
     S.appendBlock(msg.tabId, { role: "peer-inbound", content: prefix, peerTaskId: msg.taskId, taskKbId: msg.taskKbId, timestamp: new Date().toISOString() });
     // SA4E-445: show the FULL task prompt at the top of the sub-agent transcript
     // so the agent (and the user) can see exactly what it must do.
@@ -50,6 +53,9 @@
     // tool blocks set tab.streaming while the tab is in the background — clear
     // it here so the tab pill does not show "streaming" forever after settle.
     tab.streaming = false;
+    // SA4E-454 dot 8.1 Muc 3: settled → done / failed / cancelled on the rail.
+    tab.subagentStatus = msg.cancelled ? "cancelled" : (msg.ok ? "done" : "failed");
+    if (S.updateSubagentRailItem) S.updateSubagentRailItem(msg.tabId);
     // SA4E-445 UI: clear the per-tab running state too, else the working bar
     // (and the tab's running badge) stay stuck after the worker settles/crashes.
     if (S.tabRunning) S.tabRunning[msg.tabId] = false;

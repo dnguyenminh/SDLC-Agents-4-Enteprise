@@ -58,10 +58,15 @@ const WORKERS = [
 /** The role whose tab CRASHES (that worker ends up 'rejected'). */
 const CRASH_ROLE = 'dev-agent';
 
-/** The worker specs of ONE delegation round. */
+/**
+ * The worker specs of ONE delegation round — ONE per RESULTS entry. SA4E-454
+ * P0: `spawnRound` now keeps `results[i]` 1-1 with `specs[i]` (the old
+ * push-order ignored the spec count), so the fixture must be self-consistent.
+ */
 const SPECS: WorkerSpec[] = [
   { role: 'qa-agent', title: 'qa-agent', task: 'review src/api', scope: 'src/api' },
   { role: 'dev-agent', title: 'dev-agent', task: 'review src/ui', scope: 'src/ui' },
+  { role: 'sa-agent', title: 'sa-agent', task: 'review src/db', scope: 'src/db' },
 ];
 
 /** The three worker results (ONE died) — the payload of a spawn envelope. */

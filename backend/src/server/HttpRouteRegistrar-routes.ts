@@ -8,7 +8,10 @@
 import { Hono } from 'hono';
 import type { HttpServerOptions } from './HttpRouteRegistrar.js';
 import type { ToolRouter } from '../tool-router/ToolRouter.js';
+import { LLMService } from '../modules/memory/llm/LLMService.js';
+import type { MemoryEngine } from '../modules/memory/engine/core.js';
 import { createHealthRoute } from './routes/health.js';
+import { createEmbeddingRoutes } from './routes/embedding-routes.js';
 import { createToolsRoute } from './routes/tools.js';
 import { createApiRoute } from './routes/api.js';
 import { createProjectTypeRoutes } from './routes/project-type-routes.js';
@@ -20,12 +23,19 @@ import { createUnifiedAuthRoutes } from './routes/auth/unified.js';
 import { createSsoDynamicRoutes } from './routes/auth/sso-dynamic.js';
 import { createSsoProviderRoutes } from './routes/auth/sso-provider.js';
 import { createKbApiRoutes, createToolsApiRoutes } from './routes/kb-api.js';
+import { createKbVectorRoutes } from './routes/kb-vector-routes.js';
+import { createKbRefsRoutes } from './routes/kb-refs-routes.js';
+import { createGenerationRoutes } from './routes/generate-routes.js';
+import { createKbChunkRoutes } from '../modules/memory/server/routes/kb-chunk-routes.js';
+import { createKbQuarantineRoutes } from '../modules/memory/server/routes/kb-quarantine-routes.js';
+import { createKbAuditRoutes } from '../modules/memory/server/routes/kb-audit-routes.js';
 import { createRateLimitConfigRoutes } from './routes/rate-limit-config-routes.js';
 import { createPegaApiRoutes } from './routes/pega-api.js';
 import { createPegaStreamRoutes } from './routes/pega-stream.js';
 import { createIngestRuleRoute } from './routes/pega-ingest-rule.js';
 import { createPegaSchemaRoutes } from './routes/pega-schema-routes.js';
 import { getDbAdapter } from '../admin/db/core.js';
+import { getSharedToolPolicyStore } from './tool-policy/ToolPolicyStore.js';
 import { createPegaSyncToKbRoutes } from './routes/pega-sync-to-kb.js';
 import { createPegaReferenceRoutes } from './routes/pega-references.js';
 import { createKnowledgeApiRoutes } from '../knowledge/routes.js';
@@ -37,7 +47,17 @@ import { registerMcpConfigRoutes } from './mcp-endpoint.js';
 /** Health/tools/api/admin/auth routes. */
 export function mountCoreRoutes(app: Hono, options: HttpServerOptions, toolRouter: ToolRouter): void {
   app.route('/', createHealthRoute(options.registry, options.version));
-  app.route('/', createToolsRoute(toolRouter, options.logger));
+  // NEW-483-01/02: wire shared DB-backed policy store and lazy proxied-server lookup upfront.
+  const getOwningServer = (toolName: string): string | undefined => {
+    const orch = options.registry.getModule('orchestration') as
+      | { getClientManager?: () => { getOwningServer?: (n: string) => string | undefined } }
+      | undefined;
+    return orch?.getClientManager?.().getOwningServer?.(toolName);
+  };
+  app.route('/', createToolsRoute(toolRouter, options.logger, {
+    policyStore: getSharedToolPolicyStore(getDbAdapter()),
+    getOwningServer,
+  }));
   app.route('/', createApiRoute(options.registry, options.logger));
   app.route('/', createAdminRoute(options.logger, options.registry));
   app.route('/', createEntraAuthRoutes());
@@ -50,6 +70,27 @@ export function mountCoreRoutes(app: Hono, options: HttpServerOptions, toolRoute
   registerMcpConfigRoutes(app, options);
 }
 
+/** SA4E-467 vector store v2, SA4E-460 chunk-store/quarantine/audit and SA4E-462 generation surfaces. */
+function mountKbStoreRoutes(app: Hono, options: HttpServerOptions): void {
+  // SA4E-467: the operational endpoints of the KB vector store v2 (pgvector/HNSW).
+  app.route('/api/v1', createKbVectorRoutes(getDbAdapter(), options.logger));
+  // SA4E-481: branch/worktree ref isolation finalize, active, reconcile API.
+  app.route('/api/kb/refs', createKbRefsRoutes({ db: getDbAdapter(), logger: options.logger }));
+  // SA4E-460 (H6): the chunk-store, the quarantine and the audit surfaces.
+  // They expose NO vector read path — the counters never score a vector.
+  app.route('/api/v1', createKbChunkRoutes(getDbAdapter(), options.logger));
+  app.route('/api/v1', createKbQuarantineRoutes(getDbAdapter(), options.logger));
+  app.route('/api/v1', createKbAuditRoutes(getDbAdapter(), options.logger));
+  // SA4E-462: the generation surface (sync/SSE/async + metrics + job status).
+  app.route('/api/v1', createGenerationRoutes({
+    db: getDbAdapter(), logger: options.logger, llm: new LLMService(),
+    // Lazy: the memory module may still be booting when the routes mount.
+    engine: () => {
+      const mem = options.registry.getModule('memory') as { status?: string; getEngine?: () => MemoryEngine } | undefined;
+      return mem?.status === 'ready' && mem.getEngine ? mem.getEngine() : null;
+    },
+  }));
+}
 /** SA4E-217 rate-limit config, SA4E-387 enrichment and the KB / Pega API groups. */
 function mountCoreApiRoutes(app: Hono, options: HttpServerOptions): void {
   // SA4E-217: Rate limit config API
@@ -57,6 +98,7 @@ function mountCoreApiRoutes(app: Hono, options: HttpServerOptions): void {
   app.route('/api/v1', createEnrichmentRoutes(options.logger, options.registry));
 
   app.route('/api/v1', createKbApiRoutes(options.registry, options.logger, options.engineDeps));
+  mountKbStoreRoutes(app, options);
   app.route('/api/v1', createPegaApiRoutes(options.registry, options.logger));
 
   // SA4E-92: NDJSON streaming ingest — constant memory regardless of batch size
@@ -93,6 +135,7 @@ function mountPegaDataApiRoutes(app: Hono, options: HttpServerOptions): void {
 /** Tools, project type configs, enrichment status and the Engine v6 API. */
 function mountAuxiliaryApiRoutes(app: Hono, options: HttpServerOptions): void {
   app.route('/api/tools', createToolsApiRoutes(options.registry, options.logger));
+  app.route('/api/embeddings', createEmbeddingRoutes(options.logger));
 
   // SA4E-108: Project type configs endpoint (extension fetches KB type definitions)
   app.route('/api/v1', createProjectTypeRoutes(options.registry, options.logger));

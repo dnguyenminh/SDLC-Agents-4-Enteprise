@@ -27,6 +27,18 @@ function createTestHarness(overrides: Partial<ProgrammaticChatDeps> = {}) {
   return { deps, emit, routed, listeners, disposeSpy, focusSpy };
 }
 
+function emitTurnSequence(h: ReturnType<typeof createTestHarness>) {
+  queueMicrotask(() => {
+    h.emit({ type: "chat:streamChunk", streamId: "s-other", nodeId: "pi", eventType: "token", content: "WRONG TAB", timestamp: "2026-01-01T00:00:00Z", originTabId: "tab-other" });
+    h.emit({ type: "chat:toolCall", toolCall: { id: "tc-1", name: "read_file", status: "running" }, originTabId: "tab-1" });
+    h.emit({ type: "chat:toolCallUpdate", id: "tc-1", status: "completed", originTabId: "tab-1" });
+    h.emit({ type: "chat:streamChunk", streamId: "s-1", nodeId: "pi", eventType: "thinking", content: "internal thought", timestamp: "2026-01-01T00:00:01Z", originTabId: "tab-1" });
+    h.emit({ type: "chat:streamChunk", streamId: "s-1", nodeId: "pi", eventType: "token", content: "Hello ", timestamp: "2026-01-01T00:00:02Z", originTabId: "tab-1" });
+    h.emit({ type: "chat:streamChunk", streamId: "s-1", nodeId: "pi", eventType: "token", content: "world!", timestamp: "2026-01-01T00:00:03Z", originTabId: "tab-1" });
+    h.emit({ type: "chat:streamComplete", streamId: "s-1", nodeId: "pi", finalContent: "Node pi completed in 42ms", originTabId: "tab-1" });
+  });
+}
+
 describe("runProgrammaticChatPrompt", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -35,18 +47,7 @@ describe("runProgrammaticChatPrompt", () => {
 
   it("routes chat:userMessage and collects stream chunks, tool calls, pin, and context usage", async () => {
     const h = createTestHarness({
-      routeMessage: (msg) => {
-        h.routed.push(msg);
-        queueMicrotask(() => {
-          h.emit({ type: "chat:streamChunk", streamId: "s-other", nodeId: "pi", eventType: "token", content: "WRONG TAB", timestamp: "2026-01-01T00:00:00Z", originTabId: "tab-other" });
-          h.emit({ type: "chat:toolCall", toolCall: { id: "tc-1", name: "read_file", status: "running" }, originTabId: "tab-1" });
-          h.emit({ type: "chat:toolCallUpdate", id: "tc-1", status: "completed", originTabId: "tab-1" });
-          h.emit({ type: "chat:streamChunk", streamId: "s-1", nodeId: "pi", eventType: "thinking", content: "internal thought", timestamp: "2026-01-01T00:00:01Z", originTabId: "tab-1" });
-          h.emit({ type: "chat:streamChunk", streamId: "s-1", nodeId: "pi", eventType: "token", content: "Hello ", timestamp: "2026-01-01T00:00:02Z", originTabId: "tab-1" });
-          h.emit({ type: "chat:streamChunk", streamId: "s-1", nodeId: "pi", eventType: "token", content: "world!", timestamp: "2026-01-01T00:00:03Z", originTabId: "tab-1" });
-          h.emit({ type: "chat:streamComplete", streamId: "s-1", nodeId: "pi", finalContent: "Node pi completed in 42ms", originTabId: "tab-1" });
-        });
-      },
+      routeMessage: (msg) => { h.routed.push(msg); emitTurnSequence(h); },
     });
 
     const res = await runProgrammaticChatPrompt("Say hi", h.deps, { tabId: "tab-1" });

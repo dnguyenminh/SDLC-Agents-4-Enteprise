@@ -7,9 +7,13 @@
 import pino from 'pino/pino.js';
 import * as fs from 'fs';
 import { loadConfig } from './config/index.js';
+import { getFileAccessBoundaryPath } from './config/index.js';
 import { ModuleRegistry } from './modules/ModuleRegistry.js';
 import { ModuleFactory } from './modules/ModuleFactory.js';
 import { initAdapters } from './admin/db/core.js';
+import { recoverMigrationJobs } from './bootstrap/migration-job-recovery.js';
+import { autoMigrateDdlAtBoot } from './bootstrap/auto-migrate-ddl.js';
+import { initKbRagConfig } from './server/routes/admin/config-kbrag.js';
 import { ensureSa4e215Tables } from './database/schema-registry/ensure-sa4e-215.js';
 import { ensureSa4e237Tables } from './database/schema-registry/ensure-sa4e-237.js';
 import { ensureSa4e276 } from './database/schema-registry/ensure-sa4e-276.js';
@@ -42,23 +46,42 @@ async function main() {
 
   // --- SA4E-394: workspace allowlist + shared multi-worktree path resolver ---
   // Loaded ONCE at startup (BR-13); restart required to change (BR-17).
-  const allowlist = WorkspaceAllowlist.load(config.workspace, logger, process.env);
+  // SA4E-475: the KB/memory FILE-ACCESS boundary is the REPO ROOT, not the app
+  // config workspace (`config.workspace` = cwd = `<repo>/backend`, and it owns
+  // the DB path — it MUST NOT be repointed). The repo root is registered in the
+  // allowlist EXPLICITLY so `base_dir` = repo root is accepted even when the
+  // operator configures extra worktrees via MCP_WORKSPACE_ROOTS.
+  const fileAccessRoot = getFileAccessBoundaryPath();
+  const allowlist = WorkspaceAllowlist.load(fileAccessRoot, logger, process.env, [fileAccessRoot]);
   logger.info(
     {
       roots: allowlist.snapshot(),
       source: allowlist.source,
       legacyMode: allowlist.isLegacyMode(),
       count: allowlist.size,
+      fileAccessRoot,
+      configWorkspace: config.workspace,
+      dbPath: config.dbPath,
     },
     'MCP workspace allowlist loaded',
   );
-  const pathResolver = new MultiWorktreePathResolver(allowlist, config.workspace, logger);
+  const pathResolver = new MultiWorktreePathResolver(allowlist, fileAccessRoot, logger);
   setSharedPathResolver(pathResolver);
   container.registerInstance('workspaceAllowlist', allowlist);
   container.registerInstance('multiWorktreePathResolver', pathResolver);
 
   // --- Init DB adapters first ---
   await initAdapters();
+
+  // --- SA4E-479: migration jobs left running/queued by a dead process -> interrupted (+ audit) ---
+  await recoverMigrationJobs(logger);
+
+  // --- SA4E-479: opt-in DDL-only boot auto-migrate (AUTO_MIGRATE_DDL, default OFF) ---
+  // Idempotent CREATE TABLE/INDEX IF NOT EXISTS only — never backfill, never re-embed.
+  await autoMigrateDdlAtBoot(logger);
+
+  // --- SA4E-459: load persisted kbRag settings (hybrid flag) from the admin DB ---
+  await initKbRagConfig();
 
   // --- SA4E-215: ensure owned tables exist (mcp_servers, decisions) ---
   // MUST succeed - required for McpServerConfigRepository / McpClientManager

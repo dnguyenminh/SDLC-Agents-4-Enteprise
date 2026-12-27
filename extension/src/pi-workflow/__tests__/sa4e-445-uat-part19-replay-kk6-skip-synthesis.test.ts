@@ -21,7 +21,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { runSynthesisTurn } from '../peer/worker-synthesis-turn.js';
 import { shouldSkipIntermediateSynthesis } from '../peer/worker-work-loop-policy.js';
-import { WORKER_EXPLORE_MAX_THINKING_CHARS } from '../peer/worker-thinking-fallback.js';
+// SA4E-454 dot 8.4: the old WORKER_EXPLORE_MAX_THINKING_CHARS constant is gone —
+// the cap IS the proportional SSOT formula (8.000 chars at 16K, byte-comparable).
+import { proportionalThinkingCapChars, usableFromNCtx } from '../../pi-agent/proportional-budget.js';
 import type { WorkerFinalResult, WorkerLoopState } from '../peer/worker-work-loop-types.js';
 
 /** The report a healthy worker writes. */
@@ -108,7 +110,7 @@ describe('SA4E-445 Vòng 2 — KK6: the intermediate synthesis turn is SKIPPED',
     const budget = loopState({ budgetStop: { kind: 'time', limit: 1, used: 1 } });
     expect(shouldSkipIntermediateSynthesis(budget)).toBe(true);
     // The small-tier exploration thinking hit its cap (8.000 chars).
-    const capped = loopState({ lastThinking: 'x'.repeat(WORKER_EXPLORE_MAX_THINKING_CHARS) });
+    const capped = loopState({ lastThinking: 'x'.repeat(proportionalThinkingCapChars(usableFromNCtx(16384))) });
     expect(shouldSkipIntermediateSynthesis(capped, { nCtx: 16384 })).toBe(true);
     // A HEALTHY worker never skips the synthesis turn.
     expect(shouldSkipIntermediateSynthesis(loopState())).toBe(false);

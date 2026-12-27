@@ -9,6 +9,8 @@ export type KBScope = 'USER' | 'WORKSPACE' | 'PROJECT' | 'SHARED';
 export interface ScopeContext {
   userId: string;
   projectId?: string;
+  /** SA4E-481: optional active git branch/worktree ref name. */
+  refName?: string | null;
 }
 
 export interface KnowledgeEntry {
@@ -23,6 +25,7 @@ export interface KnowledgeEntry {
   project_id: string | null;
   source: string | null;
   source_ref: string | null;
+  ref_name?: string | null;
   tags: string;
   confidence: number;
   access_count: number;
@@ -35,6 +38,7 @@ export interface KnowledgeEntry {
   structured_map: string;
   quality_score: number | null;
   archived: number;
+  archived_at?: string | null;
   agent_name: string | null;
   owner: string | null;
   needs_verification?: number;

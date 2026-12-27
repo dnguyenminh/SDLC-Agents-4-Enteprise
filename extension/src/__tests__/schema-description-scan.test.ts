@@ -21,6 +21,25 @@ function filePathProps(defs: Array<{ name: string; inputSchema: any }>) {
     .filter((e) => e.filePath !== undefined);
 }
 
+/** mem_ingest_file fixture — file_path WITHOUT description (M-1 verified hole #1). */
+function memIngestTool(): any {
+  return {
+    name: "mem_ingest_file", description: "Ingest a file.",
+    inputSchema: { type: "object", required: ["content_base64"], properties: { file_path: { type: "string" }, content_base64: { type: "string" } } },
+  };
+}
+
+/** drawio_export_png fixture — stale=true carries the "reference only" text (M-1 hole #2). */
+function drawioTool(stale: boolean): any {
+  const filePath: Record<string, unknown> = { type: "string" };
+  if (stale) filePath.description = "reference only";
+  return {
+    name: "drawio_export_png",
+    description: stale ? "Export. Returns output_base64. file_path is reference only." : "Export. Returns output_base64.",
+    inputSchema: { type: "object", required: ["content_base64"], properties: { file_path: filePath, content_base64: { type: "string" } } },
+  };
+}
+
 describe("SCAN-01 inputSchema descriptions carry the resolution rule (AC-4)", () => {
   // STC: SCAN-01 step 1 — static surfaces (a) all defs, (b) visible defs.
   it("static tool definitions describe file_path with the workspace rule", () => {
@@ -33,18 +52,9 @@ describe("SCAN-01 inputSchema descriptions carry the resolution rule (AC-4)", ()
     }
     // Audit rows #1–#5 static texts equal the shared constant (M-4, no drift).
     const byName = new Map(getLocalToolDefinitions().map((d: any) => [d.name, d]));
-    expect((byName.get("stream_write_file") as any).inputSchema.properties.file_path.description).toBe(
-      FILE_PATH_SCHEMA_DESCRIPTION,
-    );
-    expect((byName.get("embed_image") as any).inputSchema.properties.file_path.description).toBe(
-      FILE_PATH_SCHEMA_DESCRIPTION,
-    );
-    expect((byName.get("jira_attach_file") as any).inputSchema.properties.file_path.description).toBe(
-      FILE_PATH_SCHEMA_DESCRIPTION,
-    );
-    expect((byName.get("confluence_add_attachment") as any).inputSchema.properties.file_path.description).toBe(
-      FILE_PATH_SCHEMA_DESCRIPTION,
-    );
+    for (const name of ["stream_write_file", "embed_image", "jira_attach_file", "confluence_add_attachment"]) {
+      expect((byName.get(name) as any).inputSchema.properties.file_path.description).toBe(FILE_PATH_SCHEMA_DESCRIPTION);
+    }
   });
 
   // STC: SCAN-01 step 2 — rewrite surface (c): M-1 always overwrites (both
@@ -52,58 +62,8 @@ describe("SCAN-01 inputSchema descriptions carry the resolution rule (AC-4)", ()
   // with the stale "reference only" text); M-3 keeps type/required-shape.
   it("rewriteSchemasForLlm always overwrites file_path (M-1) and keeps shape (M-3)", () => {
     const proxy = new Base64ProxyService("/ws");
-    proxy.detectFromToolList([
-      {
-        name: "mem_ingest_file",
-        description: "Ingest a file.",
-        inputSchema: {
-          type: "object",
-          properties: {
-            file_path: { type: "string" },
-            content_base64: { type: "string" },
-          },
-          required: ["content_base64"],
-        },
-      },
-      {
-        name: "drawio_export_png",
-        description: "Export. Returns output_base64. file_path is reference only.",
-        inputSchema: {
-          type: "object",
-          properties: {
-            file_path: { type: "string", description: "reference only" },
-            content_base64: { type: "string" },
-          },
-          required: ["content_base64"],
-        },
-      },
-    ]);
-    const out = proxy.rewriteSchemasForLlm([
-      {
-        name: "mem_ingest_file",
-        description: "Ingest a file.",
-        inputSchema: {
-          type: "object",
-          properties: {
-            file_path: { type: "string" },
-            content_base64: { type: "string" },
-          },
-          required: ["content_base64"],
-        },
-      },
-      {
-        name: "drawio_export_png",
-        description: "Export. Returns output_base64. file_path is reference only.",
-        inputSchema: {
-          type: "object",
-          properties: {
-            file_path: { type: "string", description: "reference only" },
-            content_base64: { type: "string" },
-          },
-          required: ["content_base64"],
-        },
-      },
-    ]);
+    proxy.detectFromToolList([memIngestTool(), drawioTool(true)]);
+    const out = proxy.rewriteSchemasForLlm([memIngestTool(), drawioTool(true)]);
     for (const tool of out) {
       const props = tool.inputSchema!.properties as Record<string, any>;
       expect(props.file_path.description).toBe(FILE_PATH_SCHEMA_DESCRIPTION);
@@ -120,23 +80,13 @@ describe("SCAN-01 inputSchema descriptions carry the resolution rule (AC-4)", ()
     await server.start(0);
     const port = server.listeningPort!;
     try {
-      // Seed proxy detection via tools/list (production ordering — the
-      // established pattern in wrapper-server.test.ts beforeEach).
+      // Seed proxy detection via tools/list (production ordering — wrapper-server.test.ts pattern).
       await postMcp(port, { jsonrpc: "2.0", id: 0, method: "tools/list", params: {} });
-      deps.restCallToolMock.result = {
-        content: [{ type: "text", text: JSON.stringify({ tools: deps.restGetToolsMock.tools }) }],
-      };
-      const res = await postMcp(port, {
-        jsonrpc: "2.0",
-        id: 1,
-        method: "tools/call",
-        params: { name: "find_tools", arguments: { query: "drawio" } },
-      });
+      deps.restCallToolMock.result = { content: [{ type: "text", text: JSON.stringify({ tools: deps.restGetToolsMock.tools }) }] };
+      const res = await postMcp(port, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_tools", arguments: { query: "drawio" } } });
       const parsed = JSON.parse(res.body.result.content[0].text);
       const drawio = parsed.tools.find((t: any) => t.name === "drawio_export_png");
-      expect(String(drawio.inputSchema.properties.file_path.description).toLowerCase()).toContain(
-        "workspace",
-      );
+      expect(String(drawio.inputSchema.properties.file_path.description).toLowerCase()).toContain("workspace");
       const names = parsed.tools.map((t: any) => t.name);
       expect(names).toContain("stream_write_file");
     } finally {
@@ -154,36 +104,9 @@ describe("SCAN-01 inputSchema descriptions carry the resolution rule (AC-4)", ()
     expect(embedOut).toContain("-embedded");
 
     const proxy = new Base64ProxyService("/ws");
-    proxy.detectFromToolList([
-      {
-        name: "drawio_export_png",
-        description: "Export. Returns output_base64.",
-        inputSchema: {
-          type: "object",
-          properties: {
-            file_path: { type: "string" },
-            content_base64: { type: "string" },
-          },
-          required: ["content_base64"],
-        },
-      },
-    ]);
-    const [rewritten] = proxy.rewriteSchemasForLlm([
-      {
-        name: "drawio_export_png",
-        description: "Export. Returns output_base64.",
-        inputSchema: {
-          type: "object",
-          properties: {
-            file_path: { type: "string" },
-            content_base64: { type: "string" },
-          },
-          required: ["content_base64"],
-        },
-      },
-    ]);
-    const drawioOut = (rewritten.inputSchema!.properties as Record<string, any>).output_path
-      .description as string;
+    proxy.detectFromToolList([drawioTool(false)]);
+    const [rewritten] = proxy.rewriteSchemasForLlm([drawioTool(false)]);
+    const drawioOut = (rewritten.inputSchema!.properties as Record<string, any>).output_path.description as string;
     expect(drawioOut).toContain(FILE_PATH_SCHEMA_DESCRIPTION);
     expect(drawioOut).toContain(".drawio→.png");
     expect(drawioOut).toContain(".out appended");

@@ -6,16 +6,25 @@
  * Legacy branch (base_dir omitted) keeps legacy pinned-root semantics with the
  * legacy error code (BR-03, C-3). Error-as-value: never throws on business
  * paths (§1.4). All echoed paths pass sanitizePathText (T6 — anti log-forging).
+ *
+ * SA4E-475 F-1 — EVERY branch (legacy relative, legacy absolute, base_dir) now
+ * runs the REAL-path choke point (`symlinkEscape`), because the lexical check
+ * cannot see a junction/symlink inside the root that points outside it.
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 import type { Logger } from 'pino';
 import { isWithinRoot, resolveWithinWorkspace } from './path-safety.js';
+import { containsFolded, isDriveRelativePath, symlinkEscape } from './real-path-containment.js';
+import { legacyDriveRelativeErr, legacyEscapeErr, pathError } from './path-resolution-errors.js';
 import { sanitizePathText, type PathResolutionErr, type PathResolutionResult } from './path-resolution-types.js';
 import { WorkspaceAllowlist } from './workspace-allowlist.js';
 
 export { getSharedPathResolver, resetSharedPathResolver } from './path-resolver-provider.js';
+// SA4E-475 F-1 — the containment primitives now live in ONE module (the
+// real-path choke point); re-exported here so existing import paths stay valid.
+export { containsFolded, symlinkEscape } from './real-path-containment.js';
 
 export interface ResolvePathInput {
   /** Tool's file_path / path / file argument (validated inside). */
@@ -51,9 +60,16 @@ export class MultiWorktreePathResolver {
   private resolveLegacy(filePath: unknown): PathResolutionResult {
     if (typeof filePath === 'string' && filePath.trim() !== '' && !filePath.includes('\0')) {
       const trimmed = filePath.trim();
+      // SA4E-475 F-1 — a DRIVE-RELATIVE path (`C:foo`) is resolved against the
+      // per-drive current directory, NOT against the pinned root ⇒ reject it.
+      if (isDriveRelativePath(trimmed)) return legacyDriveRelativeErr(this.legacyRoot, trimmed);
       if (path.isAbsolute(trimmed)) return this.resolveLegacyAbsolute(trimmed); // BR-04
       const resolved = resolveWithinWorkspace(this.legacyRoot, trimmed);        // legacy relative semantics
       if (resolved !== null) {
+        // SA4E-475 F-1 — REAL-path choke point: the string check above cannot
+        // see a junction/symlink inside the root that points outside it.
+        const escape = symlinkEscape(this.legacyRoot, resolved);
+        if (escape !== null) return legacyEscapeErr(this.legacyRoot, trimmed, escape);
         return { ok: true, resolvedPath: resolved, effectiveRoot: this.legacyRoot, rootSource: 'legacy' };
       }
     }
@@ -70,6 +86,9 @@ export class MultiWorktreePathResolver {
   private resolveLegacyAbsolute(trimmed: string): PathResolutionResult {
     const resolved = path.resolve(trimmed);
     if (isWithinRoot(this.legacyRoot, resolved)) {
+      // SA4E-475 F-1 — REAL-path choke point (same guard as the base_dir branch).
+      const escape = symlinkEscape(this.legacyRoot, resolved);
+      if (escape !== null) return legacyEscapeErr(this.legacyRoot, trimmed, escape);
       return { ok: true, resolvedPath: resolved, effectiveRoot: this.legacyRoot, rootSource: 'legacy' };
     }
     return err(
@@ -108,6 +127,11 @@ export class MultiWorktreePathResolver {
     const trimmed = filePath.trim();
     if (trimmed.includes('\0')) {
       return err('PATH_REJECTED_OUTSIDE_ALLOWLIST', 'file_path contains invalid characters (NUL byte)', baseDir, '');
+    }
+    // SA4E-475 F-1 — a DRIVE-RELATIVE path (`C:foo`) is resolved against the
+    // per-drive current directory, NOT against base_dir ⇒ reject it.
+    if (isDriveRelativePath(trimmed)) {
+      return err('PATH_REJECTED_OUTSIDE_ALLOWLIST', 'file_path contains a drive-relative path (C:foo)', baseDir, '');
     }
     const resolvedPath = path.isAbsolute(trimmed)
       ? path.resolve(trimmed)            // BR-04 — absolute passthrough
@@ -163,33 +187,9 @@ function isDirectory(baseDir: string): boolean {
   }
 }
 
-/** T3 — realpath the deepest existing ancestor + containment re-check; returns the escaped real path or null. */
-export function symlinkEscape(root: string, resolvedPath: string): string | null {
-  try {
-    let cursor = resolvedPath;
-    while (cursor !== path.dirname(cursor) && !fs.existsSync(cursor)) {
-      cursor = path.dirname(cursor);
-    }
-    if (!fs.existsSync(cursor)) return null;
-    const real = fs.realpathSync(cursor);
-    return containsFolded(root, real) ? null : real;
-  } catch {
-    return null; // best-effort — string containment already passed
-  }
-}
-
-/** T5/T9 — separator-boundary + win32 case-fold containment (extension parity). */
-export function containsFolded(root: string, candidate: string): boolean {
-  if (process.platform !== 'win32') return isWithinRoot(root, candidate);
-  const fold = (p: string): string => p.toLowerCase();
-  const resolvedRoot = path.resolve(root);
-  const resolved = path.resolve(candidate);
-  if (fold(resolved) === fold(resolvedRoot)) return true;
-  return fold(resolved).startsWith(fold(resolvedRoot + path.sep));
-}
-
+/** `CODE: detail` — the shared error builder (path-resolution-errors.ts). */
 function err(
   code: PathResolutionErr['code'], detail: string, effectiveRoot: string, resolvedPath: string,
 ): PathResolutionErr {
-  return { ok: false, code, message: `${code}: ${detail}`, effectiveRoot, resolvedPath };
+  return pathError(code, detail, effectiveRoot, resolvedPath);
 }

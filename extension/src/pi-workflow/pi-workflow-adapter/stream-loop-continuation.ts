@@ -11,12 +11,25 @@
  */
 import { tryAdvanceBatchOrSynthesis } from './batch-continuation-bridge.js';
 import { thinkingContinuationCtx } from './thinking-continuation-ctx.js';
-import { handleLoopContinuation, type ThinkingContinuationCtx } from './thinking-budget-cap.js';
+import { handleLoopContinuation, type ThinkingCapKbContext, type ThinkingContinuationCtx } from './thinking-budget-cap.js';
+import { handleThinkingCapContinuationAsync } from './thinking-cap-llm-compact.js';
 import type { StreamLoopTurnInput } from './session-turn-types.js';
 import type { StreamLoopState, TurnGuard } from './stream-loop-turn-state.js';
 import { recordLast, withGuard } from './stream-loop-turn-state.js';
 import type { TurnMonitors, TurnSignal } from './stream-loop-turn-callbacks.js';
 import { shouldContinueLoop, MAX_COORDINATOR_THINKING_CAPS } from './stream-loop-should-continue.js';
+
+/** The Temp-KB offload context of the thinking-cap continuation (fail-open). */
+function thinkingCapKbContext<T extends { text?: string }>(
+  input: StreamLoopTurnInput<T>, state: StreamLoopState<T>, signal: TurnSignal,
+): ThinkingCapKbContext {
+  return {
+    sessionId: input.sessionId,
+    workspaceRoot: input.workspaceRoot,
+    turnIndex: state.batchIndex,
+    fullThinking: signal.turnThinkingText,
+  };
+}
 
 /** Re-export for other modules. */
 export { shouldContinueLoop, MAX_COORDINATOR_THINKING_CAPS };
@@ -66,7 +79,8 @@ function applyLoop<T extends { text?: string }>(
   if (!shouldContinueLoop(state, signal, ctx)) return 'break';
   const cont = handleLoopContinuation(
     signal.loopKind!, signal.loopReason, monitors, input.streamHandler,
-    state.nodeId, state.turnStart, state.streamId, input.originalTask, ctx,
+    state.nodeId, state.turnStart, state.streamId, input.originalTask, ctx, input.nCtx,
+    thinkingCapKbContext(input, state, signal),
   );
   state.promptText = cont.promptText;
   state.continuationPrompts.push(state.promptText);
@@ -113,6 +127,32 @@ function applyBatch<T extends { text?: string }>(
   state.attemptOpts = withGuard(state, batchContinuationOpts(state), makeGuard);
   state.streamId = batchStep.nextStreamId;
   return true;
+}
+
+/** Apply the LOOP continuation (async path compacts capped thinking via LLM when available). */
+export async function applyLoopContinuationAsync<T extends { text?: string }>(
+  state: StreamLoopState<T>, input: StreamLoopTurnInput<T>, res: T | undefined, signal: TurnSignal,
+  monitors: TurnMonitors, makeGuard: () => TurnGuard,
+): Promise<'continue' | 'break'> {
+  if (signal.loopReason !== 'thinking_budget_exceeded' || !input.compactionLlm) {
+    return applyLoop(state, input, res, signal, monitors, makeGuard);
+  }
+  recordLast(state, res, signal.sawToken, signal.turnThinkingChars);
+  state.lastLoopReason = signal.loopReason;
+  state.loopKinds.push(signal.loopKind!);
+  const ctx = thinkingContinuationCtx(input);
+  if (!shouldContinueLoop(state, signal, ctx)) return 'break';
+  const cont = await handleThinkingCapContinuationAsync({
+    llm: input.compactionLlm, loopKind: signal.loopKind!, loopReason: signal.loopReason, monitors,
+    streamHandler: input.streamHandler, nodeId: state.nodeId, turnStart: state.turnStart,
+    streamId: state.streamId, originalTask: input.originalTask, ctx, nCtx: input.nCtx,
+    kb: thinkingCapKbContext(input, state, signal),
+  });
+  state.promptText = cont.promptText;
+  state.continuationPrompts.push(state.promptText);
+  state.attemptOpts = withGuard(state, loopContinuationOpts(ctx, signal), makeGuard, true);
+  state.streamId = cont.nextStreamId;
+  return 'continue';
 }
 
 /** Apply the LOOP continuation of ONE turn (the next prompt or the exit). */

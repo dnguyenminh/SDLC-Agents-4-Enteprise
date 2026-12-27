@@ -42,7 +42,7 @@ export class ChatStateManager implements vscode.Disposable {
     this.agentWatcher.start();
     this.steeringWatcher = createSteeringWatcher(workspaceRoot, () => this.sendSteeringInfo());
     this.steeringWatcher.start();
-    this.hooksWatcher = createHooksWatcher(workspaceRoot, () => { /* future sendHooksInfo */ });
+    this.hooksWatcher = createHooksWatcher(workspaceRoot);
     this.hooksWatcher.start();
     this.skillsWatcher = createSkillsWatcher(workspaceRoot, () => this.sendSkillsInfo());
     this.skillsWatcher.start();
@@ -176,7 +176,7 @@ export class ChatStateManager implements vscode.Disposable {
   private resumeSavedEngineRun(activeTab: any, activeTabId: string): void {
     const savedRunId = activeTab?.engineRunId ?? activeTab?.runId;
     if (typeof savedRunId === "string" && savedRunId.trim()) {
-      void this.getEngine().resumeEngineRunForThread(activeTabId, savedRunId).catch(() => {});
+      void this.getEngine().resumeEngineRunForThread(activeTabId, savedRunId).catch((e) => { console.debug(`[ChatStateManager] resumeEngineRunForThread failed (non-fatal): ${e}`); });
     }
   }
 

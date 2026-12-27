@@ -3,7 +3,9 @@
  * SA4E-99: LLM summary + pseudo code for code symbols (graph_nodes.label update).
  */
 import type { PendingTask } from './models.js';
-import type { CodeSummaryDeps } from './worker-context.js';
+import type { CodeSummaryDeps, LlmServiceLike } from './worker-context.js';
+import { persistLiveEmbedding } from '../vector/vector-writer.js';
+import { safeMaskForEmbedding } from '../security/GovernedMasker.js';
 
 /** SA4E-99: System prompt for code symbol summary + pseudo code generation. */
 const CODE_ENRICHMENT_SYSTEM_PROMPT = `You are a code documentation generator. Given a code symbol (function, class, method), produce a concise summary and pseudo code.
@@ -62,78 +64,102 @@ export function parseCodeSummaryResponse(
  * Runs async in background queue — does not block code indexing.
  */
 export async function processCodeSummaryTask(deps: CodeSummaryDeps, task: PendingTask, payload: any): Promise<void> {
-  const { repo, engine, config, logger } = deps;
-  if (!deps.llmService) { repo.resetForRetry(task.id); return; }
+  const llmService = deps.llmService;
+  if (!llmService) { deps.repo.resetForRetry(task.id); return; }
+  if (!hasSummarizableBody(payload)) { await deps.repo.markCompleted(task.id); return; }
+  await summarizeSymbol(deps, llmService, payload);
+  await deps.repo.markCompleted(task.id);
+}
 
+/** Is the body worth a summary? (no body or a body shorter than 20 chars). */
+function hasSummarizableBody(payload: any): boolean {
+  const body = payload?.body as string | undefined;
+  if (!body) return false;
+  return body.length >= 20;
+}
+
+/** The LLM summary + pseudo code of one symbol (the failure is non-fatal). */
+async function summarizeSymbol(deps: CodeSummaryDeps, llmService: LlmServiceLike, payload: any): Promise<void> {
   const { symbol_id, name, kind, signature, body, file_path } = payload;
-  if (!body || body.length < 20) {
-    await repo.markCompleted(task.id);
-    return;
-  }
-
   const prompt = buildCodeSummaryPrompt(name, kind, signature, body, file_path);
   try {
-    const timeoutMs = config.llmTimeout ?? 30000;
-    const response = await Promise.race([
-      deps.llmService.complete([
-        { role: 'system', content: CODE_ENRICHMENT_SYSTEM_PROMPT },
-        { role: 'user', content: prompt },
-      ]),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs)),
-    ]);
-
+    const response = await completeWithTimeout(llmService, deps.config.llmTimeout ?? 30000, prompt);
     const parsed = parseCodeSummaryResponse(response.content, name, kind);
-
-    // Update graph_nodes.label with the short summary
-    const entryId = `code:${symbol_id}`;
-    const label = parsed.summary.slice(0, 60);
-    await engine.getAdapter().runAsync(
-      `UPDATE graph_nodes SET label = ? WHERE entry_id = ?`,
-      [label, entryId],
-    );
-
-    // Store full summary + pseudo code in graph node metadata (JSON in cluster_id or separate)
-    // For now, store in body_embeddings metadata or a simple update to level field
-    // TODO: Consider a dedicated column for code_enrichment in graph_nodes
-    logger.debug({ symbol_id, name, component: 'TaskWorker' },
+    await updateGraphLabel(deps, `code:${symbol_id}`, parsed.summary);
+    deps.logger.debug({ symbol_id, name, component: 'TaskWorker' },
       'Code summary generated and propagated');
   } catch (err) {
-    logger.warn({ symbol_id, name, err, component: 'TaskWorker' },
+    deps.logger.warn({ symbol_id, name, err, component: 'TaskWorker' },
       'Code summary LLM failed (non-fatal)');
   }
-  await repo.markCompleted(task.id);
+}
+
+/** The LLM call, bounded by the configured timeout. */
+async function completeWithTimeout(
+  llmService: LlmServiceLike, timeoutMs: number, prompt: string,
+): Promise<{ content: string }> {
+  return Promise.race([
+    llmService.complete([
+      { role: 'system', content: CODE_ENRICHMENT_SYSTEM_PROMPT },
+      { role: 'user', content: prompt },
+    ]),
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs)),
+  ]);
+}
+
+/** Store the short summary as the label of the graph node. */
+async function updateGraphLabel(deps: CodeSummaryDeps, entryId: string, summary: string): Promise<void> {
+  await deps.engine.getAdapter().runAsync(
+    `UPDATE graph_nodes SET label = ? WHERE entry_id = ?`,
+    [summary.slice(0, 60), entryId],
+  );
 }
 
 export async function processVectorEmbeddingTask(deps: CodeSummaryDeps, task: PendingTask, payload: any): Promise<void> {
   if (!deps.embeddingService) { deps.repo.resetForRetry(task.id); return; }
-  // SA4E-339: persist the embedding into `knowledge_vectors` — the DEDICATED
-  // vector store that kb-embeddings.ts reads (JOIN v.entry_id) and engine CRUD
-  // cleans (DELETE ... WHERE entry_id). The previous
-  // `UPDATE knowledge_entries SET vector = ?` targeted a column that does not
-  // exist (SQLITE_ERROR: no such column: vector), so embeddings were never
-  // persisted and vector search over the KB was silently broken.
-  const { vector, modelId } = await deps.embeddingService.generateEmbeddingDetailed(payload.text);
-  const buf = Buffer.from(new Float32Array(vector).buffer);
+  const maskedText = await maskedTaskText(deps, task, payload);
+  if (maskedText === null) { deps.repo.resetForRetry(task.id); return; }
   const adapter = deps.engine.getAdapter();
   // Obsolete-task guard: the entry was deleted after the task was enqueued.
   // FK (entry_id → knowledge_entries) would reject the insert; matching the
   // old semantics, an obsolete embedding job completes instead of retrying.
-  const entry = await adapter.allAsync(
-    'SELECT id FROM knowledge_entries WHERE id = ?',
-    [task.entry_id],
-  );
-  if (!entry || entry.length === 0) {
-    await deps.repo.markCompleted(task.id);
+  if (!(await entryStillExists(adapter, task.entry_id))) {
+    deps.repo.markCompleted(task.id);
     return;
   }
-  await adapter.runAsync(
-    `INSERT INTO knowledge_vectors (entry_id, vector, model, dimensions)
-     VALUES (?, ?, ?, ?)
-     ON CONFLICT(entry_id) DO UPDATE SET
-       vector = excluded.vector,
-       model = excluded.model,
-       dimensions = excluded.dimensions`,
-    [task.entry_id, buf, modelId, vector.length],
-  );
+  const { vector, modelId } = await deps.embeddingService.generateEmbeddingDetailed(maskedText);
+  await persistLiveEmbedding(adapter, deps.logger, {
+    entryId: task.entry_id,
+    vector,
+    modelId,
+    text: maskedText,
+  });
   await deps.repo.markCompleted(task.id);
+}
+
+/**
+ * B-19 (TDD §7.2): the MASKED payload of the task.
+ *
+ * `null` means that the gate failed — the caller refuses the task (fail
+ * closed, ZERO vector). The raw body never reaches the embedding service.
+ */
+async function maskedTaskText(
+  deps: CodeSummaryDeps, task: PendingTask, payload: unknown,
+): Promise<string | null> {
+  const masked = await safeMaskForEmbedding(String((payload as { text?: unknown })?.text ?? ''));
+  if (masked !== null) return masked;
+  deps.logger.error({ taskId: task.id, component: 'GovernedMasker' },
+    'The masking gate failed — the embedding task is refused (fail closed)');
+  return null;
+}
+
+/** Does the entry of the task still exist? */
+async function entryStillExists(
+  adapter: { allAsync: (sql: string, params?: unknown[]) => Promise<unknown[]> }, entryId: number,
+): Promise<boolean> {
+  const entry = await adapter.allAsync(
+    'SELECT id FROM knowledge_entries WHERE id = ?',
+    [entryId],
+  );
+  return Array.isArray(entry) && entry.length > 0;
 }

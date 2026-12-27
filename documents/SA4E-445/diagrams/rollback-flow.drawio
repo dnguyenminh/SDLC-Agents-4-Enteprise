@@ -1,0 +1,107 @@
+<mxGraphModel adaptiveColors="auto" dx="1280" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1240" pageHeight="920" background="#ffffff">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="SA4E-445 (v1.56.0) — Rollback Decision Tree &amp; Recovery Flow" style="text;html=1;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#7f1d1d;" vertex="1" parent="1">
+      <mxGeometry x="40" y="20" width="1160" height="36" as="geometry"/>
+    </mxCell>
+    <mxCell id="subtitle" value="Legend:  Red = Critical / Immediate Rollback    |    Orange = Decision / Partial Failure Handling    |    Amber = Hotfix Path    |    Green = Recovery Confirmed" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontColor=#7c2d12;" vertex="1" parent="1">
+      <mxGeometry x="40" y="56" width="1160" height="24" as="geometry"/>
+    </mxCell>
+
+    <!-- Trigger -->
+    <mxCell id="n_trigger" value="Issue Detected Post-Deploy&#xa;(Health fail, error rate &gt; 5%,&#xa;smoke test fail, partial migration)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;fontSize=12;fontStyle=1;fontColor=#7f1d1d;" vertex="1" parent="1">
+      <mxGeometry x="440" y="100" width="320" height="70" as="geometry"/>
+    </mxCell>
+
+    <!-- Severity Assessment Diamond -->
+    <mxCell id="d_sev" value="Severity?&#xa;Critical / Data Risk?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#ea580c;fontSize=12;fontStyle=1;fontColor=#7c2d12;" vertex="1" parent="1">
+      <mxGeometry x="490" y="210" width="220" height="100" as="geometry"/>
+    </mxCell>
+
+    <!-- Minor / Hotfix branch -->
+    <mxCell id="n_hotfix" value="Minor Issue (No Rollback)&#xa;e.g. NOT_FOUND → 403 defect,&#xa;cosmetic UI glitch&#xa;→ Log follow-up hotfix ticket" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontSize=11;fontColor=#78350f;" vertex="1" parent="1">
+      <mxGeometry x="860" y="215" width="290" height="90" as="geometry"/>
+    </mxCell>
+
+    <!-- Immediate Rollback Steps -->
+    <mxCell id="n_stop" value="1. Stop New Service&#xa;Stop backend container / node process&#xa;(Port 48721 released; stop job runners)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;fontSize=11;fontColor=#7f1d1d;" vertex="1" parent="1">
+      <mxGeometry x="440" y="350" width="320" height="65" as="geometry"/>
+    </mxCell>
+
+    <!-- Partial migration check -->
+    <mxCell id="d_db" value="DB Corrupt or&#xa;Partial Migration Fail?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#ea580c;fontSize=11;fontStyle=1;fontColor=#7c2d12;" vertex="1" parent="1">
+      <mxGeometry x="490" y="450" width="220" height="90" as="geometry"/>
+    </mxCell>
+
+    <!-- DB restore branch -->
+    <mxCell id="n_dbrestore" value="2a. Rollback Database (DBA)&#xa;Keep pg_dump -Fc backup intact&#xa;pg_restore --clean --if-exists&#xa;(Note: V10 FK indexes safe to keep;&#xa;010-chunk DDL is forward-only)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#c2410c;fontSize=11;fontColor=#7c2d12;" vertex="1" parent="1">
+      <mxGeometry x="80" y="445" width="310" height="100" as="geometry"/>
+    </mxCell>
+
+    <!-- Step 3: Previous App Version -->
+    <mxCell id="n_prev_app" value="3. Deploy Previous Version&#xa;Restore backend/dist.bak or previous image tag&#xa;Reinstall previous .vsix (--force) + Reload Window" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;fontSize=11;fontColor=#7f1d1d;" vertex="1" parent="1">
+      <mxGeometry x="440" y="580" width="320" height="70" as="geometry"/>
+    </mxCell>
+
+    <!-- Step 4: Restore Config -->
+    <mxCell id="n_cfg" value="4. Restore Configuration&#xa;AUTO_MIGRATE_DDL=OFF | allowUiProdMigrations=false&#xa;Keep .pi/jobs/*.json intact (backward compatible)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;fontSize=11;fontColor=#7f1d1d;" vertex="1" parent="1">
+      <mxGeometry x="440" y="680" width="320" height="70" as="geometry"/>
+    </mxCell>
+
+    <!-- Step 5: Verify -->
+    <mxCell id="d_ver" value="5. Verify Rollback&#xa;GET /health + Smoke?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#ea580c;fontSize=11;fontStyle=1;fontColor=#7c2d12;" vertex="1" parent="1">
+      <mxGeometry x="490" y="785" width="220" height="95" as="geometry"/>
+    </mxCell>
+
+    <!-- Success -->
+    <mxCell id="n_ok" value="Rollback Complete&#xa;System Stable · Notify SM/PO&#xa;Do NOT retry deploy without RCA" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontSize=11;fontStyle=1;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="860" y="797" width="290" height="70" as="geometry"/>
+    </mxCell>
+
+    <!-- Escalate -->
+    <mxCell id="n_esc" value="FAIL → Escalate P0 Incident&#xa;Page DBA + Ops Lead immediately&#xa;Preserve logs &amp; pg_dump backup" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#991b1b;strokeColor=#450a0a;fontSize=11;fontStyle=1;fontColor=#ffffff;" vertex="1" parent="1">
+      <mxGeometry x="80" y="797" width="310" height="70" as="geometry"/>
+    </mxCell>
+
+    <!-- Edges -->
+    <mxCell id="e1" edge="1" parent="1" source="n_trigger" target="d_sev" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#991b1b;strokeWidth=2;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2" value="Minor / Workaround" edge="1" parent="1" source="d_sev" target="n_hotfix" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#d97706;strokeWidth=2;labelBackgroundColor=#ffffff;fontColor=#78350f;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e3" value="Critical → Immediate" edge="1" parent="1" source="d_sev" target="n_stop" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#dc2626;strokeWidth=2;labelBackgroundColor=#ffffff;fontColor=#7f1d1d;fontStyle=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e4" edge="1" parent="1" source="n_stop" target="d_db" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#dc2626;strokeWidth=2;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e5" value="YES (Restore Dump)" edge="1" parent="1" source="d_db" target="n_dbrestore" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#c2410c;strokeWidth=2;labelBackgroundColor=#ffffff;fontColor=#7c2d12;exitX=0;exitY=0.5;entryX=1;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e6" value="NO (Additive Only)" edge="1" parent="1" source="d_db" target="n_prev_app" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#dc2626;strokeWidth=2;labelBackgroundColor=#ffffff;fontColor=#7f1d1d;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e7" edge="1" parent="1" source="n_dbrestore" target="n_prev_app" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#c2410c;strokeWidth=2;exitX=0.5;exitY=1;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="235" y="615"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e8" edge="1" parent="1" source="n_prev_app" target="n_cfg" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#dc2626;strokeWidth=2;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e9" edge="1" parent="1" source="n_cfg" target="d_ver" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#dc2626;strokeWidth=2;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e10" value="PASS" edge="1" parent="1" source="d_ver" target="n_ok" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16a34a;strokeWidth=2;labelBackgroundColor=#ffffff;fontColor=#14532d;fontStyle=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e11" value="FAIL" edge="1" parent="1" source="d_ver" target="n_esc" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#991b1b;strokeWidth=2;labelBackgroundColor=#ffffff;fontColor=#7f1d1d;fontStyle=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

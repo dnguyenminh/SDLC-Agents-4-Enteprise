@@ -1,0 +1,22 @@
+test_case_id,entry_id,source,entry_type,content,tags,project_id,created_at,description
+IT-16,entry-temp-1,temp-kb/session-abc123/file1.ts,TEMP_KB,"export function foo() { return 'bar'; }","["typescript","function"]",project-A,2026-01-01T00:00:00Z,TEMP_KB entry - searchable by default
+IT-16,entry-temp-2,temp-kb/session-abc123/file2.ts,TEMP_KB,"interface User { name: string; }","["typescript","interface"]",project-A,2026-01-01T00:00:00Z,TEMP_KB entry - searchable by default
+IT-16,entry-wf-1,worker-findings/session-abc123/finding1,WORKER_FINDING,"Worker found: unused variable 'x' in function foo","["worker-finding","unused-variable"]",project-A,2026-01-01T00:00:00Z,WORKER_FINDING from session-abc123
+IT-16,entry-wf-2,worker-findings/session-abc123/finding2,WORKER_FINDING,"Worker found: missing return type in function bar","["worker-finding","missing-return"]",project-A,2026-01-01T00:00:00Z,WORKER_FINDING from session-abc123
+IT-16,entry-wv-1,worker-verdicts/session-abc123/verdict1,WORKER_VERDICT,"Verdict: code quality PASS for module foo","["worker-verdict","quality"]",project-A,2026-01-01T00:00:00Z,WORKER_VERDICT from session-abc123
+IT-16,entry-wt-1,worker-task/session-abc123/task1,WORKER_TASK,"Internal worker task data","["worker-task"]",project-A,2026-01-01T00:00:00Z,WORKER_TASK - always excluded
+IT-17,entry-wf-3,worker-findings/session-def456/finding3,WORKER_FINDING,"Worker found: TODO comment in function baz","["worker-finding","todo"]",project-B,2026-01-01T00:00:00Z,WORKER_FINDING from session-def456
+IT-17,entry-wf-4,worker-findings/session-def456/finding4,WORKER_FINDING,"Worker found: magic number 42 in calculation","["worker-finding","magic-number"]",project-B,2026-01-01T00:00:00Z,WORKER_FINDING from session-def456
+IT-18,entry-wf-5,worker-findings/session-A/finding5,WORKER_FINDING,"Session A finding: complex cyclomatic complexity","["worker-finding","complexity"]",project-A,2026-01-01T00:00:00Z,Cross-session test: Session A
+IT-18,entry-wf-6,worker-findings/session-A/finding6,WORKER_FINDING,"Session A finding: deep nesting detected","["worker-finding","nesting"]",project-A,2026-01-01T00:00:00Z,Cross-session test: Session A
+IT-18,entry-wf-7,worker-findings/session-A/finding7,WORKER_FINDING,"Session A finding: long function","["worker-finding","long-function"]",project-A,2026-01-01T00:00:00Z,Cross-session test: Session A
+IT-18,entry-wf-8,worker-findings/session-A/finding8,WORKER_FINDING,"Session A finding: duplicate code block","["worker-finding","duplication"]",project-A,2026-01-01T00:00:00Z,Cross-session test: Session A
+IT-18,entry-wf-9,worker-findings/session-A/finding9,WORKER_FINDING,"Session A finding: unused import","["worker-finding","unused-import"]",project-A,2026-01-01T00:00:00Z,Cross-session test: Session A
+IT-18,entry-wf-10,worker-findings/session-B/finding10,WORKER_FINDING,"Session B finding: console.log in production","["worker-finding","console-log"]",project-B,2026-01-01T00:00:00Z,Cross-session test: Session B
+IT-18,entry-wf-11,worker-findings/session-B/finding11,WORKER_FINDING,"Session B finding: hardcoded secret","["worker-finding","secret"]",project-B,2026-01-01T00:00:00Z,Cross-session test: Session B
+IT-18,entry-wf-12,worker-findings/session-B/finding12,WORKER_FINDING,"Session B finding: SQL injection risk","["worker-finding","sql-injection"]",project-B,2026-01-01T00:00:00Z,Cross-session test: Session B
+IT-18,entry-wf-13,worker-findings/session-B/finding13,WORKER_FINDING,"Session B finding: XSS vulnerability","["worker-finding","xss"]",project-B,2026-01-01T00:00:00Z,Cross-session test: Session B
+IT-18,entry-wf-14,worker-findings/session-B/finding14,WORKER_FINDING,"Session B finding: insecure random","["worker-finding","crypto"]",project-B,2026-01-01T00:00:00Z,Cross-session test: Session B
+IT-21,entry-metric-1,temp-kb/metrics/file1.ts,TEMP_KB,"Sample content for metrics","["metrics"]",project-A,2026-01-01T00:00:00Z,Metrics test: corpus composition
+IT-21,entry-metric-2,temp-kb/metrics/file2.ts,TEMP_KB,"More sample content","["metrics"]",project-A,2026-01-01T00:00:00Z,Metrics test: corpus composition
+IT-21,entry-metric-3,worker-findings/metrics/finding1,WORKER_FINDING,"Metrics finding 1","["metrics","worker-finding"]",project-A,2026-01-01T00:00:00Z,Metrics test: WORKER_FINDING count

@@ -1,47 +1,30 @@
 /**
- * Graph schema DDL + column helpers for the graph migrator.
+ * Graph schema DDL builders for the graph migrator.
  * Split out of migrator.ts so every module stays within the 200-line standard
  * (SA4E-223 / BR-18). SA4E-53: async + cross-engine (PostgreSQL + SQLite).
  */
 
 import type { DatabaseAdapter } from '../../database/adapters/DatabaseAdapter.js';
-import pino from 'pino';
+import { relationshipKindCheckClause } from './relationship-kinds.js';
 
-const logger = pino({ name: 'graph-migrator' });
-
-/** Enhanced symbol columns added for tree-sitter (KSA-145/153). */
-const ENHANCED_SYMBOL_COLUMNS = [
-  { name: 'parameters', type: 'TEXT' },
-  { name: 'return_type', type: 'TEXT' },
-  { name: 'parent_symbol_id', type: 'INTEGER' },
-  { name: 'decorators', type: 'TEXT' },
-  { name: 'complexity', type: 'INTEGER' },
-  { name: 'is_async', type: 'INTEGER DEFAULT 0' },
-  { name: 'is_exported', type: 'INTEGER DEFAULT 0' },
-  { name: 'doc_comment_full', type: 'TEXT' },
-  { name: 'modifiers', type: 'TEXT' },
-] as const;
-
-/** SA4E-107: Enrichment columns for LLM-generated metadata. */
-const ENRICHMENT_COLUMNS = [
-  { name: 'summary', type: 'TEXT' },
-  { name: 'pseudo_code', type: 'TEXT' },
-  { name: 'llm_tags', type: 'TEXT' },
-  { name: 'enrichment_status', type: 'TEXT' },
-  { name: 'enriched_at', type: 'TEXT' },
-  { name: 'enrichment_meta', type: 'TEXT' },
-] as const;
+export {
+  addEnhancedSymbolColumns,
+  addEnrichmentColumns,
+  getExistingColumns,
+} from './graph-schema-columns.js';
 
 /** Build cross-engine DDL for the relationships table. */
 export function buildGraphSchema(engine: string): string {
   const serial = engine === 'sqlite' ? 'INTEGER PRIMARY KEY' : 'SERIAL PRIMARY KEY';
+  // SA4E-454: the kind CHECK is derived from the canonical relationship-kind
+  // contract (./relationship-kinds.ts) — schema and parsers cannot drift apart.
   return `
 CREATE TABLE IF NOT EXISTS relationships (
     id ${serial},
     source_symbol_id INTEGER NOT NULL,
     target_symbol TEXT NOT NULL,
     target_symbol_id INTEGER,
-    kind TEXT NOT NULL CHECK(kind IN ('calls','imports','inherits','implements','uses','decorates')),
+    kind TEXT NOT NULL ${relationshipKindCheckClause()},
     file_path TEXT NOT NULL,
     line INTEGER NOT NULL,
     metadata TEXT,
@@ -115,83 +98,5 @@ export async function execIdempotent(adapter: DatabaseAdapter, sql: string): Pro
       if (msg.includes('already exists') || msg.includes('duplicate column')) continue;
       throw err;
     }
-  }
-}
-
-export async function addEnhancedSymbolColumns(adapter: DatabaseAdapter): Promise<void> {
-  const existing = await getExistingColumns(adapter, 'symbols');
-  let added = 0;
-
-  for (const col of ENHANCED_SYMBOL_COLUMNS) {
-    if (!existing.has(col.name)) {
-      try {
-        await adapter.execAsync(`ALTER TABLE symbols ADD COLUMN ${col.name} ${col.type}`);
-        added++;
-      } catch (err) {
-        logger.debug({ err, col: col.name }, '[migrator] ALTER TABLE failed (column may already exist)');
-      }
-    }
-  }
-
-  if (added > 0) {
-    logger.error(`[graph-migrator] Added ${added} enhanced symbol columns`);
-    try {
-      await adapter.execAsync('CREATE INDEX IF NOT EXISTS idx_sym_parent ON symbols(parent_symbol_id)');
-      await adapter.execAsync('CREATE INDEX IF NOT EXISTS idx_sym_exported ON symbols(is_exported)');
-      await adapter.execAsync('CREATE INDEX IF NOT EXISTS idx_sym_file_kind ON symbols(file_id, kind)');
-    } catch (err) {
-      logger.debug({ err }, '[migrator] CREATE INDEX failed (index may already exist)');
-    }
-  }
-}
-
-/** SA4E-107: Add enrichment columns to symbols table (idempotent). */
-export async function addEnrichmentColumns(adapter: DatabaseAdapter): Promise<void> {
-  const existing = await getExistingColumns(adapter, 'symbols');
-  let added = 0;
-
-  for (const col of ENRICHMENT_COLUMNS) {
-    if (!existing.has(col.name)) {
-      try {
-        await adapter.execAsync(`ALTER TABLE symbols ADD COLUMN ${col.name} ${col.type}`);
-        added++;
-      } catch (err) {
-        logger.debug({ err, col: col.name }, '[migrator] ALTER TABLE failed (column may already exist)');
-      }
-    }
-  }
-
-  if (added > 0) {
-    logger.error(`[graph-migrator] Added ${added} enrichment columns`);
-  }
-
-  // Create indexes for enrichment queries (idempotent)
-  try {
-    await adapter.execAsync('CREATE INDEX IF NOT EXISTS idx_symbols_enrichment_status ON symbols(enrichment_status)');
-    await adapter.execAsync('CREATE INDEX IF NOT EXISTS idx_symbols_project_enrichment ON symbols(project_id, enrichment_status)');
-  } catch (err) {
-    logger.debug({ err }, '[migrator] CREATE INDEX failed (index may already exist)');
-  }
-}
-
-export async function getExistingColumns(
-  adapter: DatabaseAdapter, table: string,
-): Promise<Set<string>> {
-  try {
-    // PostgreSQL: information_schema
-    const pg = await adapter.allAsync<{ column_name: string }>(
-      `SELECT column_name FROM information_schema.columns WHERE table_name = $1`,
-      [table],
-    );
-    if (pg.length > 0) return new Set(pg.map(r => r.column_name));
-  } catch (err) { logger.debug({ err }, '[migrator] SQLite fallback '); }
-  try {
-    const sqlite = await adapter.allAsync<{ name: string }>(
-      `SELECT name FROM pragma_table_info('${table}')`,
-    );
-    return new Set(sqlite.map(r => r.name));
-  } catch (err) {
-    logger.debug({ err, table }, '[migrator] SQLite column introspection failed');
-    return new Set();
   }
 }

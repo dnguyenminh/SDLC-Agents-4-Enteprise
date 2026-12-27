@@ -1,0 +1,10 @@
+test_case_id,file_path,expected_media_type,expected_extraction_method,expected_nodes_min,expected_edges_min,expected_groups_min,expected_http_code,expected_error_code,description
+TC-006,documents/SA4E-473/diagrams/business-flow.drawio,diagram,drawio-parse,21,25,6,200,,Real repo drawio - business flow diagram
+TC-006,documents/SA4E-473/diagrams/use-case.drawio,diagram,drawio-parse,15,20,3,200,,Real repo drawio - use case diagram
+TC-103,test/fixtures/multimodal/any.drawio,,,0,0,0,400,NO_DRAWIO_TOOL,Draw.io tool not available (mocked)
+TC-104,test/fixtures/multimodal/corrupted.drawio,,,0,0,0,400,DRAWIO_PARSE_FAILED,Corrupted drawio XML
+TC-105,test/fixtures/multimodal/empty.drawio,diagram,drawio-parse,0,0,0,200,,Empty diagram (blank canvas) - warning but success
+TC-206,test/fixtures/multimodal/diagram-with-images.drawio,diagram,drawio-parse,10,15,2,200,,Drawio with embedded PNG images
+TC-207,test/fixtures/multimodal/complex-custom.drawio,diagram,drawio-parse,50,80,5,200,,Drawio with custom shapes - partial parse
+TC-409,test/fixtures/multimodal/complex-diagram.drawio,diagram,drawio-parse,500,1000,20,200,,Complex diagram with 500+ nodes
+TC-410,test/fixtures/multimodal/diagram-many-images.drawio,diagram,drawio-parse,20,30,3,200,,Drawio with 10+ embedded images

@@ -60,10 +60,12 @@ async function recreatePostgresFts(adapter: DatabaseAdapter): Promise<void> {
     await adapter.runAsync(`
       CREATE OR REPLACE FUNCTION ke_tsvector_update() RETURNS trigger AS $$
       BEGIN
+        -- Cap only the tsvector input (never NEW.content) below PG's 1 MB tsvector ceiling.
+        -- Full text stays intact in NEW.content and split-only in knowledge_chunk (<= 4000 chars).
         NEW.tsvector_content :=
-          setweight(to_tsvector('english', COALESCE(NEW.summary, '')), 'A') ||
-          setweight(to_tsvector('english', COALESCE(NEW.tags, '')), 'B') ||
-          setweight(to_tsvector('english', COALESCE(NEW.content, '')), 'C');
+          setweight(to_tsvector('english', left(COALESCE(NEW.summary, ''), 20000)), 'A') ||
+          setweight(to_tsvector('english', left(COALESCE(NEW.tags, ''), 20000)), 'B') ||
+          setweight(to_tsvector('english', left(COALESCE(NEW.content, ''), 200000)), 'C');
         RETURN NEW;
       END;
       $$ LANGUAGE plpgsql
@@ -87,9 +89,9 @@ async function recreatePostgresFts(adapter: DatabaseAdapter): Promise<void> {
     for (;;) {
       const result = await adapter.runAsync(`
         UPDATE knowledge_entries SET tsvector_content =
-          setweight(to_tsvector('english', COALESCE(summary, '')), 'A') ||
-          setweight(to_tsvector('english', COALESCE(tags, '')), 'B') ||
-          setweight(to_tsvector('english', COALESCE(content, '')), 'C')
+          setweight(to_tsvector('english', left(COALESCE(summary, ''), 20000)), 'A') ||
+          setweight(to_tsvector('english', left(COALESCE(tags, ''), 20000)), 'B') ||
+          setweight(to_tsvector('english', left(COALESCE(content, ''), 200000)), 'C')
         WHERE id IN (
           SELECT id FROM knowledge_entries
           WHERE archived = 0 AND tsvector_content IS NULL

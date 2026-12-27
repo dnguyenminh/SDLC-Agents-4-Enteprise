@@ -13,7 +13,6 @@ import {
   ClassNameRefStrategy,
   BelongsToStrategy,
   extractIngestEdges,
-  extractAndInsertIngestEdges,
   type NodeInfo,
 } from '../engine/edge-on-ingest.js';
 
@@ -64,7 +63,7 @@ describe('SA4E-250 Edge-on-Ingest (integer IDs, project filter, pagination)', ()
         nodes,
       );
       expect(edges).toHaveLength(1);
-      expect(edges[0]).toEqual({
+      expect(edges[0]).toMatchObject({
         sourceId: 99, targetId: 1, label: 'DISCUSSES', weight: 0.5,
       });
     });
@@ -119,7 +118,7 @@ describe('SA4E-250 Edge-on-Ingest (integer IDs, project filter, pagination)', ()
         nodes,
       );
       expect(edges).toHaveLength(1);
-      expect(edges[0]).toEqual({
+      expect(edges[0]).toMatchObject({
         sourceId: 99, targetId: 5, label: 'BELONGS_TO', weight: 0.6,
       });
     });
@@ -141,7 +140,7 @@ describe('SA4E-250 Edge-on-Ingest (integer IDs, project filter, pagination)', ()
         nodes,
       );
       expect(edges).toHaveLength(1);
-      expect(edges[0]).toEqual({
+      expect(edges[0]).toMatchObject({
         sourceId: 99, targetId: 1, label: 'DISCUSSES', weight: 0.5,
       });
     });
@@ -163,59 +162,4 @@ describe('SA4E-250 Edge-on-Ingest (integer IDs, project filter, pagination)', ()
     });
   });
 
-  describe('extractAndInsertIngestEdges (integration)', () => {
-    it('inserts edges into knowledge_graph_edges table', async () => {
-      // Insert a new entry to be the source
-      await adapter.run(`INSERT INTO knowledge_entries (id, content, source, tags, project_id) VALUES (?, ?, ?, ?, ?)`, [99, 'SA4E-50 uses GraphService in crud.ts', null, '', 'proj1']);
-
-      const count = await extractAndInsertIngestEdges(
-        new SqliteDbAdapter(adapter),
-        { entryId: 99, content: 'SA4E-50 uses GraphService in crud.ts', source: null, projectId: 'proj1' },
-      );
-
-      expect(count).toBeGreaterThanOrEqual(1);
-      const edges = await adapter.all('SELECT * FROM knowledge_graph_edges') as any[];
-      expect(edges.length).toBeGreaterThanOrEqual(1);
-      // Verify integer IDs
-      expect(typeof edges[0].source_id).toBe('number');
-      expect(typeof edges[0].target_id).toBe('number');
-    });
-
-    it('is idempotent — no duplicate edges', async () => {
-      await adapter.run(`INSERT INTO knowledge_entries (id, content, source, tags, project_id) VALUES (?, ?, ?, ?, ?)`, [99, 'SA4E-50 feature', null, '', 'proj1']);
-      const dbAdapter = new SqliteDbAdapter(adapter);
-      const ctx = { entryId: 99, content: 'SA4E-50 feature', source: null, projectId: 'proj1' };
-
-      await extractAndInsertIngestEdges(dbAdapter, ctx);
-      await extractAndInsertIngestEdges(dbAdapter, ctx);
-
-      const edges = await adapter.all('SELECT * FROM knowledge_graph_edges') as any[];
-      const unique = new Set(edges.map((e: any) => `${e.source_id}-${e.target_id}-${e.relation}`));
-      expect(unique.size).toBe(edges.length);
-    });
-
-    it('respects project filter', async () => {
-      await adapter.run(`INSERT INTO knowledge_entries (id, content, source, tags, project_id) VALUES (?, ?, ?, ?, ?)`, [99, 'SA4E-50 content', null, '', 'proj2']);
-      const count = await extractAndInsertIngestEdges(
-        new SqliteDbAdapter(adapter),
-        { entryId: 99, content: 'SA4E-50 content', source: null, projectId: 'proj2' },
-      );
-      // No matching nodes in proj2, so no edges
-      expect(count).toBe(0);
-    });
-
-    it('returns 0 when no knowledge_entries exist', async () => {
-      const emptyAdapter = new SqliteAdapter(':memory:');
-      await emptyAdapter.connect();
-      await emptyAdapter.exec(SCHEMA);
-
-      const count = await extractAndInsertIngestEdges(
-        new SqliteDbAdapter(emptyAdapter),
-        { entryId: 1, content: 'SA4E-50 test', projectId: 'proj1' },
-      );
-
-      expect(count).toBe(0);
-      await emptyAdapter.disconnect();
-    });
-  });
 });

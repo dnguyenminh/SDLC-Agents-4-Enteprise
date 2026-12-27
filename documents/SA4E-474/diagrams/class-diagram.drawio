@@ -1,0 +1,188 @@
+<mxGraphModel dx="1400" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <!-- Quality Module Classes -->
+    <mxCell id="quality_pkg" value="backend.src.modules.memory.quality" style="shape=package;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="50" y="50" width="400" height="500" as="geometry" />
+    </mxCell>
+    <mxCell id="citation_recorder" value="CitationRecorder" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="quality_pkg">
+      <mxGeometry x="70" y="100" width="180" height="200" as="geometry" />
+    </mxCell>
+    <mxCell id="cr_attrs" value="- adapter: DatabaseAdapter\n- logger: Logger\n- piiDetector: PiiDetector\n- credDetector: CredentialDetector\n- contentMasker: ContentMasker" style="shape=class;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#C2185B;fontSize=10;" vertex="1" parent="citation_recorder">
+      <mxGeometry x="70" y="125" width="180" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="cr_methods" value="+ record(params: CitationRecordParams): Promise&lt;CitationRecordResult&gt;\n- lookupEvidence(evidenceId): RetrievalEvidenceRow\n- validateChunkExists(chunkId): boolean\n- buildContextRef(evidence): string\n- maskContext(rawContext): string" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C2185B;fontSize=10;" vertex="1" parent="citation_recorder">
+      <mxGeometry x="70" y="205" width="180" height="90" as="geometry" />
+    </mxCell>
+    <mxCell id="quality_scorer" value="QualityScorer" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="quality_pkg">
+      <mxGeometry x="280" y="100" width="180" height="240" as="geometry" />
+    </mxCell>
+    <mxCell id="qs_attrs" value="- adapter: DatabaseAdapter\n- logger: Logger\n- embeddingService: EmbeddingService\n- WEIGHTS: {faithfulness:0.3, token_coverage:0.25, outcome:0.25, confidence:0.2}" style="shape=class;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#C2185B;fontSize=10;" vertex="1" parent="quality_scorer">
+      <mxGeometry x="280" y="125" width="180" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="qs_methods" value="+ scoreInitial(params): QualityScoreResult\n+ updateOutcome(entryId, outcome): QualityScoreResult\n- computeFaithfulness(answer, citations): number\n- computeTokenCoverage(answer, citations): number\n- computeConfidence(retrievalScores, genConf): number\n- upsertQualityScore(entryId, score, dims): void" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C2185B;fontSize=10;" vertex="1" parent="quality_scorer">
+      <mxGeometry x="280" y="205" width="180" height="130" as="geometry" />
+    </mxCell>
+    <mxCell id="metrics_service" value="LoopMetricsService" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="quality_pkg">
+      <mxGeometry x="70" y="350" width="180" height="120" as="geometry" />
+    </mxCell>
+    <mxCell id="ms_attrs" value="- adapter: DatabaseAdapter" style="shape=class;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#C2185B;fontSize=10;" vertex="1" parent="metrics_service">
+      <mxGeometry x="70" y="375" width="180" height="30" as="geometry" />
+    </mxCell>
+    <mxCell id="ms_methods" value="+ getMetrics(): Promise&lt;LoopMetrics&gt;" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C2185B;fontSize=10;" vertex="1" parent="metrics_service">
+      <mxGeometry x="70" y="405" width="180" height="60" as="geometry" />
+    </mxCell>
+    <!-- Interfaces -->
+    <mxCell id="iface_pkg" value="Interfaces / DTOs" style="shape=package;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="500" y="50" width="350" height="300" as="geometry" />
+    </mxCell>
+    <mxCell id="citation_params" value="CitationRecordParams\n+ entryId: number\n+ citedBy: string\n+ evidenceIds: string[]\n+ answerText: string" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="iface_pkg">
+      <mxGeometry x="520" y="100" width="150" height="100" as="geometry" />
+    </mxCell>
+    <mxCell id="citation_result" value="CitationRecordResult\n+ recorded: number\n+ skipped: number" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="iface_pkg">
+      <mxGeometry x="520" y="210" width="150" height="60" as="geometry" />
+    </mxCell>
+    <mxCell id="quality_params" value="InitialScoreParams\n+ entryId: number\n+ answerText: string\n+ citations: Citation[]\n+ retrievalScores: number[]\n+ generationConfidence: number" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="iface_pkg">
+      <mxGeometry x="700" y="100" width="150" height="120" as="geometry" />
+    </mxCell>
+    <mxCell id="quality_result" value="QualityScoreResult\n+ totalScore: number\n+ dimensions: QualityScoreDimensions" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="iface_pkg">
+      <mxGeometry x="700" y="230" width="150" height="60" as="geometry" />
+    </mxCell>
+    <mxCell id="dimensions" value="QualityScoreDimensions\n+ faithfulness: number\n+ token_coverage: number\n+ outcome: number\n+ confidence: number" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="iface_pkg">
+      <mxGeometry x="700" y="300" width="150" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="loop_metrics" value="LoopMetrics\n+ citations_recorded: number\n+ entries_scored: number\n+ promotion_candidates: {pending, approved, rejected}\n+ promote_rate: number\n+ computed_at: string" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="iface_pkg">
+      <mxGeometry x="520" y="300" width="150" height="100" as="geometry" />
+    </mxCell>
+    <!-- Evolution Module -->
+    <mxCell id="evo_pkg" value="backend.src.modules.memory.evolution" style="shape=package;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="900" y="50" width="450" height="400" as="geometry" />
+    </mxCell>
+    <mxCell id="composite_scorer" value="CompositeScorer" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="evo_pkg">
+      <mxGeometry x="920" y="100" width="200" height="180" as="geometry" />
+    </mxCell>
+    <mxCell id="cs_attrs" value="- adapter: DatabaseAdapter\n- strategies: ScoringStrategy[]" style="shape=class;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="composite_scorer">
+      <mxGeometry x="920" y="125" width="200" height="50" as="geometry" />
+    </mxCell>
+    <mxCell id="cs_methods" value="+ computeCompositeScore(entry, ftsRank, options): CompositeResult\n- calculateFinal(breakdown, ctx): number\n- getSupersedeFactor(breakdown, ctx): number" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="composite_scorer">
+      <mxGeometry x="920" y="175" width="200" height="100" as="geometry" />
+    </mxCell>
+    <mxCell id="scoring_strategy" value="&lt;&lt;interface&gt;&gt;\nScoringStrategy\n+ name: string\n+ apply(entry, breakdown, ctx): void" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="evo_pkg">
+      <mxGeometry x="1150" y="100" width="180" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="quality_factor" value="QualityFactorStrategy\n(NEW)" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FCE4EC;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="evo_pkg">
+      <mxGeometry x="1150" y="200" width="180" height="120" as="geometry" />
+    </mxCell>
+    <mxCell id="qf_attrs" value="- adapter: DatabaseAdapter" style="shape=class;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#C2185B;fontSize=10;" vertex="1" parent="quality_factor">
+      <mxGeometry x="1150" y="225" width="180" height="30" as="geometry" />
+    </mxCell>
+    <mxCell id="qf_methods" value="+ apply(entry, breakdown, ctx): void\n  qualityScore = entry.quality_score ?? 50\n  factor = (qualityScore/100)*0.5 + 0.5\n  breakdown.quality_factor = factor\n  breakdown.confidence *= factor" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C2185B;fontSize=10;" vertex="1" parent="quality_factor">
+      <mxGeometry x="1150" y="255" width="180" height="60" as="geometry" />
+    </mxCell>
+    <mxCell id="outcome_strategy" value="OutcomeStrategy" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="evo_pkg">
+      <mxGeometry x="1150" y="330" width="180" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="score_breakdown" value="ScoreBreakdown\n+ fts_rank: number\n+ temporal_weight: number\n+ confidence: number\n+ outcome_factor: number\n+ predictive_score: number\n+ is_superseded: boolean\n+ quality_factor: number (NEW)" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="evo_pkg">
+      <mxGeometry x="920" y="330" width="200" height="100" as="geometry" />
+    </mxCell>
+    <!-- Promotion Module -->
+    <mxCell id="promo_pkg" value="backend.src.modules.memory.promotion" style="shape=package;whiteSpace=wrap;html=1;fillColor=#E8EAF6;strokeColor=#303F9F;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="50" y="600" width="400" height="300" as="geometry" />
+    </mxCell>
+    <mxCell id="promo_scanner" value="PromotionScanner\n(scan-queue.ts)" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="promo_pkg">
+      <mxGeometry x="70" y="650" width="180" height="140" as="geometry" />
+    </mxCell>
+    <mxCell id="ps_methods" value="+ scanForPromotionCandidates(limit): PromotionCandidate[]\n+ queueCandidates(candidates): {queued, autoApproved}\n  NEW: exclude cooldown_until > now\n  uses evaluateCriteria() from rules.ts" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="promo_scanner">
+      <mxGeometry x="70" y="675" width="180" height="110" as="geometry" />
+    </mxCell>
+    <mxCell id="promo_service" value="ScopePromotionService" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="promo_pkg">
+      <mxGeometry x="280" y="650" width="180" height="140" as="geometry" />
+    </mxCell>
+    <mxCell id="psvc_methods" value="+ runPromotionCycle(): string\n+ listPending(limit): PromotionCandidate[]\n+ approve(entryId, reviewer, comment): boolean\n+ reject(entryId, reviewer, comment): boolean\n+ requestSharedPromotion(entryId, reason): boolean\n+ promoteOnMerge(ticketKey): {promoted, skipped}" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="promo_service">
+      <mxGeometry x="280" y="675" width="180" height="110" as="geometry" />
+    </mxCell>
+    <mxCell id="promo_rules" value="PromotionRules\n(rules.ts)" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=11;" vertex="1" parent="promo_pkg">
+      <mxGeometry x="70" y="820" width="180" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="pr_methods" value="+ evaluateCriteria(adapter, entry, config)\n+ DEFAULT_CONFIG: {minCitations:2, minAccessCount:5, minQualityScore:70, minAgeHours:24, minCriteriaMet:2, autoApproveToProject:false}" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#303F9F;fontSize=10;" vertex="1" parent="promo_rules">
+      <mxGeometry x="70" y="845" width="180" height="50" as="geometry" />
+    </mxCell>
+    <!-- Admin Module -->
+    <mxCell id="admin_pkg" value="backend.src.admin.services" style="shape=package;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="500" y="600" width="350" height="200" as="geometry" />
+    </mxCell>
+    <mxCell id="kb_admin" value="KBAdminService\n(EXTENDED)" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1565C0;fontSize=11;" vertex="1" parent="admin_pkg">
+      <mxGeometry x="520" y="650" width="180" height="140" as="geometry" />
+    </mxCell>
+    <mxCell id="ka_methods" value="+ reviewPromotion(data, reviewerId): void\n  masks review_comment via MaskingPipeline\n+ listPromotions(): KBPromotionEntry[]\n+ listEntries(...): PaginatedResult\n+ createLink/removeLink/updateTags()" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1565C0;fontSize=10;" vertex="1" parent="kb_admin">
+      <mxGeometry x="520" y="675" width="180" height="110" as="geometry" />
+    </mxCell>
+    <!-- Masking Module -->
+    <mxCell id="mask_pkg" value="backend.src.modules.memory.masking" style="shape=package;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="900" y="600" width="450" height="300" as="geometry" />
+    </mxCell>
+    <mxCell id="pii_detector" value="PiiDetector\nimplements DetectorStrategy" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="mask_pkg">
+      <mxGeometry x="920" y="650" width="180" height="100" as="geometry" />
+    </mxCell>
+    <mxCell id="pd_methods" value="+ detect(content): DetectionResult[]\n  patterns: email, phone, ip, credit_card, ssn" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B1FA2;fontSize=10;" vertex="1" parent="pii_detector">
+      <mxGeometry x="920" y="675" width="180" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="cred_detector" value="CredentialDetector\nimplements DetectorStrategy" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="mask_pkg">
+      <mxGeometry x="1130" y="650" width="180" height="100" as="geometry" />
+    </mxCell>
+    <mxCell id="cd_methods" value="+ detect(content): DetectionResult[]\n  patterns: api_key, jwt, password, connection_string, private_key" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B1FA2;fontSize=10;" vertex="1" parent="cred_detector">
+      <mxGeometry x="1130" y="675" width="180" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="content_masker" value="ContentMasker" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="mask_pkg">
+      <mxGeometry x="920" y="780" width="180" height="100" as="geometry" />
+    </mxCell>
+    <mxCell id="cm_methods" value="+ applyMasking(content, detections, role, level, reveal): string\n  extracts code blocks\n  masks detections (skips code blocks)\n  restores code blocks\n  formats: [REDACTED:TYPE]" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B1FA2;fontSize=10;" vertex="1" parent="content_masker">
+      <mxGeometry x="920" y="805" width="180" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="detector_strategy" value="&lt;&lt;interface&gt;&gt;\nDetectorStrategy\n+ category: 'pii' | 'credential'\n+ detect(content): DetectionResult[]" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7B1FA2;fontSize=10;" vertex="1" parent="mask_pkg">
+      <mxGeometry x="1130" y="780" width="180" height="80" as="geometry" />
+    </mxCell>
+    <!-- DatabaseAdapter -->
+    <mxCell id="db_adapter" value="&lt;&lt;interface&gt;&gt;\nDatabaseAdapter\n(extends Connection, Sync, Query, Metadata)\n+ runAsync/getAsync/allAsync/execAsync/transactionAsync\n+ getEngine(): 'sqlite' | 'postgresql' | 'mysql'\n+ DialectHelper for engine-specific SQL" style="shape=class;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#616161;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="50" y="950" width="400" height="100" as="geometry" />
+    </mxCell>
+    <!-- Relationships -->
+    <mxCell id="rel1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="uses" edge="1" parent="1" source="citation_recorder" target="pii_detector">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="rel2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="uses" edge="1" parent="1" source="citation_recorder" target="cred_detector">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="rel3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="uses" edge="1" parent="1" source="citation_recorder" target="content_masker">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="rel4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="uses" edge="1" parent="1" source="quality_scorer" target="content_masker">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="rel5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C2185B;strokeWidth=2;endArrow=block;" value="uses" edge="1" parent="1" source="promo_scanner" target="promo_rules">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="rel6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="implements" edge="1" parent="1" source="quality_factor" target="scoring_strategy">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="rel7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="composes" edge="1" parent="1" source="composite_scorer" target="scoring_strategy">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="rel8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#303F9F;strokeWidth=2;endArrow=block;" value="emits quality.updated" edge="1" parent="1" source="quality_scorer" target="composite_scorer">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="rel9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" value="uses" edge="1" parent="1" source="kb_admin" target="content_masker">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="rel10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#616161;strokeWidth=2;endArrow=block;" value="depends on" edge="1" parent="1" source="citation_recorder" target="db_adapter">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="rel11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#616161;strokeWidth=2;endArrow=block;" value="depends on" edge="1" parent="1" source="quality_scorer" target="db_adapter">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="rel12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#616161;strokeWidth=2;endArrow=block;" value="depends on" edge="1" parent="1" source="promo_scanner" target="db_adapter">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

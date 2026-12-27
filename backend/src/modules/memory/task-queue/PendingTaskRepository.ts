@@ -4,9 +4,12 @@
  * SA4E-53: converted to async API for PostgreSQL compatibility.
  *
  * Implementation submodules (same directory):
- * - PendingTaskRepositoryBase.ts   — shared adapter + dialect access
- * - PendingTaskRepositoryWrites.ts — create/claim/lifecycle/retry/purge
- * - PendingTaskRepositoryReads.ts  — stats, listings, lookups
+ * - PendingTaskRepositoryBase.ts         — shared adapter + dialect access
+ * - PendingTaskRepositoryClaims.ts       — create/claim (SA4E-468)
+ * - PendingTaskRepositoryWrites.ts       — lifecycle transitions/recovery
+ * - PendingTaskRepositoryRequeue.ts      — the class-aware re-queue (SA4E-468)
+ * - PendingTaskRepositoryHousekeeping.ts — reconcile/purge (SA4E-468)
+ * - PendingTaskRepositoryReads.ts        — stats, listings, lookups
  */
 
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';

@@ -69,6 +69,8 @@ export class McpClientManager {
 
   ownsTool(toolName: string): boolean { return this.toolRegistry.ownsTool(toolName); }
 
+  getOwningServer(toolName: string): string | undefined { return this.toolRegistry.getOwningServer(toolName); }
+
   async executeTool(toolName: string, args: unknown): Promise<any> {
     const serverName = this.toolRegistry.getOwningServer(toolName);
     if (!serverName) throw new Error(`Tool ${toolName} is not managed by any child server`);

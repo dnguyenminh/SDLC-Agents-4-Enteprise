@@ -53,27 +53,17 @@ describe('ChatStateManager.sendSkillsInfo (SA4E-188)', () => {
   it('broadcasts chat:skillsLoaded with parsed skill descriptions from .code-intel/skills', () => {
     const skillsDir = path.join(tmpRoot, '.code-intel', 'skills');
     fs.mkdirSync(path.join(skillsDir, 'browser-harness'), { recursive: true });
-    fs.writeFileSync(
-      path.join(skillsDir, 'browser-harness', 'SKILL.md'),
-      '---\ndescription: "Browser automation CLI for AI agents"\n---\nbody'
-    );
+    fs.writeFileSync(path.join(skillsDir, 'browser-harness', 'SKILL.md'), '---\ndescription: "Browser automation CLI for AI agents"\n---\nbody');
     fs.mkdirSync(path.join(skillsDir, 'drawio'), { recursive: true });
-    fs.writeFileSync(
-      path.join(skillsDir, 'drawio', 'SKILL.md'),
-      '---\ndescription: "Draw.io diagram tool"\n---'
-    );
-
+    fs.writeFileSync(path.join(skillsDir, 'drawio', 'SKILL.md'), '---\ndescription: "Draw.io diagram tool"\n---');
     createManager();
-
     const msg = sent.find((m) => m.type === 'chat:skillsLoaded');
     expect(msg).toBeDefined();
     expect(msg!.skills).toHaveLength(2);
-
     const bh = msg!.skills!.find((s) => s.id === 'browser-harness');
     expect(bh).toBeDefined();
     expect(bh!.label).toBe('browser-harness');
     expect(bh!.description).toBe('Browser automation CLI for AI agents');
-
     const dr = msg!.skills!.find((s) => s.id === 'drawio');
     expect(dr).toBeDefined();
     expect(dr!.description).toBe('Draw.io diagram tool');

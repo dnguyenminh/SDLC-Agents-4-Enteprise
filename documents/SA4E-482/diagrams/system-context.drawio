@@ -1,0 +1,139 @@
+<mxGraphModel adaptiveColors="auto" dx="1422" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="920" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="&lt;b&gt;SA4E-482 — System Context Diagram: Mid-Turn Steer &amp;amp; Message Queue&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontColor=#1a237e;" vertex="1" parent="1">
+      <mxGeometry x="300" y="20" width="900" height="40" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="actor-dev" value="&lt;b&gt;Developer&lt;/b&gt;&lt;br&gt;(VS Code User)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#e3f2fd;strokeColor=#1565c0;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="40" y="340" width="60" height="90" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ext-subagent" value="&lt;b&gt;Subagent Worker Tab&lt;/b&gt;&lt;br&gt;(parentTabId set — Read-Only)&lt;br&gt;&lt;i&gt;SA4E-411 Lock&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#757575;dashed=1;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="210" y="690" width="240" height="80" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ext-llm" value="&lt;b&gt;LLM Provider / Gateway&lt;/b&gt;&lt;br&gt;(Stream Completion &amp;amp; Tool Calls)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#6a1b9a;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="1310" y="340" width="220" height="90" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="sys-boundary" value="VS Code Extension — Chat Panel (SA4E-482 Boundary)" style="swimlane;startSize=32;fillColor=#fafafa;strokeColor=#1565c0;strokeWidth=2;fontStyle=1;fontSize=13;html=1;" vertex="1" parent="1">
+      <mxGeometry x="180" y="90" width="1060" height="560" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="pkg-webview" value="Chat Panel Webview (webview-assets/chat/)" style="swimlane;startSize=28;fillColor=#e3f2fd;strokeColor=#1976d2;fontStyle=1;fontSize=12;html=1;" vertex="1" parent="sys-boundary">
+      <mxGeometry x="30" y="50" width="290" height="470" as="geometry"/>
+    </mxCell>
+    <mxCell id="wv-input" value="&lt;b&gt;chat-input.js / chat-send.js&lt;/b&gt;&lt;br&gt;Active input, Steer/Queue controls,&lt;br&gt;shortcut routing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1976d2;fontSize=11;" vertex="1" parent="pkg-webview">
+      <mxGeometry x="20" y="50" width="250" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="wv-steer" value="&lt;b&gt;chat-turn-steer.js&lt;/b&gt;&lt;br&gt;Steer bubbles, delivery badges&lt;br&gt;(pending / injected / moved_to_queue)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f5e9;strokeColor=#2e7d32;fontSize=11;" vertex="1" parent="pkg-webview">
+      <mxGeometry x="20" y="140" width="250" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="wv-queue" value="&lt;b&gt;chat-queue.js&lt;/b&gt;&lt;br&gt;Queue Panel (#1..#N), Edit/Delete,&lt;br&gt;Reorder, Send Next, Pause/Resume" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff8e1;strokeColor=#f57f17;fontSize=11;" vertex="1" parent="pkg-webview">
+      <mxGeometry x="20" y="230" width="250" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="wv-inbox" value="&lt;b&gt;chat-inbox.js&lt;/b&gt;&lt;br&gt;Handles chat:steerStatus &amp;amp;&lt;br&gt;chat:queueState by tabId" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#1976d2;fontSize=11;" vertex="1" parent="pkg-webview">
+      <mxGeometry x="20" y="320" width="250" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="wv-rules" value="&lt;i&gt;chat-steering.js (KSA-240)&lt;/i&gt;&lt;br&gt;Rules / Included Rules (UNTOUCHED)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#9e9e9e;dashed=1;fontSize=10;" vertex="1" parent="pkg-webview">
+      <mxGeometry x="20" y="400" width="250" height="50" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="pkg-host" value="Extension Host (extension/src/chat-panel/)" style="swimlane;startSize=28;fillColor=#e8f5e9;strokeColor=#2e7d32;fontStyle=1;fontSize=12;html=1;" vertex="1" parent="sys-boundary">
+      <mxGeometry x="380" y="50" width="300" height="470" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-handler" value="&lt;b&gt;MessageHandler&lt;/b&gt;&lt;br&gt;message-handler.ts&lt;br&gt;Forwards text, context, attachments" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2e7d32;fontSize=11;" vertex="1" parent="pkg-host">
+      <mxGeometry x="25" y="50" width="250" height="75" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-guard" value="&lt;b&gt;Validation &amp;amp; Tab Guard&lt;/b&gt;&lt;br&gt;TAB_READONLY, capacity limits,&lt;br&gt;non-empty payload check" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffebee;strokeColor=#c62828;fontSize=11;" vertex="1" parent="pkg-host">
+      <mxGeometry x="25" y="150" width="250" height="65" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-steer-buf" value="&lt;b&gt;TurnSteerBuffer (per tabId)&lt;/b&gt;&lt;br&gt;FIFO pending steer store&lt;br&gt;max 10 items / active turn" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2e7d32;fontSize=11;" vertex="1" parent="pkg-host">
+      <mxGeometry x="25" y="240" width="250" height="70" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-queue-store" value="&lt;b&gt;TurnQueueStore (per tabId)&lt;/b&gt;&lt;br&gt;FIFO queue, atomic dequeue,&lt;br&gt;active / paused, max 20 items" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff8e1;strokeColor=#f57f17;fontSize=11;" vertex="1" parent="pkg-host">
+      <mxGeometry x="25" y="335" width="250" height="75" as="geometry"/>
+    </mxCell>
+    <mxCell id="h-abort" value="&lt;b&gt;TurnAbortRegistry&lt;/b&gt;&lt;br&gt;Abort active scope only (per tabId)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#c62828;fontSize=11;" vertex="1" parent="pkg-host">
+      <mxGeometry x="25" y="425" width="250" height="35" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="pkg-adapter" value="PiWorkflowAdapter (pi-workflow-adapter/)" style="swimlane;startSize=28;fillColor=#fff3e0;strokeColor=#e65100;fontStyle=1;fontSize=12;html=1;" vertex="1" parent="sys-boundary">
+      <mxGeometry x="740" y="50" width="290" height="470" as="geometry"/>
+    </mxCell>
+    <mxCell id="ad-runner" value="&lt;b&gt;adapter-turn-runner.ts&lt;/b&gt;&lt;br&gt;Active turn lifecycle, auto-dequeue&lt;br&gt;on normal exit, pause on Stop/Error" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#e65100;fontSize=11;" vertex="1" parent="pkg-adapter">
+      <mxGeometry x="20" y="90" width="250" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="ad-loop" value="&lt;b&gt;session-turn-stream-loop.ts&lt;/b&gt;&lt;br&gt;Safe-boundary drain &amp;amp; inject hook&lt;br&gt;(between tool calls / loop steps)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f5e9;strokeColor=#2e7d32;fontSize=11;" vertex="1" parent="pkg-adapter">
+      <mxGeometry x="20" y="230" width="250" height="85" as="geometry"/>
+    </mxCell>
+    <mxCell id="ad-cleanup" value="&lt;b&gt;Turn Settlement &amp;amp; Cleanup&lt;/b&gt;&lt;br&gt;Fallback un-injected steers → queue;&lt;br&gt;clear per-turn images/attachments" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#e65100;fontSize=11;" vertex="1" parent="pkg-adapter">
+      <mxGeometry x="20" y="365" width="250" height="75" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e-dev-wv" value="Type / Steer /&lt;br&gt;Queue / Stop" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="actor-dev" target="wv-input">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e-wv-host-in" value="postMessage:&lt;br&gt;steer* / queue*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys-boundary" source="wv-input" target="h-handler">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e-host-wv-out" value="chat:steerStatus&lt;br&gt;chat:queueState" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;dashed=1;strokeColor=#1976d2;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="sys-boundary" source="h-queue-store" target="wv-inbox">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e-handler-guard" value="validate" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="pkg-host" source="h-handler" target="h-guard">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e-guard-steer" value="buffer" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="pkg-host" source="h-guard" target="h-steer-buf">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e-steer-queue" value="fallback" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;dashed=1;strokeColor=#f57f17;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="pkg-host" source="h-steer-buf" target="h-queue-store">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e-queue-runner" value="atomic dequeue&lt;br&gt;(start turn)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="sys-boundary" source="h-queue-store" target="ad-runner">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="705" y="407"/>
+          <mxPoint x="705" y="180"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e-steer-loop" value="drain at safe&lt;br&gt;boundary" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#2e7d32;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="sys-boundary" source="h-steer-buf" target="ad-loop">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e-runner-loop" value="run" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="pkg-adapter" source="ad-runner" target="ad-loop">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e-loop-cleanup" value="turn end" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="pkg-adapter" source="ad-loop" target="ad-cleanup">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e-abort-runner" value="abort active&lt;br&gt;+ pause queue" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#c62828;exitX=1;exitY=0.5;entryX=0;entryY=0.6;" edge="1" parent="sys-boundary" source="h-abort" target="ad-cleanup">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="720" y="492"/>
+          <mxPoint x="720" y="460"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e-loop-llm" value="Stream API &amp;amp;&lt;br&gt;Tool Responses" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#6a1b9a;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ad-loop" target="ext-llm">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e-subagent-lock" value="rejected (TAB_READONLY)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;dashed=1;strokeColor=#757575;exitX=0.5;exitY=0;entryX=0.2;entryY=1;" edge="1" parent="1" source="ext-subagent" target="wv-input">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

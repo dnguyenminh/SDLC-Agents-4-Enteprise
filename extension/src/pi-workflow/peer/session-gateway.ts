@@ -27,9 +27,12 @@ import type { PeerProviderContext, PeerSessionGateway, PeerSessionRequest, PeerS
 
 export { learnNCtx, getLearnedNCtx, nCtxKey, resetLearnedNCtx } from './session-gateway-state.js';
 
-/** First-winner capture (I-1): the first host creation pins the provider context. */
-export function setSessionHostGatewayContext(context: PeerProviderContext): void {
-  setProviderContext(context);
+/**
+ * First-winner capture (I-1): the first host creation pins the provider context.
+ * SA4E-454 dot 8.4.1 Muc 3: `opts.force` (coordinator host) overwrites it.
+ */
+export function setSessionHostGatewayContext(context: PeerProviderContext, opts?: { force?: boolean }): void {
+  setProviderContext(context, opts);
 }
 
 /** Accessor for the active provider context (used for concurrency limit resolution). */
@@ -85,6 +88,11 @@ function applyProviderContext(req: PeerSessionRequest, ctx: PeerProviderContext,
     nCtxDetected: resolvedNCtx,
     providerId: req.providerId || ctx.providerId || req.providerId,
     configuredModelId: req.configuredModelId || ctx.configuredModelId || req.configuredModelId,
+    // SA4E-454 m3 Bug #5: live message_end usage of a WORKER host, reported
+    // under the worker's OWN tab id (the gateway wraps the tab-aware sink).
+    ...(ctx.onContextUsage
+      ? { onContextUsage: (used: number, max?: number) => ctx.onContextUsage!(req.tabId, used, max) }
+      : req.onContextUsage ? { onContextUsage: req.onContextUsage } : {}),
   };
 }
 

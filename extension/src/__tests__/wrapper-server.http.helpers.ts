@@ -20,21 +20,13 @@ export function requestWithHeaders(
     const data = opts.body;
     const headers: Record<string, string | number> = { ...opts.headers };
     if (data !== undefined) headers['Content-Length'] = Buffer.byteLength(data);
-    const req = http.request(
-      { host: '127.0.0.1', port, path: opts.path ?? '/', method: opts.method, headers },
-      (res) => {
-        const chunks: Buffer[] = [];
-        const finish = () => {
-          resolve({ status: res.statusCode!, headers: res.headers, body: Buffer.concat(chunks).toString('utf-8') });
-        };
-        res.on('data', (c: Buffer) => {
-          chunks.push(c);
-          if (opts.closeOnFirstData) { req.destroy(); finish(); }
-        });
-        res.on('end', finish);
-        res.on('error', reject);
-      },
-    );
+    const req = http.request({ host: '127.0.0.1', port, path: opts.path ?? '/', method: opts.method, headers }, (res) => {
+      const chunks: Buffer[] = [];
+      const finish = () => resolve({ status: res.statusCode!, headers: res.headers, body: Buffer.concat(chunks).toString('utf-8') });
+      res.on('data', (c: Buffer) => { chunks.push(c); if (opts.closeOnFirstData) { req.destroy(); finish(); } });
+      res.on('end', finish);
+      res.on('error', reject);
+    });
     req.on('error', reject);
     if (data !== undefined) req.write(data);
     req.end();
@@ -66,18 +58,11 @@ export function sendRawRequest(
     let status: number | null = null;
     let done = false;
     const socket = net.connect({ host: '127.0.0.1', port }, () => socket.write(rawBytes));
-    const finish = () => {
-      if (done) return;
-      done = true;
-      try { socket.destroy(); } catch { /* already gone */ }
-      resolve({ status, raw: data });
-    };
+    const finish = () => { if (done) return; done = true; try { socket.destroy(); } catch { /* already gone */ } resolve({ status, raw: data }); };
     socket.on('data', (c: Buffer) => {
       data += c.toString('utf-8');
-      if (status === null) {
-        const m = /HTTP\/1\.[01] (\d{3})/.exec(data);
-        if (m) status = parseInt(m[1], 10);
-      }
+      const m = status === null && /HTTP\/1\.[01] (\d{3})/.exec(data);
+      if (m) status = parseInt(m[1], 10);
     });
     socket.on('close', finish);
     socket.on('error', finish);

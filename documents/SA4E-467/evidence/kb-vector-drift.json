@@ -1,0 +1,22 @@
+{
+  "measured": true,
+  "population": 2010,
+  "populationRows": 2010,
+  "populationFilter": "provenance_source = legacy_bytea_converted AND embedding IS NOT NULL AND needs_reindex = false",
+  "populationSource": "legacy_bytea_converted",
+  "wholePopulation": true,
+  "recipe": "summary_content_4000",
+  "threshold": 0.95,
+  "drifted": 839,
+  "driftedRate": 0.4174,
+  "nonComparable": 0,
+  "p05": 0.362802,
+  "p50": 0.994678,
+  "min": -0.051994,
+  "max": 1,
+  "mean": 0.867892,
+  "percentileMethod": "PERCENTILE.INC",
+  "reembeddedRows": 2010,
+  "percentilesMeasured": true,
+  "measuredAt": "2026-12-17T18:49:28.268Z"
+}

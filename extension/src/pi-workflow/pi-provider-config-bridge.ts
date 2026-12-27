@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import { readLlmApiKey } from '../config/llm-secret-keys.js';
 import { getSetting } from '../config/settings-migration.js';
 import { PROVIDER_BASE_URL_KEYS, PROVIDER_BASE_URL_LEGACY_KEYS } from '../models/LlmProviderConfig.js';
+import { getProviderDef } from '../mcp/providers/provider-registry.js';
 
 export interface ProviderBridgeInput {
   secrets?: vscode.SecretStorage;
@@ -60,11 +61,15 @@ export interface ProviderTurnConfig {
 export function readProviderTurnConfig(): ProviderTurnConfig {
   const providerId = getSetting<string>('llm.provider', 'llm.provider', 'anthropic') || 'anthropic';
   const baseUrlKey = PROVIDER_BASE_URL_KEYS[providerId];
-  const baseUrl = (
-    baseUrlKey
-      ? getSetting<string>(baseUrlKey, baseUrlKey, '')
-      : ''
-  ) || undefined;
+  // SA4E-454 dot 8.3 Muc 4: providers WITHOUT a flat base-URL key entry
+  // (nvidia, google, deepseek, …) fall back to the REGISTRY default base URL —
+  // the turn used to run with baseUrl=undefined and a broken provider.
+  // Providers WITH a key entry (lmstudio/anthropic/openai/…) keep the EXACT
+  // old behaviour: an empty flat key stays undefined (the local-endpoint
+  // probe / legacy routing depend on it — pi-session-routing fail-safe).
+  const baseUrl = baseUrlKey
+    ? (getSetting<string>(baseUrlKey, baseUrlKey, '') || undefined)
+    : (getProviderDef(providerId)?.baseUrl || undefined);
   const configuredModelId = getSetting<string>('llm.model', 'llm.model', '') || '';
   const fallbackModelIds = getSetting<string[]>('llm.fallbackModels', 'llm.fallbackModels', []);
   return { providerId, baseUrl, configuredModelId, fallbackModelIds };

@@ -54,8 +54,7 @@ describe('PBT-09: redactSecretLike completeness property (SEC-360-01)', () => {
         fc.array(fc.constantFrom(...CONTROL_SAMPLES), { minLength: 0, maxLength: 3 }),
         fc.array(fc.constantFrom(...NOISE), { minLength: 0, maxLength: 8 }),
         (secrets, controls, noise) => {
-          // Secrets are space-joined so every family keeps its word boundary;
-          // noise only decorates the non-secret tail.
+          // Secrets space-joined so every family keeps its word boundary; noise decorates the non-secret tail.
           const raw = [...secrets, ...controls].join(' ') + (noise.length ? ` ${noise.join('')}` : '');
           const out = redactSecretLike(raw);
           // Every secret sample is fully gone — zero deny-list matches remain.

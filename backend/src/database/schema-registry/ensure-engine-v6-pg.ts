@@ -10,6 +10,7 @@ import pino from 'pino';
 import type { DatabaseAdapter } from '../adapters/DatabaseAdapter.js';
 import { applyMigrationV6Pg } from '../../engine/db/migration-v6-pg.js';
 import { applyMigrationV7V8Pg } from '../../engine/db/migration-v7-v8-pg.js';
+import { applyMigrationV10FkIndexesPg } from '../../engine/db/migration-v10-fk-indexes-pg.js';
 
 const logger = pino({ name: 'engine-v6-pg' });
 
@@ -18,5 +19,6 @@ export async function ensureEngineV6Pg(adapter: DatabaseAdapter): Promise<void> 
   const exec = (sql: string) => adapter.execAsync(sql);
   await applyMigrationV6Pg(exec);
   await applyMigrationV7V8Pg(exec);
-  logger.info('[engine-v6-pg] 16K engine schema (V6/V7/V8) ensured on PostgreSQL');
+  await applyMigrationV10FkIndexesPg(exec);
+  logger.info('[engine-v6-pg] 16K engine schema (V6/V7/V8 + FK indexes) ensured on PostgreSQL');
 }

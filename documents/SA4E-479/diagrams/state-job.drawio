@@ -1,0 +1,22 @@
+<mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="s0" value="start" style="ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1"><mxGeometry x="40" y="190" width="30" height="30" as="geometry"/></mxCell>
+    <mxCell id="queued" value="queued&#xa;(guards passed, lock taken)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1"><mxGeometry x="130" y="180" width="150" height="50" as="geometry"/></mxCell>
+    <mxCell id="running" value="running&#xa;(progress, log tail)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;" vertex="1" parent="1"><mxGeometry x="380" y="180" width="150" height="50" as="geometry"/></mxCell>
+    <mxCell id="ok" value="succeeded&#xa;(audit result, lock released)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" vertex="1" parent="1"><mxGeometry x="680" y="60" width="170" height="50" as="geometry"/></mxCell>
+    <mxCell id="failed" value="failed&#xa;(rollback of tx, lock released)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;" vertex="1" parent="1"><mxGeometry x="680" y="180" width="170" height="50" as="geometry"/></mxCell>
+    <mxCell id="cancelling" value="cancelling&#xa;(stop at batch boundary)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;" vertex="1" parent="1"><mxGeometry x="380" y="320" width="150" height="50" as="geometry"/></mxCell>
+    <mxCell id="cancelled" value="cancelled&#xa;(resumable, lock released)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;" vertex="1" parent="1"><mxGeometry x="680" y="320" width="170" height="50" as="geometry"/></mxCell>
+    <mxCell id="interrupted" value="interrupted&#xa;(server restarted; set at startup recovery)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;" vertex="1" parent="1"><mxGeometry x="380" y="450" width="190" height="50" as="geometry"/></mxCell>
+    <mxCell id="t0" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;" edge="1" parent="1" source="s0" target="queued"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="t1" value="executor starts" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=9;" edge="1" parent="1" source="queued" target="running"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="t2" value="done, verify ok" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=9;" edge="1" parent="1" source="running" target="ok"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="605" y="85"/></Array></mxGeometry></mxCell>
+    <mxCell id="t3" value="error / verify fails" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=9;strokeColor=#b85450;" edge="1" parent="1" source="running" target="failed"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="t4" value="POST cancel (cancellable types only)" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=9;" edge="1" parent="1" source="running" target="cancelling"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="t5" value="batch boundary reached" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=9;" edge="1" parent="1" source="cancelling" target="cancelled"><mxGeometry relative="1" as="geometry"/></mxCell>
+    <mxCell id="t6" value="process restart while running" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;fontSize=9;strokeColor=#b85450;dashed=1;exitX=0;exitY=0.9;exitDx=0;exitDy=0;" edge="1" parent="1" source="running" target="interrupted"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="330" y="225"/><mxPoint x="330" y="475"/></Array></mxGeometry></mxCell>
+  </root>
+</mxGraphModel>
+

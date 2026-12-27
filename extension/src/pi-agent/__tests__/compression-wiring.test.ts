@@ -9,24 +9,14 @@ const { mocks } = vi.hoisted(() => ({
 
 vi.mock('@earendil-works/pi-coding-agent', () => ({
   getAgentDir: () => '/tmp/pi-compression-test',
-  ModelRuntime: {
-    create: async () => ({
-      setRuntimeApiKey: async () => undefined,
-      registerProvider: () => undefined,
-      getModel: (_p: string, m: string) => ({ id: m, contextWindow: 32768 }),
-      getModels: () => [],
-    }),
-  },
+  ModelRuntime: { create: async () => ({
+    setRuntimeApiKey: async () => undefined, registerProvider: () => undefined,
+    getModel: (_p: string, m: string) => ({ id: m, contextWindow: 32768 }), getModels: () => [],
+  }) },
   SettingsManager: { create: () => ({}) },
   SessionManager: { create: () => ({ getSessionFile: () => undefined }) },
-  DefaultResourceLoader: class {
-    constructor(opts: Record<string, unknown>) {
-      mocks.loaderOpts = opts;
-    }
-  },
-  createAgentSession: async () => ({
-    session: { subscribe: () => () => undefined, prompt: async () => undefined, dispose: () => undefined },
-  }),
+  DefaultResourceLoader: class { constructor(opts: Record<string, unknown>) { mocks.loaderOpts = opts; } },
+  createAgentSession: async () => ({ session: { subscribe: () => () => undefined, prompt: async () => undefined, dispose: () => undefined } }),
   loadProjectContextFiles: () => mocks.contextFiles,
 }));
 

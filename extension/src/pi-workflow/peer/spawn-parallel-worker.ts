@@ -25,6 +25,7 @@ import { dispatchWorkerTask, storeReply } from './spawn-parallel-dispatch.js';
 import {
   fulfilledResult, rejectedResult, runningResult, skippedResult,
 } from './spawn-parallel-results.js';
+import { shouldCloseWorkerTab } from './spawn-worker-tab-policy.js';
 import type { ParallelWorkerResult, SendResult } from './types.js';
 import type { NormalizedWorker, SpawnWorkerSpec } from './spawn-types.js';
 
@@ -110,7 +111,7 @@ async function runClaimedWorker(
   const evidenceIds = collectEvidence(spawned, session.wsRoot);
   await storeReply(ctx, worker, w, sendResult, session, sendResult.taskId);
   const waitExpired = sendResult.error?.code === 'PEER_006';
-  if (!waitExpired && (w.headless || sendResult.error)) await closeFinishedWorker(ctx, session);
+  if (shouldCloseWorkerTab(waitExpired, w.headless)) await closeFinishedWorker(ctx, session);
   if (waitExpired) return handleExpiredWorker(ctx, worker, w, session, sendResult, evidenceIds);
   if (sendResult.error) return handleDeadWorker(session, w, worker, sendResult.error.message, evidenceIds);
   return handleFulfilledWorker(session, w, worker, sendResult, evidenceIds);

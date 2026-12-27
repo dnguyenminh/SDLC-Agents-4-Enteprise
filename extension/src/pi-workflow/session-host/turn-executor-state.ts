@@ -14,6 +14,7 @@ import { resolveEvidenceSessionKey } from './session-evidence-store.js';
 import type { TurnPumpContext } from './turn-pump.js';
 import type { SessionTier } from './types.js';
 import type { TurnOriginTracker } from '../peer/types.js';
+import type { IPreTurnRetrieval } from '../../chat/engine/rag-grader/pre-turn-gate.js';
 
 /** The state shared by every turn of one session host. */
 export interface TurnState {
@@ -49,6 +50,10 @@ export interface TurnState {
    * `lockAllTools` = true empties the active set completely (forced turn).
    */
   setToolsLocked?: (locked: boolean, lockAllTools?: boolean) => void;
+  /** SA4E-454 m3 review P1 (Bug #4): this host is a VERIFIER — cap its tool calls at 20. */
+  isVerifier?: boolean;
+  /** SA4E-472: Self-RAG gate run before the tool loop of a USER turn (absent = no retrieval). */
+  retrievalGate?: IPreTurnRetrieval;
 }
 
 /** The inputs of the state (what the caller knows). */
@@ -63,6 +68,14 @@ export interface TurnStateInput {
   tabId?: string;
   /** SA4E-445 BB2: the SDK active-tool lock (the synthesis turn). */
   setToolsLocked?: (locked: boolean, lockAllTools?: boolean) => void;
+  /** SA4E-454 1D-1: Pi SDK auto-retry events → chat:workingStatus sink. */
+  onWorkingStatus?: (working: boolean, label: string) => void;
+  /** SA4E-454 m3 Bug #5: REAL message_end usage → live context gauge sink. */
+  onContextUsage?: (usedTokens: number, maxTokens?: number) => void;
+  /** SA4E-454 m3 review P1 (Bug #4): verifier host flag → guard tool-call cap. */
+  isVerifier?: boolean;
+  /** SA4E-472: Self-RAG gate run before the tool loop of a USER turn (absent = no retrieval). */
+  retrievalGate?: IPreTurnRetrieval;
 }
 
 /** The pump context of the session host (the evidence key is resolved ONCE). */
@@ -76,6 +89,8 @@ function createPumpContext(input: TurnStateInput): TurnPumpContext {
     strictScratchpad: input.strictScratchpad,
     budget: input.budget,
     workspaceRoot: input.workspaceRoot,
+    ...(input.onWorkingStatus ? { onWorkingStatus: input.onWorkingStatus } : {}),
+    ...(input.onContextUsage ? { onContextUsage: input.onContextUsage } : {}),
   };
 }
 
@@ -98,6 +113,8 @@ export function createTurnState(input: TurnStateInput): TurnState {
       state.historyTokens += estimateTokenCount(turnText) + estimateTokenCount(replyText);
     },
     ...(input.setToolsLocked ? { setToolsLocked: input.setToolsLocked } : {}),
+    ...(input.isVerifier ? { isVerifier: true } : {}),
+    ...(input.retrievalGate ? { retrievalGate: input.retrievalGate } : {}),
   };
   return state;
 }

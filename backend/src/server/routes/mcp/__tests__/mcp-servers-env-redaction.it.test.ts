@@ -61,9 +61,7 @@ describe('SA4E-445 NEW-01: /api/sa4e-215/mcp/servers masks the env map', () => {
   beforeEach(async () => {
     app = new Hono();
     app.route('/api/sa4e-215', createSa4e215Route());
-    await getDbAdapter().runAsync(
-      'DELETE FROM mcp_servers WHERE project_id = ? AND name = ?', [PROJECT, SERVER_NAME],
-    );
+    await getDbAdapter().runAsync('DELETE FROM mcp_servers WHERE name = ?', [SERVER_NAME]);
     const created = await app.request('/api/sa4e-215/mcp/servers', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

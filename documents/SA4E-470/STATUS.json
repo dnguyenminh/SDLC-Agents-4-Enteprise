@@ -1,0 +1,56 @@
+{
+  "ticket": "SA4E-470",
+  "epic": "SA4E-459",
+  "wave": 3,
+  "title": "[P1] CRAG tổng quát cho KB: Retrieval Evaluator + Query Rewrite + Fallback mở rộng (không chỉ Pega)",
+  "jiraStatus": "To Do (last verified 2026-12-23 by SM)",
+  "priority": "High",
+  "coordinator": "sm-agent",
+  "status": "DOCS_COMPLETE_PACKAGED — BRD/FSD/TDD/STP/STC/RTM/UG + TEST-REPORT csv exist on disk; DOCX exported + attached to Jira 2026-12-23; awaiting SM close-out transition",
+  "reconciledAt": "2026-12-23",
+  "reconciledBy": "sm-agent (L3 unattended close-out run)",
+  "reconcileNote": "Previous STATUS (ba-agent, 2026-12-22) marked FSD/TDD/STP/STC/TEST-REPORT as NOT STARTED — stale: all files exist on disk (disk scan 2026-12-23). UG.md v1.0 exists.",
+  "gatePolicy": "D44 (User, 2026-12-18): 1 wave = 1 bộ hồ sơ SDLC + ma trận traceability AC → doc → test → evidence. Q5 resolved per-story (SM dispatch 2026-12-22).",
+  "acCount": 9,
+  "acGroups": ["AC-D.1", "AC-D.2", "AC-D.3", "AC-D.4", "AC-D.5", "AC-D.6", "AC-D.7", "AC-D.8", "AC-D.9"],
+  "reservedTestIds": ["T-ACD.1", "T-ACD.2", "T-ACD.3", "T-ACD.4", "T-ACD.5", "T-ACD.6", "T-ACD.7", "T-ACD.8", "T-ACD.9"],
+  "deliverables": {
+    "BRD.md": { "status": "DONE v1.0 — 9 AC (AC-D.1..D.9)", "docx": "BRD-v1.0-SA4E-470.docx (attached to Jira 2026-12-23)" },
+    "FSD.md": { "status": "DONE v1.0", "docx": "FSD-v1.0-SA4E-470.docx (attached to Jira 2026-12-23)" },
+    "TDD.md": { "status": "DONE v1 — re-anchored integration point to engine/hybrid/ per Constraint K10", "docx": "TDD-v1-SA4E-470.docx (attached to Jira 2026-12-23)" },
+    "STP.md": { "status": "DONE v1.0", "docx": "STP-v1.0-SA4E-470.docx (attached to Jira 2026-12-23)" },
+    "STC.md": { "status": "DONE v1.0", "docx": "STC-v1.0-SA4E-470.docx (attached to Jira 2026-12-23)" },
+    "RTM.md": { "status": "DONE v1.0", "docx": "RTM-v1.0-SA4E-470.docx (attached to Jira 2026-12-23)" },
+    "UG.md": { "status": "DONE v1.0", "docx": "UG-v1.0-SA4E-470.docx (attached to Jira 2026-12-23)" },
+    "TEST-REPORT": { "status": "DONE — TEST-REPORT-SA4E-470.csv (no md narrative; not exported)" },
+    "diagrams": { "status": "12 drawio + 12 png on disk; 12 drawio attached to Jira 2026-12-23" }
+  },
+  "discrepancyRecord": {
+    "file": "documents/SA4E-470/DISCREPANCY.md",
+    "summary": "1 Critical + 3 High + 2 Low (SA review of FSD, 2026-12-22)",
+    "resolution": "DISC-1/DISC-2 (stale hybrid-search.ts path): TDD re-anchored to backend/src/modules/memory/engine/hybrid/ (Constraint K10). DISC-3 (search_symbols schema): documented distinct schemas. DISC-4 (CRAG flag): tracked as OI-470.5 — CRAG rides H6 flag; independent flag decision deferred to implementation.",
+    "status": "DOCUMENTED — TDD is authoritative; FSD stale-path references noted for implementation-time correction"
+  },
+  "releaseConstraints": {
+    "version": "1.56.0 (GIỮ NGUYÊN — không bump/tag/merge/push/VSIX)",
+    "prodDb": "sa4e_db ZERO-WRITE về dữ liệu vector/KB tới khi User duyệt Deploy Prod cuối",
+    "gitRules": "commit pathspec tường minh (-- <paths>); cấm add -A / commit -a"
+  },
+  "nextSteps": [
+    "SM: Jira transition To Do → Done + close-out comment (2026-12-23)"
+  ],
+  "lastUpdated": "2026-12-23T00:00:00Z",
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "9/9 PASS",
+    "tests": "4 files / 24 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 11,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  },
+  "realLlmEvidence": { "date": "2026-12-25", "recordedAt": "2026-12-25T02:07:42Z", "provider": "lmstudio", "models": ["qwen-text", "qwen-vl"], "commit": "178efbd5", "summary": "documents/SA4E-462/evidence/lmstudio-real-llm-summary.md", "acReport": "documents/SA4E-459/AC-VERIFICATION-REPORT.md section 7.7" }
+}

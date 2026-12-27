@@ -1,0 +1,181 @@
+<mxfile host="app.diagrams.net" modified="2026-12-22" agent="SA Agent" version="1.0">
+  <diagram name="Database Schema - KB Doc-Graph" id="db-schema">
+    <mxGraphModel dx="1000" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        
+        <!-- knowledge_entries -->
+        <mxCell id="ent_entries" value="knowledge_entries" style="shape=table;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="50" y="50" width="300" height="350" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_entries_id" value="id (PK) : INTEGER&#xa;AUTOINCREMENT" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;fontStyle=1;connectable=0;" vertex="1" parent="ent_entries">
+          <mxGeometry y="30" width="300" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_entries_content" value="content : TEXT NOT NULL" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries">
+          <mxGeometry y="60" width="300" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_entries_summary" value="summary : TEXT NOT NULL" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries">
+          <mxGeometry y="85" width="300" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_entries_type" value="type : TEXT NOT NULL" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries">
+          <mxGeometry y="110" width="300" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_entries_tier" value="tier : TEXT DEFAULT 'WORKING'" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries">
+          <mxGeometry y="135" width="300" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_entries_scope" value="scope : TEXT DEFAULT 'USER'" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries">
+          <mxGeometry y="160" width="300" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_entries_project" value="project_id : TEXT NULL" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries">
+          <mxGeometry y="185" width="300" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_entries_source" value="source : TEXT NULL" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries">
+          <mxGeometry y="210" width="300" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_entries_tags" value="tags : TEXT DEFAULT ''" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries">
+          <mxGeometry y="235" width="300" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_entries_updated" value="updated_at : TEXT DEFAULT (datetime('now'))" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries">
+          <mxGeometry y="260" width="300" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_entries_archived" value="archived : INTEGER DEFAULT 0" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries">
+          <mxGeometry y="285" width="300" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_entries_other" value="+ 15 more columns&#xa;(user_id, workspace_id, confidence,&#xa; access_count, created_at, etc.)" style="shape=partialRectangle;html=1;fillColor=#FFF8E1;strokeColor=#E65100;fontSize=10;connectable=0;" vertex="1" parent="ent_entries">
+          <mxGeometry y="310" width="300" height="30" as="geometry"/>
+        </mxCell>
+        
+        <!-- knowledge_graph_edges -->
+        <mxCell id="ent_edges" value="knowledge_graph_edges (Post-Migration v11)" style="shape=table;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="400" y="50" width="350" height="420" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_edges_id" value="id (PK) : INTEGER&#xa;AUTOINCREMENT" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;fontStyle=1;connectable=0;" vertex="1" parent="ent_edges">
+          <mxGeometry y="30" width="350" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_edges_source" value="source_id (FK) : INTEGER NOT NULL&#xa;→ knowledge_entries.id ON DELETE CASCADE" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges">
+          <mxGeometry y="60" width="350" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_edges_target" value="target_id (FK) : INTEGER NOT NULL&#xa;→ knowledge_entries.id ON DELETE CASCADE" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges">
+          <mxGeometry y="90" width="350" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_edges_relation" value="relation : TEXT NOT NULL&#xa;(DISCUSSES, REFERENCES, BELONGS_TO,&#xa; SUPERSEDES, SAME_TICKET, SAME_DOCUMENT,&#xa; SAME_TOPIC, RELATES_TO)" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges">
+          <mxGeometry y="120" width="350" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_edges_weight" value="weight : REAL DEFAULT 1.0" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges">
+          <mxGeometry y="160" width="350" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_edges_metadata" value="metadata : TEXT NULL" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges">
+          <mxGeometry y="185" width="350" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_edges_source_chunk" value="source_chunk_id (FK) : INTEGER NULL&#xa;→ knowledge_chunks.chunk_id ON DELETE SET NULL&#xa;[NEW v11, FK post-v10]" style="shape=partialRectangle;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=10;connectable=0;" vertex="1" parent="ent_edges">
+          <mxGeometry y="210" width="350" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_edges_target_chunk" value="target_chunk_id (FK) : INTEGER NULL&#xa;→ knowledge_chunks.chunk_id ON DELETE SET NULL&#xa;[NEW v11, FK post-v10]" style="shape=partialRectangle;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=10;connectable=0;" vertex="1" parent="ent_edges">
+          <mxGeometry y="245" width="350" height="35" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_edges_created" value="created_at : TEXT DEFAULT (datetime('now'))" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=10;connectable=0;" vertex="1" parent="ent_edges">
+          <mxGeometry y="280" width="350" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_edges_unique" value="UNIQUE(source_id, target_id, relation)&#xa;[NEW v11 - enables idempotent insert]" style="shape=partialRectangle;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=10;fontStyle=1;connectable=0;" vertex="1" parent="ent_edges">
+          <mxGeometry y="305" width="350" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_edges_indexes" value="Indexes:&#xa;- idx_kge_source (source_id)&#xa;- idx_kge_target (target_id)&#xa;- idx_kge_relation (relation)&#xa;- idx_kge_source_chunk (source_chunk_id) [v11]&#xa;- idx_kge_target_chunk (target_chunk_id) [v11]&#xa;- uq_kge_source_target_relation (source_id, target_id, relation) [v11]" style="shape=partialRectangle;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontSize=9;connectable=0;" vertex="1" parent="ent_edges">
+          <mxGeometry y="335" width="350" height="70" as="geometry"/>
+        </mxCell>
+        
+        <!-- knowledge_chunks (SA4E-460) -->
+        <mxCell id="ent_chunks" value="knowledge_chunks (SA4E-460, Migration v10)" style="shape=table;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="800" y="50" width="280" height="250" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_chunks_id" value="chunk_id (PK) : INTEGER&#xa;AUTOINCREMENT" style="shape=partialRectangle;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;fontStyle=1;connectable=0;" vertex="1" parent="ent_chunks">
+          <mxGeometry y="30" width="280" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_chunks_entry" value="entry_id (FK) : INTEGER NOT NULL&#xa;→ knowledge_entries.id ON DELETE CASCADE" style="shape=partialRectangle;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;connectable=0;" vertex="1" parent="ent_chunks">
+          <mxGeometry y="60" width="280" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_chunks_content" value="content : TEXT NOT NULL" style="shape=partialRectangle;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;connectable=0;" vertex="1" parent="ent_chunks">
+          <mxGeometry y="90" width="280" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_chunks_embedding" value="embedding : VECTOR / BLOB" style="shape=partialRectangle;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;connectable=0;" vertex="1" parent="ent_chunks">
+          <mxGeometry y="115" width="280" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_chunks_index" value="chunk_index : INTEGER NOT NULL" style="shape=partialRectangle;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;connectable=0;" vertex="1" parent="ent_chunks">
+          <mxGeometry y="140" width="280" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_chunks_other" value="+ model, dimensions, created_at,&#xa; provenance columns" style="shape=partialRectangle;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=10;connectable=0;" vertex="1" parent="ent_chunks">
+          <mxGeometry y="165" width="280" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="ent_chunks_indexes" value="Indexes:&#xa;- idx_kc_entry (entry_id)&#xa;- idx_kc_embedding (ANN, PG only)" style="shape=partialRectangle;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=9;connectable=0;" vertex="1" parent="ent_chunks">
+          <mxGeometry y="195" width="280" height="40" as="geometry"/>
+        </mxCell>
+        
+        <!-- Relationships -->
+        <mxCell id="rel1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="ent_entries_id" target="ent_edges_source">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint" x="350" y="100"/>
+            <mxPoint as="targetPoint" x="400" y="75"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#333;fontSize=10;endArrow=block;" edge="1" parent="1" source="ent_entries_id" target="ent_edges_target">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint" x="350" y="130"/>
+            <mxPoint as="targetPoint" x="400" y="105"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7B1FA2;fontSize=10;endArrow=block;dashed=1;" edge="1" parent="1" source="ent_chunks_id" target="ent_edges_source_chunk">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint" x="800" y="75"/>
+            <mxPoint as="targetPoint" x="750" y="227"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7B1FA2;fontSize=10;endArrow=block;dashed=1;" edge="1" parent="1" source="ent_chunks_id" target="ent_edges_target_chunk">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint" x="800" y="105"/>
+            <mxPoint as="targetPoint" x="750" y="262"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#7B1FA2;fontSize=10;endArrow=block;" edge="1" parent="1" source="ent_entries_id" target="ent_chunks_entry">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="sourcePoint" x="350" y="160"/>
+            <mxPoint as="targetPoint" x="800" y="75"/>
+          </mxGeometry>
+        </mxCell>
+        
+        <!-- Cardinality Labels -->
+        <mxCell id="lbl1" value="1:N" style="shape=connector;html=1;fontSize=9;strokeColor=#333;" vertex="1" parent="1">
+          <mxGeometry x="350" y="80" width="40" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl2" value="1:N" style="shape=connector;html=1;fontSize=9;strokeColor=#333;" vertex="1" parent="1">
+          <mxGeometry x="350" y="110" width="40" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl3" value="1:N (SA4E-460)" style="shape=connector;html=1;fontSize=9;strokeColor=#7B1FA2;" vertex="1" parent="1">
+          <mxGeometry x="750" y="220" width="50" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl4" value="1:N (SA4E-460)" style="shape=connector;html=1;fontSize=9;strokeColor=#7B1FA2;" vertex="1" parent="1">
+          <mxGeometry x="750" y="255" width="50" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl5" value="1:N" style="shape=connector;html=1;fontSize=9;strokeColor=#7B1FA2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="160" width="40" height="20" as="geometry"/>
+        </mxCell>
+        
+        <!-- Migration Notes -->
+        <mxCell id="note1" value="Migration v11 (SA4E-471):&#xa;• ADD COLUMN source_chunk_id, target_chunk_id&#xa;• CREATE UNIQUE INDEX uq_kge_source_target_relation&#xa;• CREATE INDEX idx_kge_source_chunk, idx_kge_target_chunk&#xa;• Registered migration (runs on boot)" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="400" y="500" width="350" height="120" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="note2" value="Migration v12 (Post-SA4E-460):&#xa;• ADD FK CONSTRAINT fk_kge_source_chunk&#xa;  REFERENCES knowledge_chunks(chunk_id) ON DELETE SET NULL&#xa;• ADD FK CONSTRAINT fk_kge_target_chunk&#xa;  REFERENCES knowledge_chunks(chunk_id) ON DELETE SET NULL&#xa;• Controlled migration (CLI-only)" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="800" y="330" width="280" height="120" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="note3" value="Current State (Pre-v11):&#xa;• 0 rows in knowledge_graph_edges&#xa;• NO unique constraint on (source_id, target_id, relation)&#xa;• NO chunk_id columns&#xa;• Indexes: source_id, target_id, relation only" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="50" y="420" width="300" height="100" as="geometry"/>
+        </mxCell>
+        
+        <mxCell id="note4" value="Target State (Post-v11):&#xa;• >0 rows after backfill&#xa;• UNIQUE(source_id, target_id, relation) for idempotency&#xa;• Chunk columns ready for SA4E-460&#xa;• Canonical relations (not collapsed to 'reference')" style="shape=note;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="50" y="540" width="300" height="100" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

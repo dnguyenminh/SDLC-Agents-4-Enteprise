@@ -1,0 +1,20 @@
+# command: npm run run db:uat:reset -- --dry-run
+# started: 2026-12-16T15:18:59.1951413+07:00
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:reset
+> node scripts/db/uat-db-reset.mjs --dry-run
+
+[db:uat:reset] PLAN
+  target database: sa4e_db_uat (ONLY)
+  live database from database.json: sa4e_db (NOT touched)
+  source dump: C:\projects\kiro\SDLC-Agents-4-Enterprise\backend\backups\sa4e_db_2026-12-16-10-40-49.dump
+  container binary: sa4e-postgres/pg_restore
+  1. terminate other sessions connected to sa4e_db_uat
+  2. DROP SCHEMA public CASCADE
+  3. DROP EXTENSION IF EXISTS vector; CREATE EXTENSION vector
+  4. pg_restore -d sa4e_db_uat --jobs=4 --no-owner --clean --if-exists
+[db:uat:reset] DRY RUN — no database changes performed
+
+# exit code: 0
+# finished: 2026-12-16T15:18:59.6041971+07:00

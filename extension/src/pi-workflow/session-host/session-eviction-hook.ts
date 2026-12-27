@@ -2,6 +2,7 @@
 import type { Message } from '@earendil-works/pi-ai';
 import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import { SMALL_CONTEXT_WINDOW_THRESHOLD } from '../../pi-agent/model-router.js';
+import { proportionalCompactionSettings } from '../../pi-agent/proportional-budget.js';
 import { usableTokensOf, type ContextBudget } from '../../pi-agent/models/ContextBudget.js';
 import type { EvidenceCompactionResult, EvidenceCompactorOptions } from '../transcript-compaction/evidence-compactor.js';
 import { stripHistoricalThinking } from '../transcript-compaction/thinking-stripper.js';
@@ -12,6 +13,14 @@ export { applySessionContextEviction, resetAssistantUsageOnClone } from './sessi
 export { memSafeThresholdTokens } from './session-eviction-apply.js';
 export const SESSION_EVICTION_EXTENSION_NAME = 'sa4e-session-evidence-eviction';
 export const SMALL_TIER_HISTORY_BUDGET_CAP = 5500;
+
+/**
+ * SA4E-454 dot 8.6 Muc 2 — the holder of the MEASURED static prefix of one
+ * host. Created by `resolveHostGovernance` (empty), filled by the budget gate
+ * (`resolveHostGate`) once the static assembly is measured — the compaction
+ * proxy reads it lazily at `getCompactionSettings` time.
+ */
+export interface CompactionStaticTokensHolder { value?: number }
 
 export interface SessionEvictionHookOptions extends EvidenceCompactorOptions {
   historyBudgetTokens: number;
@@ -50,6 +59,40 @@ export function disableCompactionInMemory<T extends object>(settingsManager: T):
           const origFn = Reflect.get(target, 'getCompactionSettings', target);
           const base = typeof origFn === 'function' ? origFn.apply(target, args) : {};
           return { ...(base && typeof base === 'object' ? base : {}), enabled: false };
+        };
+      }
+      const value = Reflect.get(target, prop, receiver);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+}
+
+/**
+ * SA4E-454 dot 8.5 Muc 1 — PROPORTIONAL compaction on a HIGH window (in-memory
+ * Proxy, NEVER written to disk): `shouldCompact` fires at the 80% high-water
+ * of usable and only ~15% recent tokens survive — the context really SHRINKS
+ * (the SDK default `{ reserveTokens: 16384, keepRecentTokens: 20000 }` never
+ * shrank a 32K window: dogfood `dfbfb54d`, 9/11 workers aborted at 35–58%).
+ *
+ * SA4E-454 dot 8.6 Muc 2 — `getEstimatedStaticTokens` (optional thunk) feeds
+ * the MEASURED static prefix into the settings: the keep-recent window derives
+ * from `usable − static` (the coordinator keeps ~2.5K recent, not 4.2K, so a
+ * stale 11.2K recall result finally folds into the summary). The thunk is read
+ * LAZILY at `getCompactionSettings` time — the budget gate measures the real
+ * static AFTER this proxy is created.
+ */
+export function configureProportionalCompactionInMemory<T extends object>(
+  settingsManager: T, budget: ContextBudget, getEstimatedStaticTokens?: () => number | undefined,
+): T {
+  return new Proxy(settingsManager, {
+    get(target, prop, receiver) {
+      if (prop === 'getCompactionEnabled') return () => true;
+      if (prop === 'getCompactionSettings') {
+        return (...args: unknown[]) => {
+          const origFn = Reflect.get(target, 'getCompactionSettings', target);
+          const base = typeof origFn === 'function' ? origFn.apply(target, args) : {};
+          const settings = proportionalCompactionSettings(budget.nCtx, usableTokensOf(budget), getEstimatedStaticTokens?.());
+          return { ...(base && typeof base === 'object' ? base : {}), ...settings };
         };
       }
       const value = Reflect.get(target, prop, receiver);

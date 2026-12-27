@@ -1,0 +1,84 @@
+<mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <!-- Client Layer -->
+    <mxCell id="client_layer" value="Client Layer" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=14;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="50" y="50" width="500" height="200" as="geometry" />
+    </mxCell>
+    <mxCell id="vscode_ext" value="VS Code Extension\n(TypeScript/Svelte)\nPort: N/A (local)" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="client_layer">
+      <mxGeometry x="70" y="100" width="200" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="admin_ui" value="Admin Web UI\n(React/Svelte)\nPort: 3001" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2E7D32;fontSize=11;" vertex="1" parent="client_layer">
+      <mxGeometry x="300" y="100" width="200" height="80" as="geometry" />
+    </mxCell>
+    <!-- Network Boundary -->
+    <mxCell id="network" value="Backend Network" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=14;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="50" y="300" width="1100" height="350" as="geometry" />
+    </mxCell>
+    <!-- Backend Services -->
+    <mxCell id="backend" value="Backend API Server\n(Hono + TypeScript)\nPort: 3000 (HTTP)\nHealth: GET /health" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=11;" vertex="1" parent="network">
+      <mxGeometry x="100" y="350" width="300" height="120" as="geometry" />
+    </mxCell>
+    <mxCell id="mcp_server" value="MCP Server\n(FastAPI Python)\nPort: 9181 (stdio/HTTP)\nTools: mem_outcome, mem_promote" style="shape=hexagon;whiteSpace=wrap;html=1;fillColor=#E0F2F1;strokeColor=#00695C;fontSize=11;" vertex="1" parent="network">
+      <mxGeometry x="450" y="350" width="300" height="120" as="geometry" />
+    </mxCell>
+    <mxCell id="worker" value="Background Workers\n(Cron: Promotion Scanner\n  every 6h)\nAsync: Citation/Quality writes" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="network">
+      <mxGeometry x="800" y="350" width="300" height="120" as="geometry" />
+    </mxCell>
+    <!-- Database Layer -->
+    <mxCell id="db_layer" value="Database Layer" style="shape=swimlane;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#616161;fontSize=14;startSize=30;" vertex="1" parent="1">
+      <mxGeometry x="50" y="700" width="1100" height="150" as="geometry" />
+    </mxCell>
+    <mxCell id="sqlite" value="SQLite (DEV/TEST)\n.code-intel/knowledge.db\nWAL mode, 0600 perms" style="shape=cylinder;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#616161;fontSize=11;" vertex="1" parent="db_layer">
+      <mxGeometry x="100" y="730" width="250" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="pg_uat" value="PostgreSQL (UAT)\nsa4e_db_uat\nConnection Pool: 5-20" style="shape=cylinder;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#616161;fontSize=11;" vertex="1" parent="db_layer">
+      <mxGeometry x="400" y="730" width="250" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="pg_prod" value="PostgreSQL (PROD)\nsa4e_db\nZERO-WRITE until final approval\nConnection Pool: 10-50" style="shape=cylinder;whiteSpace=wrap;html=1;fillColor=#FFEBEE;strokeColor=#C62828;fontSize=11;" vertex="1" parent="db_layer">
+      <mxGeometry x="700" y="730" width="250" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="pg_sit" value="PostgreSQL (SIT)\nsa4e_db_sit\nConnection Pool: 5-20" style="shape=cylinder;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#616161;fontSize=11;" vertex="1" parent="db_layer">
+      <mxGeometry x="1000" y="730" width="250" height="80" as="geometry" />
+    </mxCell>
+    <!-- Edges -->
+    <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" value="REST API\n/api/v1/*" edge="1" parent="1" source="vscode_ext" target="backend">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1565C0;strokeWidth=2;endArrow=block;" value="REST API\n/admin/kb/*" edge="1" parent="1" source="admin_ui" target="backend">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E65100;strokeWidth=2;endArrow=block;" value="Internal TS calls\n(MemoryEngine facade)" edge="1" parent="1" source="backend" target="worker">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#00695C;strokeWidth=2;endArrow=block;" value="MCP JSON-RPC\nstdio/HTTP" edge="1" parent="1" source="mcp_server" target="backend">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#616161;strokeWidth=2;endArrow=block;" value="better-sqlite3\nasync adapter" edge="1" parent="1" source="backend" target="sqlite">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#616161;strokeWidth=2;endArrow=block;" value="pg.Pool\nasync adapter" edge="1" parent="1" source="backend" target="pg_uat">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#C62828;strokeWidth=2;endArrow=block;" value="pg.Pool\nasync adapter\n(ZERO-WRITE)" edge="1" parent="1" source="backend" target="pg_prod">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#616161;strokeWidth=2;endArrow=block;" value="pg.Pool\nasync adapter" edge="1" parent="1" source="backend" target="pg_sit">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#616161;strokeWidth=2;endArrow=block;" value="pg.Pool\nasync adapter" edge="1" parent="1" source="mcp_server" target="pg_uat">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#616161;strokeWidth=2;endArrow=block;" value="pg.Pool\nasync adapter" edge="1" parent="1" source="worker" target="pg_uat">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <!-- Docker / Container Notes -->
+    <mxCell id="note1" value="Docker Compose:\n- backend (Hono)\n- mcp-server (FastAPI)\n- postgres (UAT/PROD)\n- worker (cron)" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFFDE7;strokeColor=#FBC02D;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="600" y="50" width="250" height="100" as="geometry" />
+    </mxCell>
+    <mxCell id="note2" value="Feature Flags:\nself_learning_loop.enabled\nself_learning_loop.citations\nself_learning_loop.quality_scoring\nself_learning_loop.promotion_queue\nself_learning_loop.pii_masking" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFFDE7;strokeColor=#FBC02D;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="900" y="50" width="250" height="120" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

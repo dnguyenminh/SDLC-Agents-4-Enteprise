@@ -1,8 +1,5 @@
-/**
- * ChatPanelProvider — KSA-210: thin wiring hub over the status/models/state
- * managers plus the ./chat-panel-provider/ modules (context usage, engine
- * factory, message dispatch, origin stamping, webview sink, clear history).
- */
+/** ChatPanelProvider — KSA-210: thin wiring hub over status/models/state +
+ *  ./chat-panel-provider/ modules (context usage, engine factory, dispatch). */
 
 import * as vscode from "vscode";
 import { IServerManager } from "../types/server-types";
@@ -18,17 +15,16 @@ import { syncPeerTabNames } from "../pi-workflow/peer/lifecycle";
 import { wireWebviewTabManager } from "./webview-tab-manager";
 import type { ClearChatHistoryResult } from "./chat-history-clear";
 import { CountedFlags } from "./chat-panel-provider/counted-flags";
-import { sendInitialContextUsage, syncDetectedContextWindow, syncResolvedWindowIfAny, updateContextUsageFromSavedState } from "./chat-panel-provider/context-usage";
+import { sendInitialContextUsage, syncDetectedContextWindow, syncResolvedWindowIfAny, updateContextUsageFromSavedState, recordLiveContextUpdate } from "./chat-panel-provider/context-usage";
 import type { ContextUsageDeps } from "./chat-panel-provider/context-usage";
 import { updateContextUsageAfterTurn } from "./chat-panel-provider/context-compaction";
 import { createChatEngine } from "./chat-panel-provider/engine-factory";
 import type { EngineSessionClientConfig } from "../pi-agent/engine-session-client";
 import { applyChatConfigChange } from "./chat-panel-provider/config-change";
-import { routeWebviewMessage, handleReadyMessage, dispatchToMessageHandler } from "./chat-panel-provider/message-dispatch";
-import type { ReadyMessageDeps } from "./chat-panel-provider/message-dispatch";
+import { routeWebviewMessage, handleReadyMessage, dispatchToMessageHandler, type ReadyMessageDeps } from "./chat-panel-provider/message-dispatch";
 import { applyCodeToEditor, insertCodeToEditor, pickAttachmentFiles, pickChatContext } from "./chat-panel-provider/code-actions";
-import { setLlmModelConfig } from "./chat-panel-provider/model-config";
 import { runProgrammaticChatPrompt, resolveTabIdFromSources, type ProgrammaticChatOptions, type ProgrammaticChatResult } from "./chat-panel-provider/programmatic-chat";
+import { setLlmModelConfig, getLlmModelConfig } from "./chat-panel-provider/model-config";
 import { collectProviderChatDiagnostics, type ChatDiagnosticsSnapshot } from "./chat-panel-provider/chat-diagnostics";
 import { createSessionCompactor } from "./chat-panel-provider/compaction-provider";
 import { clearProviderChatHistory } from "./chat-panel-provider/chat-panel-provider-history";
@@ -55,13 +51,13 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
   private lastActiveTabId: string | undefined;
   private diffTracker: import('../chat/diff/IDiffTracker').IDiffTracker | null = null;
   private readonly contextUsageDeps: ContextUsageDeps = {
-    getOrCreateEngine: () => this.getEngine(),
-    peekEngine: () => this.engine,
+    getOrCreateEngine: () => this.getEngine(), peekEngine: () => this.engine,
     getTabId: () => this.getEngine().getActiveTabId(),
     getTracker: () => this.contextUsageTracker,
     getFlags: () => this.countedFlags,
     getCompactor: () => this.sessionCompactor,
     sendToWebview: (msg) => this.sendToWebview(msg),
+    getModelId: () => getLlmModelConfig(),
   };
 
   constructor(
@@ -75,10 +71,14 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
     this.webviewSink = new WebviewSink({ getView: () => this.view, stamper: this.originStamper, recordEngineRun: (msg) => this.stateManager?.recordEngineRunFromMessage(msg) });
     this.stateManager = new ChatStateManager(workspaceRoot, workspaceState, this.extensionContext, (msg) => this.sendToWebview(msg), () => this.getEngine());
     this.statusManager = new ChatStatusManager(mcpManager, secrets, (msg) => this.sendToWebview(msg));
-    this.modelManager = new ChatModelManager((msg) => this.sendToWebview(msg));
+    this.modelManager = new ChatModelManager((msg) => this.sendToWebview(msg), this.secrets, this.extensionContext?.globalState);
     this.disposables.push(this.stateManager);
-    // SA4E-445: exactly once per provider — peer_spawn_* tabs land in the webview.
-    wireWebviewTabManager((msg) => this.sendToWebview(msg as ChatExtToWebviewMessage));
+    // dot 8.6 Muc 5: a spawned tab carries the REAL model — never an empty label.
+    wireWebviewTabManager((msg) => this.sendToWebview(msg as ChatExtToWebviewMessage),
+      () => { const m = getLlmModelConfig(); return m && m !== 'auto' ? m : undefined; });
+    // dot 8.3.1: Settings fires this after a profile mutation → picker refresh, no reload.
+    this.disposables.push(vscode.commands.registerCommand("sdlcAgents.refreshChatModels",
+      () => { void this.modelManager.sendModels(); void this.statusManager.sendCombinedStatus(); }));
   }
 
   /** SA4E-183: Set the DiffTracker for file change tracking. */
@@ -104,7 +104,7 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
 
   /** SA4E-445: clear ALL chat history — webview + persisted state + engine + session evidence. */
   clearAllChatHistory(): Promise<ClearChatHistoryResult> {
-    return clearProviderChatHistory({ getEngine: () => this.getEngine(), stateManager: this.stateManager, sendToWebview: (msg) => this.sendToWebview(msg) });
+    return clearProviderChatHistory({ getEngine: () => this.getEngine(), stateManager: this.stateManager, sendToWebview: (msg) => this.sendToWebview(msg), getTracker: () => this.contextUsageTracker, getFlags: () => this.countedFlags });
   }
 
   sendContextUsage(tabId: string): void {
@@ -133,9 +133,9 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
     }, opts);
   }
 
-  /** SA4E-445: cancel is tab-scoped — adapter.cancel(tabId) aborts THAT tab only. */
+  /** SA4E-445: cancel is tab-scoped — abort only the active turn on timeout (OI-04). */
   private cancelEngineTurn(tabId: string): void {
-    try { this.getEngine().cancel(tabId); } catch { /* best-effort cancel on timeout */ }
+    try { this.getEngine().cancel(tabId, "current_only"); } catch { /* best-effort cancel on timeout */ }
   }
 
   /** Read-only diagnostics of live backend/LLM config and engine pin (never secret values). */
@@ -174,10 +174,10 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
   }
 
   private onConfigChange(e: vscode.ConfigurationChangeEvent): void {
-    applyChatConfigChange(e, { peekEngine: () => this.engine, getSecrets: () => this.secrets, sendModels: () => this.modelManager.sendModels(), sendCombinedStatus: () => this.statusManager.sendCombinedStatus() });
+    applyChatConfigChange(e, { peekEngine: () => this.engine, getSecrets: () => this.secrets, sendModels: () => this.modelManager.sendModels(), sendCombinedStatus: () => this.statusManager.sendCombinedStatus(), workspaceRoot: this.workspaceRoot, getActiveTabId: () => this.engine?.getActiveTabId?.() });
   }
 
-  private sendToWebview(msg: ChatExtToWebviewMessage): void { this.webviewSink.send(msg); }
+  private sendToWebview(msg: ChatExtToWebviewMessage): void { recordLiveContextUpdate(this.contextUsageTracker, msg); this.webviewSink.send(msg); }
 
   private getEngine(): PiWorkflowAdapter {
     if (!this.engine) this.engine = createChatEngine(this.mcpManager, this.workspaceRoot, this.secrets, (msg) => this.sendToWebview(msg), this.engineListeners, this.engineSessionConfig, (w) => { syncDetectedContextWindow(this.contextUsageDeps, w); });
@@ -186,7 +186,7 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
 
   private getMessageHandler(): MessageHandler {
     if (!this.messageHandler) {
-      this.messageHandler = new MessageHandler(() => this.getEngine(), (msg) => this.sendToWebview(msg), this.workspaceRoot, (ct) => pickChatContext(this.workspaceRoot, (m) => this.sendToWebview(m), ct), () => pickAttachmentFiles((m) => this.sendToWebview(m)), (code, filePath) => applyCodeToEditor(code, filePath), (code) => insertCodeToEditor(code), (model) => setLlmModelConfig(model), () => this.updateContextUsageAfterTurn(), () => this.stateManager.broadcastInitialState());
+      this.messageHandler = new MessageHandler(() => this.getEngine(), (msg) => this.sendToWebview(msg), this.workspaceRoot, (ct) => pickChatContext(this.workspaceRoot, (m) => this.sendToWebview(m), ct), () => pickAttachmentFiles((m) => this.sendToWebview(m)), (code, filePath) => applyCodeToEditor(code, filePath), (code) => insertCodeToEditor(code), (model) => setLlmModelConfig(model), () => this.updateContextUsageAfterTurn(), () => this.stateManager.broadcastInitialState(), () => this.contextUsageTracker, () => this.contextUsageTracker.getUsagePayload(this.contextUsageDeps.getTabId()).maxTokens, () => this.countedFlags, () => this.secrets, () => this.extensionContext?.globalState, () => { void this.modelManager.sendModels(); void this.statusManager.sendCombinedStatus(); });
     }
     return this.messageHandler;
   }

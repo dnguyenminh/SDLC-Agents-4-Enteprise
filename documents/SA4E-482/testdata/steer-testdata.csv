@@ -1,0 +1,24 @@
+test_case_id,tab_id,steer_id,text,context_ref,attachment_ref,expected_status,expected_error_code,expected_result,description
+TC-002,tab-a,steer-001,Focus only on backend/src,,,injected,,Drained in FIFO order [S1 S2] at iteration 2 safe boundary,First mid-turn steer during active tool call
+TC-002,tab-a,steer-002,Use strict TypeScript types,ctx-file-1,,injected,,Context chip preserved inside <mid_turn_steer> block,Second mid-turn steer before next safe boundary
+TC-003,tab-a,steer-fb-1,Note 1,,,moved_to_queue,,Promoted to queue head ahead of Q1 Q2 as source=steer_fallback,Un-drained steer fallback #1 on turn exit
+TC-003,tab-a,steer-fb-2,Note 2,,,moved_to_queue,,Final queue order is [S1 S2 Q1 Q2],Un-drained steer fallback #2 preserving FIFO order
+TC-004,tab-a,steer-ui-1,Add strict types,,,pending,,Ctrl+Enter / Alt+Enter dispatches chat:steerMessage without resetting turn timer,Active-turn Steer shortcut in composer
+TC-005,tab-a,steer-101,Pending then injected,,,injected,,Badge updates in-place from Pending injection to Injected into turn; Cancel removed,In-place badge transition
+TC-005,tab-a,steer-102,Fallback promoted,,,moved_to_queue,,Badge updates in-place to Moved to queue,Fallback queued badge rendering
+TC-005,tab-a,steer-103,Overflow note,,,not_injected,STEER_INJECT_FAILED,Badge shows Not injected with tooltip and trailing Queue button,Failed steer badge rendering
+TC-005,tab-a,steer-104,Cancel me,,,cancelled,,Pending steer bubble removed cleanly without duplicate toast,Cancelled steer UI removal
+TC-202,tab-sub-1,steer-sub-1,Should be rejected,,,not_injected,TAB_READONLY,Rejected at handler guard before touching TurnSteerBuffer,Subagent read-only rejection for steer
+TC-203,tab-a,steer-race-1,Cancel wins,,,cancelled,,cancelPending returns ok=true; drainAtSafeBoundary returns [],Cancel wins race against safe-boundary drain
+TC-203,tab-a,steer-race-2,Drain wins,,,injected,STEER_CANCEL_TOO_LATE,drain splices steer; cancelPending returns STEER_CANCEL_TOO_LATE,Drain wins race against cancel
+TC-204,tab-a,steer-ovf-1,Large extra file,,,not_injected,STEER_INJECT_FAILED,Active turn continues uninterrupted; steer marked not_injected,Context overflow during steer injection
+TC-304,tab-a,steer-idle-1,No active turn,,,not_injected,NO_ACTIVE_TURN,Rejected cleanly when tab is idle,Steer submitted while no turn running
+TC-304,tab-a,steer-empty-1,   ,,,not_injected,INVALID_PAYLOAD,Empty whitespace with zero attachments rejected,Invalid empty steer payload
+TC-305,tab-a,steer-cancel-1,Remove before drain,,,cancelled,,Removed atomically from buffer; unknown id returns STEER_CANCEL_TOO_LATE,Pending steer cancellation lifecycle
+TC-306,tab-a,steer-canon-1,Protocol check,,,moved_to_queue,,Uses canonical chat:cancelSteer moved_to_queue not_injected only,Canonical protocol token check (OI-01)
+TC-402,tab-a,steer-cap-10,S-10 (10th steer),,,pending,,10th pending steer accepted (MAX_STEER_PER_TURN=10),Steer buffer max valid boundary
+TC-402,tab-a,steer-cap-11,S-11 (11th steer),,,not_injected,STEER_BUFFER_FULL,11th pending steer rejected; composer draft preserved,Steer buffer overflow boundary
+TC-404,tab-a,att-check-1,Check attachments,ctx-file-2,att-img-1;att-file-1;att-data-pdf;att-invalid-txt,pending,,extractTurnImages keeps only png; extractFileContextRefs maps file URI & fallback; resolveDelegationOnly=false,Attachment adapter unit test (OI-03 OI-05)
+TC-603,tab-a,pbt-steer-settle,Generated [S1..Sk] + [Q1..Qm],,,moved_to_queue,,Exact order [S1..Sk Q1..Qm] with zero silent drops,PBT steer fallback FIFO invariant
+TC-604,tab-a,pbt-xss-1,<img src=x onerror=alert(1)>,,,pending,,Rendered via textContent with zero script/onerror nodes,PBT XSS safety in steer & queue DOM
+TC-701,tab-a,msg-att-1,Review this,ctx-file-1,att-img-1;att-file-1,injected,,handleCore forwards attachments to handleUserMessage -> invokeChat with images & file refs,Attachment forwarding fix on chat:userMessage

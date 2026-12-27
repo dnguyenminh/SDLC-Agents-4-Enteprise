@@ -42,7 +42,13 @@ export function blockStart(lines: readonly string[], from: number): number {
 /** Indices of the ancestor headings (above `from`) that carry a verdict marker. */
 function ancestorVerdicts(lines: readonly string[], from: number): number[] {
   const out: number[] = [];
-  let level = 7;
+  // SA4E-454 dot 8.7.3 Muc 1: the ancestor walk starts at the heading level of
+  // `from` ITSELF — a sibling at the SAME level (`### F-08` above `### F-09`) is
+  // NOT an ancestor. The old `level = 7` made the first heading above (any level)
+  // a candidate, so a failing `### F-09` dragged its sibling `### F-08` down with
+  // it (live `22907abf`: 5 sibling pairs cross-contaminated).
+  const fromHeading = /^(#{1,6})\s/.exec(lines[from] ?? '');
+  let level = fromHeading ? fromHeading[1]!.length : 7;
   for (let j = from - 1; j >= 0; j--) {
     const h = /^(#{1,6})\s/.exec(lines[j]!);
     if (!h) continue;
@@ -79,5 +85,12 @@ export function downgradeAncestors(lines: readonly string[], out: string[], star
 
 /** A line that explicitly DENIES the file exists (a negative finding, not a fabrication). */
 export const DENIAL_RE = /\b(?:REFUTED|does not exist|not exist|không tồn tại|failed\s+ENOENT|ENOENT|did not read|could not (?:open|read)|not accessible|OUT_OF_SCOPE)\b/i;
+/**
+ * A line that PROPOSES a file to be created (a refactor plan), not a citation.
+ * LIVE EVIDENCE (2026-12-23): "Tách SQL … vào file helper (vd `migration-v6-sql.ts`)"
+ * was labelled "FALSE worker claim — file not found" in the user's answer.
+ */
+// Unicode-aware boundaries: JS `\b` treats Vietnamese diacritics (ụ, ạ) as non-word.
+export const PROPOSAL_RE = /(?<![\p{L}\p{N}])(?:new (?:file|module)|create (?:a |the )?(?:new )?(?:file|module)|extract(?:ed)? (?:into|to)|split (?:into|out)|move (?:it |them )?(?:into|to)|e\.g\.|for example|tách|tạo (?:file|module|mới)|file mới|ví dụ|vd)(?![\p{L}\p{N}])/iu;
 /** SA4E-445 X4: a line already carrying a system note (idempotency). */
 export const ALREADY_NOTED_RE = /\[SYSTEM-CHECK\s*[:]?\s*(?:UNVERIFIED|REMOVED|not read this session)\b/i;

@@ -1,11 +1,13 @@
 import { logger } from '../logger';
+import { CONTEXT_TIER_16K } from '../pi-workflow/session-host/window-scaling-policy.js';
 import { ModelRegistry } from './model-registry';
 import { ConfidenceScorer } from './confidence-scorer';
 import { RoutingPolicy } from './routing-policy';
 
 export type ModelTier = 'small' | 'large';
 
-export const SMALL_CONTEXT_WINDOW_THRESHOLD = 16384;
+/** SA4E-445 Wave 2: aliases the canonical tier bound (no duplicate literal). */
+export const SMALL_CONTEXT_WINDOW_THRESHOLD = CONTEXT_TIER_16K;
 
 export interface RoutingDecision {
   modelId: string;

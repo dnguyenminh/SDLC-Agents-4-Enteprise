@@ -1,0 +1,429 @@
+{
+  "wave": "0-prime",
+  "title": "KB Vector Store v2 (SA4E-467) + KB Enrichment Backlog Drain (SA4E-468)",
+  "coordinator": "sm-agent",
+  "updatedAt": "2026-12-18T14:20:00Z",
+  "waveStatus": "DONE",
+  "gatePolicy": "D44 (User, 2026-12-18): mot wave chi Done khi du bo ho so SDBC + STATUS.json + RUN-LOG.md; don vi ho so = 1 WAVE (1 BRD/FSD/STP/STC bao phu moi AC cua cac story trong wave + ma tran traceability AC -> doc -> test -> evidence)",
+  "stories": [
+    {
+      "key": "SA4E-467",
+      "jiraStatus": "Done (transition 41, 2026-12-18)",
+      "role": "P0 - KB Vector Store v2 (pgvector + HNSW ANN)",
+      "acGroups": [
+        "AC-A.1",
+        "AC-A.1b",
+        "AC-A.1c",
+        "AC-A.2..A.10"
+      ]
+    },
+    {
+      "key": "SA4E-468",
+      "jiraStatus": "Done (transition 41, 2026-12-18)",
+      "role": "P0 - KB Enrichment Backlog Drain + Corpus Visibility Audit",
+      "acGroups": [
+        "AC-B.1..B.13"
+      ]
+    }
+  ],
+  "documentSet": {
+    "BRD": {
+      "path": "documents/SA4E-467/BRD.md",
+      "waveBr": "documents/SA4E-467/BRD.md",
+      "epicBr": "documents/SA4E-459/BRD.md",
+      "owner": "ba-agent",
+      "status": "DONE (wave BRD 04e20d51, 657 dong, KB 659524 | epic BRD 3aa29727 + amend #1 5011799a + amend #2 bdd4e004 + amend #3 01ba0538, 562 dong, KB 659566 - amend #3 chuyen wave 0' sang DONE + bo 2 cau stale L102 'still-untracked' + L512 'except UG')",
+      "epicCommit": "3aa29727",
+      "waveCommit": "04e20d51",
+      "epicKb": "659566",
+      "waveKb": "659524",
+      "diagramCommit": "0c8dc320 (business-flow.drawio/.png + use-case.drawio/.png - XML mxGraphModel well-formed, 0 self-closing edge, 0 edge thieu mxGeometry, 0 dangling ref; PNG magic 89 50 4E 47)",
+      "smCorrectionOpen": "RESOLVED 2026-12-18 - BA amend #3 (01ba0538, 8 ins/8 del, file 562 dong) sua 8 vi tri: L102 (diagram da commit) + L106 (Epic flow Step 1) + L141 (wave map row 0' -> DONE) + L425/L426 (Related Tickets status In Progress -> Done) + L442/L443 (traceability cấp epic) + L512 (UG da co, wave 0 Done). SM verify: git show 01ba0538 = 1 file / 8 ins / 8 del; grep lai toan file: 0 con 'not Done yet' / 'except UG' / 'still-untracked' / 'dossier in progress' cho wave 0 (chi con 1 match 'In Progress' o row epic SA4E-459 - hop le, epic con Wave 1-6)",
+      "epicAmendCommit": "01ba0538 (amend #3; #1 5011799a, #2 bdd4e004)"
+    },
+    "FSD": {
+      "path": "documents/SA4E-467/FSD.md",
+      "owner": "ta-agent",
+      "status": "DONE (commit e9e3056d, 999 dong, KB 659547, 25 interface contract I-01..I-25, 193 file:line)",
+      "commit": "e9e3056d",
+      "kb": "659547",
+      "lines": 999,
+      "interfaceContracts": 25,
+      "smVerification": "0 placeholder/TODO/TBD | 497 dong bang | du 11 muc theo FSD-TEMPLATE | 0 CREATE TABLE (khong DDL cho bang Wave 1) | day du 12 dieu kien: C2=8 B-19=5 B-20=5 B-21=7 B-22=5 B-16=12 B-15=5 O-1=4 UG-1=3 AC-B.9=5 AC-B.12=9 AC-A.1.8=3 | primitive §2.2 duoc nho: IsolationLayer=10 RRF_K=2 BudgetAllocator=2 TokenBudgetManager=2 RRFMerger=2",
+      "deviation": "999 dong vs muc tieu ~700 - phan du la cac bang bat buoc (25 interface contract + 27 dong traceability + 10 dieu kien bao mat + 6 use case theo template)"
+    },
+    "TDD": [
+      {
+        "path": "documents/SA4E-467/TDD.md",
+        "version": "3.3",
+        "status": "DONE",
+        "commit": "940dc61d"
+      },
+      {
+        "path": "documents/SA4E-468/TDD.md",
+        "version": "1.4",
+        "status": "DONE",
+        "commit": "5e5024a4"
+      }
+    ],
+    "STP": {
+      "path": "documents/SA4E-467/STP.md",
+      "owner": "qa-agent",
+      "status": "DONE (commit 887354ed, 456 dong, KB 659558)",
+      "commit": "887354ed",
+      "kb": "659558",
+      "lines": 456,
+      "smVerification": "10 muc theo STP-TEMPLATE; 6 test level (Unit 11 / Integration-real-engine 26 / E2E-API 4 / CLI 11 / Performance-benchmark 4 / Security-regression 4) = 60 TC; 6 loai; priority High 54 / Medium 6; status trung thuc: PASS 48 / NOT EXECUTED (write-gated) 3 / DEFERRED 2 / BLOCKED (stale instance B-5) 1 / CARRIED TO WAVE 1-2 6; appendix D1-D15"
+    },
+    "STC": {
+      "path": "documents/SA4E-467/STC.md",
+      "owner": "qa-agent",
+      "status": "DONE (commit 887354ed, 1825 dong, KB 659559)",
+      "commit": "887354ed",
+      "kb": "659559",
+      "lines": 1825,
+      "smVerification": "60 TC unique (TC-001.. / TC-100.. / TC-200.. / non-functional); 60/60 TC co >=1 dong CSV; 60/60 TC gac >=1 dong AC (0 orphan); STC 11.4 = bang 23 refusal code FSD 9.1 (9 co TC ky, 14 carried Wave 1/2 unsigned); 0 placeholder; SM doc lap bang 20 path backend/ + 20 ten file rut gon + 9 evidence canonical -> 100% resolve that"
+    },
+    "RTM": {
+      "path": "documents/SA4E-467/RTM.md",
+      "owner": "qa-agent",
+      "status": "DONE (commit 887354ed, 145 dong, KB 659560)",
+      "commit": "887354ed",
+      "kb": "659560",
+      "lines": 145,
+      "smVerification": "27 dong AC xac minh (24 SIGNED + AC-B.9 Designed + HTTP half AC-B.12 DEFERRED + AC-A.1.8/AC1.8 Wave 1); 9 cot; coverage summary: AC ky co TC+evidence 24/24 (100%), UC-01..06 6/6, BR-01..35 35/35, TC 60/60, CSV 5 files/72 dong/0 thieu/0 orphan, guard code 23 = 9 signed + 14 carried, evidence freshness ac3b0db8 measuredAt 2026-12-17T18:52:09.008Z"
+    },
+    "TEST-REPORT": {
+      "path": "documents/SA4E-467/TEST-REPORT.md",
+      "owner": "qa-agent",
+      "status": "DONE",
+      "verdict": "APPROVED",
+      "commit": "747c3222",
+      "signedAC": 24
+    },
+    "UG": {
+      "path": "documents/SA4E-467/UG.md",
+      "owner": "dev-agent",
+      "status": "DONE (UG-1 closed - commit ee2923c1, UG.md 408 -> 420 dong, evidence re-captured 2026-12-18T07:41:44.267Z)",
+      "commit": "ee2923c1",
+      "kb": "659563",
+      "lines": 420,
+      "smVerification": "capture: 3 request (200/200/401 AUTH_REQUIRED), db sa4e_db_uat, real shipped route stack createKbVectorRoutes + jwtAuth + real signed JWT (sess-d7c379e8/user-admin-001, secret that, khong INSERT session moi), chi SELECT => KHONG ghi DB | shape C-1: population = 2010 (NUMBER), populationRows = 2010, populationFilter = provenance_source = legacy_bytea_converted AND embedding IS NOT NULL AND needs_reindex = false | so moi: totalRows/withEmbedding/withBytea = 2835, staleNeedsReindex = 0, byModel 1 model Xenova/paraphrase-multilingual-MiniLM-L12-v2: 2835, byBackendKind onnx: 2835, byProvenanceSource onnx_reembed 581 / legacy_bytea_converted 2010 / live_onnx 244, legacyPool.reembedded 581, health.probeLatencyMs 8 | SM grep lai UG: 0 con \"staleNeedsReindex: 581\" / \"sin-hash-fallback\" / \"reembedded: 0\" / timestamp 2026-12-16T15:12:10 / 2026-12-16T14:37:33; 7 occurrence \"2591\"/\"legacy_bytea_hash_space\" con lai deu la ngan canh hop le (transcript lich su co ghi ngay + enum provenance_source + legacyPool hien tai)",
+      "deviation": "DEV ghi nhan 1 quyet dinh dung: dung X-Project-Id: default (khong phai 22b039993db3) vi middleware jwtAuth goi autoUpsertProject voi moi project id khac default => se INSERT/UPDATE project_registry  tren PROD sa4e_db => vi pham ZERO-WRITE; voi default middleware di nhanh no-op => thuc su zero-write. JWT van mang claims that (sub=user-admin-001, sid=sess-d7c379e8) ky bang secret that.",
+      "evidenceGapB5": "van con: instance HTTP port 48721 la build cu (404) => 2 endpoint read-only chua co bang chung chay tren build moi; capture UG dung co che da kiem chung (real route stack + real PG + real JWT) => hop le theo ug-evidence.md cho API. Can chay lai tren build moi truoc Wave 6."
+    },
+    "DPG": {
+      "path": "documents/SA4E-459/DPG.md",
+      "owner": "devops-agent",
+      "status": "DONE",
+      "commit": "78ad4aaf",
+      "note": "O-1 amend xong: khai bao schema prod pending_tasks (20 cot + 3 index) do startup-ensure, dinh tinh lai 20/20 cum 'zero-write' thanh 'zero-write ve du lieu vector/KB', them §7.5 3 lenh read-only, them §10.2.2 bang do + 5 control action; KB 659514"
+    },
+    "RLN": {
+      "path": "documents/SA4E-459/RLN.md",
+      "owner": "devops-agent",
+      "status": "DONE",
+      "commit": "78ad4aaf",
+      "note": "O-1 amend xong: §4.4 O-1 (6 dong), B-4 -> CLOSED, B-12 them, §6.1 khong can buoc migrate rieng cho 009; KB 659515"
+    },
+    "SECURITY-REVIEW": {
+      "path": "documents/SA4E-467/SECURITY-REVIEW.md",
+      "owner": "security-agent",
+      "status": "DONE",
+      "commit": "c15ef45f",
+      "lines": 781,
+      "kb": "659521",
+      "verdict": "CONDITIONAL PASS - 0 BLOCKER / 1 MAJOR / 6 MINOR / 5 LOW (12 findings), Overall Risk Medium"
+    },
+    "SECURITY-ASSESSMENT": {
+      "path": "documents/SA4E-467/SECURITY-ASSESSMENT.md",
+      "owner": "security-agent",
+      "status": "DONE",
+      "commit": "c15ef45f",
+      "lines": 312,
+      "kb": "659522",
+      "verdict": "CONDITIONAL PASS - 6 conditions C1..C6"
+    },
+    "STATUS": {
+      "path": "documents/SA4E-467/STATUS.json",
+      "owner": "sm-agent",
+      "status": "DONE - cap nhat sau close-out 2026-12-18 (waveStatus DONE, d44DossierCheck COMPLETE, jiraCloseOut ghi nhan)"
+    },
+    "RUN-LOG": {
+      "path": "documents/SA4E-467/RUN-LOG.md",
+      "owner": "sm-agent",
+      "status": "DONE - row 25 ghi nhan close-out (DOCX export + attach + comment + transition 41)"
+    },
+    "TEST-DATA": {
+      "path": "documents/SA4E-467/test-data/",
+      "owner": "qa-agent",
+      "status": "DONE (commit 887354ed, 5 CSV, 72 dong du lieu)",
+      "commit": "887354ed",
+      "files": {
+        "vector-migration-cases.csv": "22 dong",
+        "backlog-error-classes.csv": "14 dong",
+        "backlog-task-ownership.csv": "10 dong",
+        "cli-safety-matrix.csv": "20 dong",
+        "drift-percentile-fixtures.csv": "6 dong"
+      },
+      "smVerification": "5/5 header hop le, 0 placeholder/TODO/TBD, 60/60 TC id xuat hien, 0 dong thieu, 0 orphan"
+    }
+  },
+  "acStatus": {
+    "signed": 24,
+    "signedList": [
+      "AC-A.1",
+      "AC-A.1b",
+      "AC-A.1c",
+      "AC-A.2",
+      "AC-A.3",
+      "AC-A.4",
+      "AC-A.5",
+      "AC-A.6",
+      "AC-A.7",
+      "AC-A.8",
+      "AC-A.9",
+      "AC-A.10",
+      "AC-B.1",
+      "AC-B.2",
+      "AC-B.3",
+      "AC-B.4",
+      "AC-B.5",
+      "AC-B.6",
+      "AC-B.7",
+      "AC-B.8",
+      "AC-B.10",
+      "AC-B.11",
+      "AC-B.12 (nua CLI)",
+      "AC-B.13"
+    ],
+    "notSigned": [
+      {
+        "ac": "AC-B.9",
+        "reason": "Designed - de xuat nguong cho SM; chua implement"
+      },
+      {
+        "ac": "AC-B.12 (nua HTTP)",
+        "reason": "DEFERRED theo chinh TDD 468"
+      },
+      {
+        "ac": "AC-A.1.8 / AC1.8 (web ingest)",
+        "reason": "khong nam trong TDD 467 section 15; la AC dieu kien cua SA4E-460 (IMPLEMENTATION_PLAN.md:197) => Wave 1"
+      }
+    ],
+    "scopeNote": "AC-B chi ky o MUC CO ME: knob context_overflow OFF => 0 LLM call; 14886 task context_overflow CHUA re-queue (User chot 'chua chay worker UAT')"
+  },
+  "canonicalEvidence": {
+    "corpus": 14835,
+    "ratioNet": 9.98,
+    "ratioNetCiLower": 8.57,
+    "ratioServer": 19.14,
+    "recallAt10": 0.988,
+    "failed": [],
+    "notMeasured": [],
+    "v6prime": "PASS",
+    "corpusAfterCleanup": 2835,
+    "off6": "14/14",
+    "suiteMeasuredAt": "2026-12-17T18:52:09.008Z",
+    "suite": "254 executed / 254 passed / 0 failed / 0 skipped",
+    "commit": "ac3b0db8",
+    "uatBackup": "backend/backups/sa4e_db_uat_2026-12-18-01-23-35.dump (3331930865 B / 698 TOC)"
+  },
+  "prodInvariant": {
+    "sa4e_db": "467 zero-write: knowledge_vectors 0 dong / 6 cot legacy / 0 HNSW; knowledge_entries 35135 dong, entries_with_vector 2591 (vector legacy van nam o knowledge_entries.vector)",
+    "sa4e_db_o1": "SA4E-468 DA ghi schema prod: pending_tasks 20 cot (content_hash, next_attempt_at, error_class) + 3 index migration 009 + 69400 dong content_hash non-empty - do startup-ensure (memory-db-bootstrap.ts:16 -> runVersionedMigrations()) tu apply luc boot; additive + idempotent, khong doi status/retry_count/payload/completed_at",
+    "policy": "Prod sa4e_db: KHONG ghi them du lieu vector/KB. Deploy prod (them cot + rebuild HNSW) chi khi User duyet lenh cuoi. Version 1.56.0 giu nguyen; khong push/tag/merge/publish VSIX"
+  },
+  "openGates": [
+    "C2 (MAJOR SEC-467-01 / O-1) - dieu kien vao Wave 1 DEV batch (khong chan wave 0 dossier) - DA phan bo owner DEV + DevOps",
+    "Evidence gap B-5 (2 endpoint read-only: instance dang chay la BUILD CU => 404 chung minh freshness, khong phai ket qua chuc nang) - can chay lai tren build moi truoc Wave 6",
+    "Q-D-3 (TDD 467 tro alias npm run kb:vector:check-suite khong ton tai) + D15 (KB_VECTOR_LIMIT semantics) - SA amend TDD o wave sau - da ghi B-8 + B-23 trong BACKLOG-MINOR.md"
+  ],
+  "jiraCloseOut2026_12_18": {
+    "docxExport": {
+      "method": "export-safe trung gian (HR '---' -> '***', bo qua fenced code, anh -> duong dan tuyet doi) vi pandoc 3.x mo YAML metadata block khi gap '---' truoc dong van ban => exitcode 64; file nguon da ky KHONG bi sua",
+      "files": 15,
+      "verify": "15/15 DOCX hop le (magic PK, co word/document.xml, >3 paragraph); 3 file co anh nhung (media=2 BRD epic, media=2 BRD wave, media=1 FSD) - duong dan anh da doi sang tuyet doi de pandoc resolve duoc",
+      "intermediates": "gitignored theo .gitignore 'documents/*/*-embedded.md' - khong lam dirty git"
+    },
+    "attachments": {
+      "SA4E-467": "14 file (id 11951-11964)",
+      "SA4E-468": "14 file (id 11965-11978)",
+      "SA4E-459": "6 file (id 11979 DPG + 11980 RLN + 11981 business-flow.png + 11982 use-case.png + 11983 deployment.png + 11984 BRD epic)"
+    },
+    "comments": {
+      "SA4E-467": "12429",
+      "SA4E-468": "12430"
+    },
+    "transitions": {
+      "SA4E-467": "41 (Done) - verify status=Done + 14 attachments",
+      "SA4E-468": "41 (Done) - verify status=Done + 14 attachments",
+      "SA4E-459": "Giu In Progress (epic con Wave 1-6)"
+    },
+    "kb": "658661 (LESSON_LEARNED - DOCX export pandoc YAML trap + Jira close-out flow)"
+  },
+  "relatedDocs": {
+    "waveRunLog": "documents/SA4E-467/RUN-LOG.md",
+    "pipelineStatus": "documents/KB-RAG-PIPELINE/STATUS.json",
+    "pipelineRunLog": "documents/KB-RAG-PIPELINE/RUN-LOG.md",
+    "minorBacklog": "documents/KB-RAG-PIPELINE/BACKLOG-MINOR.md",
+    "epic": "SA4E-459"
+  },
+  "nextMove": "Wave 0' DONE 2026-12-18 (Jira SA4E-467 + SA4E-468 = Done). Tiep: 1) WAVE 1 (SA4E-460 + SA4E-463) - BRD (brief: C:/Users/ASUS/AppData/Local/Temp/opencode/ba-brief-wave1-460-463.md) -> FSD -> TDD gon 1 ban cho 2 story -> DEV (bat buoc kem C2 + B-19 + B-22) -> QA + Security; 2) Wave 2 (461, kem C4/B-20) -> Wave 3 (469+470+471) -> Wave 4 (462) -> Wave 5 (472+473+474) -> Wave 6 (full verification + bang Go-Live de User duyet Deploy Prod 1.56.0); 3) BA amend TDD 467 (Q-D-3 alias + D15 KB_VECTOR_LIMIT semantics) o wave sau; 4) Prod sa4e_db: KHONG ghi them du lieu vector/KB; version 1.56.0 giu nguyen; khong push/tag/merge/publish VSIX; chi 1 agent/lot (retry CUNG session)",
+  "securityVerdict": {
+    "artifact": "documents/SA4E-467/SECURITY-REVIEW.md + SECURITY-ASSESSMENT.md",
+    "commit": "c15ef45f",
+    "verdict": "CONDITIONAL PASS",
+    "findings": {
+      "BLOCKER": 0,
+      "MAJOR": 1,
+      "MINOR": 6,
+      "LOW": 5,
+      "total": 12
+    },
+    "overallRisk": "Medium",
+    "majorFinding": "SEC-467-01 (O-1): migration 009 chay trong BOOT PATH (memory-db-bootstrap.ts:94-96) => tu apply schema prod, bypass deploy gate + khong ghi ledger; loi chi logger.warn. SM KHONG rollback schema; corrective action -> dieu kien C2 -> Wave 1 DEV batch (bat buoc: migration 010 cua SA4E-460 di qua CUNG boot path => neu khong va thi Wave 1 se lap lai O-1 voi bang moi lon hon)",
+    "acCoverage": "SA4E-467: 8/8 AC co tinh chat bao mat (A.1, A.1b, A.1c, A.2, A.3, A.6, A.7, A.8); SA4E-468: 10/11 (B.1-B.8, B.10, B.11, B.13.1-B.13.5) - B.12 deferred. KHONG AC bao mat nao FAIL",
+    "gateBlockers": "B-1 RCE/auth bypass/injection/cross-tenant leak: NONE | B-2 prod data loss: NONE | B-3 unapproved prod write: NONE (knowledge_vectors 0 rows) | B-4 MAJOR: TRACKED khong blocking (C2) | B-5 evidence gap 2 endpoint read-only (instance stale; 404 la bang chung freshness, khong phai ket qua chuc nang) | B-6 B-12: pre-existing khong phai regression"
+  },
+  "securityConditions": [
+    {
+      "id": "C1",
+      "text": "Prod vector write bang lenh TUONG MINH co backup-verified - khong bao gio la side-effect",
+      "owner": "User + SM",
+      "wave": "Wave 6 (Go-Live)",
+      "status": "OPEN"
+    },
+    {
+      "id": "C2",
+      "text": "O-1 corrective action: move 009 ra khoi boot path + ghi ledger row + fail health check khi schema != ledger (KHONG rollback schema)",
+      "owner": "DEV + DevOps",
+      "wave": "Wave 1 DEV batch (DIEU KIEN VAO WAVE 1)",
+      "status": "OPEN - MAJOR, SM da gan"
+    },
+    {
+      "id": "C3",
+      "text": "D45: dong hoac re-accept trong release note",
+      "owner": "DevOps",
+      "wave": "Wave 6",
+      "status": "SATISFIED - RLN 78ad4aaf B-4 CLOSED + deviation args ghi ro"
+    },
+    {
+      "id": "C4",
+      "text": "Dong SEC-467-04 (vector read path phai co predicate project_id/scope) truoc khi expose search path",
+      "owner": "DEV + SA",
+      "wave": "Wave 2 (SA4E-461)",
+      "status": "OPEN - xem B-20"
+    },
+    {
+      "id": "C5",
+      "text": "Dong SEC-467-07 (route guard + thu hep auth-exempt /api/v1/enrich) truoc khi implement AC-B.12 HTTP",
+      "owner": "DEV + SA",
+      "wave": "Wave implement AC-B.12 HTTP (SM chot tai wave do)",
+      "status": "OPEN - xem B-21"
+    },
+    {
+      "id": "C6",
+      "text": "Giu ky luat probe D33 + bang chung rollback 23505",
+      "owner": "SM + QA",
+      "wave": "Wave 6 verification",
+      "status": "TRACKED"
+    }
+  ],
+  "waveEntryConditions": {
+    "Wave 1 (SA4E-460 + SA4E-463)": [
+      "C2 - MAJOR SEC-467-01: migration 009/010 phai khong auto-apply vao prod tu boot path (DEV + DevOps)",
+      "B-19 - AC1.7 (460): mask PII/credential TRUOC khi embed (SA + DEV)",
+      "B-22 - AC4.8 (463): audit trail co entry_id + project + actor (DEV + DevOps)"
+    ],
+    "Wave 2 (SA4E-461)": [
+      "C4 / B-20 - vector read path phai co predicate project_id/scope truoc khi expose search path (DEV + SA)"
+    ],
+    "Wave implement AC-B.12 HTTP": [
+      "C5 / B-21 - route guard + thu hep exemption /api/v1/enrich; KHONG giu exemption rong o production (DEV + SA)"
+    ]
+  },
+  "qaGateResults2026_12_18": {
+    "artefact": "documents/SA4E-467/TEST-REPORT.md (verdict APPROVED, 747c3222) + STP/STC/RTM/CSV (887354ed)",
+    "baReviewGate": "APPROVED (vong 2/2, 6 defect vong 1 da verified fixed, khong defect moi)",
+    "gates": {
+      "G-1": "exit 0 - 28 suites / 254 executed / 254 passed / 0 failed / 0 skipped (re-run, KB_VECTOR_EVIDENCE_DIR -> TEMP; lenh khong chua apply => khong phai write batch)",
+      "G-2": "exit 0 - 36 files / 314 tests",
+      "G-3": "exit 0 - 1 file / 14 tests",
+      "G-4": "exit 0 (npm run build)",
+      "G-5": "exit 0 (npm run lint:lines)",
+      "G-6": "exit 0 - 0 error / 45 warning max-lines pre-existing (ngoai diff)",
+      "G-7": "exit 0 (node --check x 3 script .mjs)",
+      "G-8": "exit 0 (git merge-base --is-ancestor x 3)",
+      "G-0": "exit 0 - prod read-only: knowledge_vectors 0 rows / 6 cols / 0 HNSW; pending_tasks 109.088 rows / 20 cols",
+      "supplementary": "backlog-cli-contract.test.ts - exit 0 - 1 file / 21 tests (khong DB, khong thuoc G-1..G-8)"
+    },
+    "dbWrites": "KHONG - prod sa4e_db chi BEGIN READ ONLY; UAT chi doc; KHONG migrate/drain/requeue/hash/benchmark/rollback apply",
+    "observations": [
+      "D9 - Node 24.23.0 dang chay vs 22.23.4 trong TDD -> ghi de vao mo truong de tai lap",
+      "D10 - pending_tasks prod 109.088 (probe moi) vs 109.052 (canonical) -> drift so dem live cua enrichment worker, KHONG phai do wave",
+      "D15 - TDD 467 8.3 ghi \"positive integer\" cho KB_VECTOR_LIMIT nhung resolver that chap nhan >= 0 (chi refuse 0 khi scope=stale) -> TC-205/TC-402 theo shipped implementation + unit test; SA can amend TDD"
+    ]
+  },
+  "d44DossierCheck": {
+    "unit": "1 WAVE = 1 document set (D44, User 2026-12-18)",
+    "wave": "0' (SA4E-467 + SA4E-468)",
+    "items": {
+      "BRD (epic)": "DONE - 3aa29727 + amend #1 5011799a + amend #2 bdd4e004 + amend #3 01ba0538 (wave 0 Done; KB 659566)",
+      "BRD (wave)": "DONE - 04e20d51, 657 dong, KB 659524",
+      "FSD": "DONE - e9e3056d, 999 dong, KB 659547",
+      "TDD": "DONE - 467 v3.3 940dc61d / 468 v1.4 5e5024a4",
+      "STP": "DONE - 887354ed, 456 dong, KB 659558",
+      "STC": "DONE - 887354ed, 1825 dong, KB 659559",
+      "RTM": "DONE - 887354ed, 145 dong, KB 659560",
+      "TEST-REPORT": "DONE - 747c3222, verdict APPROVED, 24 AC signed",
+      "UG": "DONE - ee2923c1, 420 dong, KB 659563 (UG-1 closed)",
+      "DPG": "DONE - 69711731 (+ amend O-1 78ad4aaf)",
+      "RLN": "DONE - 89dae3c9 (+ amend O-1 78ad4aaf)",
+      "SECURITY-REVIEW": "DONE - c15ef45f, 781 dong, CONDITIONAL PASS",
+      "SECURITY-ASSESSMENT": "DONE - c15ef45f, 312 dong, C1-C6",
+      "STATUS.json": "DONE - SM maintained",
+      "RUN-LOG.md": "DONE - SM maintained",
+      "TEST-DATA CSV": "DONE - 887354ed, 5 files / 72 rows"
+    },
+    "diagrams": "DONE - 0c8dc320 (business-flow + use-case, .drawio + .png)",
+    "status": "COMPLETE - wave 0' Done 2026-12-18 (14 DOCX attached to SA4E-467 + SA4E-468, Jira transition 41; 6 file epic-level attached to SA4E-459)",
+    "jiraEvidence": "SA4E-467: 14 attachment (11951-11964) + comment 12429 + status Done | SA4E-468: 14 attachment (11965-11978) + comment 12430 + status Done | SA4E-459: 6 attachment (11979-11984)",
+    "notSignedByDesign": [
+      "AC-B.9 (Designed)",
+      "HTTP half AC-B.12 (DEFERRED)",
+      "AC-A.1.8 / AC1.8 (Wave 1)"
+    ],
+    "openCarriedToNextWave": [
+      "C2 (MAJOR SEC-467-01 / O-1) -> Wave 1 DEV batch",
+      "B-19 -> AC1.7 Wave 1",
+      "B-22 -> AC4.8 Wave 1",
+      "B-20 / C4 -> AC4.6 Wave 2",
+      "B-21 / C5 -> wave implement AC-B.12 HTTP",
+      "B-16 -> redact raw error",
+      "B-15 -> bounded limit in prod command",
+      "B-5 evidence gap -> re-run on new build before Wave 6",
+      "Q-D-3 + D15 -> SA amend TDD 467"
+    ]
+  },
+  "sa4e459Fixes": {
+    "date": "2026-12-24",
+    "commit": "54533576",
+    "changes": "entry-level ANN wired into hybrid vector leg with project predicate (flag-gated); single drain (.mjs); b20 parity + migrate-twice (M-9) tests",
+    "run": "tsc --noEmit clean; vitest 72 files 447 passed in retrieval/migrations/engine/dispatchers/task-queue/database-migration; vector folder 0 failures in the 113-file run",
+    "productionState": "sa4e_db NOT migrated (0 rows knowledge_vectors, no embedding column, no HNSW). A.1/A.3 UAT-only; A.2 apply artefact for prod is a user action",
+    "userActions": ".agents/tasks/sa4e-459-fixes/user-actions.md P-1..P-5"
+  },
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "11 PASS, 1 PARTIAL (A.2 apply production)",
+    "tests": "38 files / 319 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 8,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  }
+}

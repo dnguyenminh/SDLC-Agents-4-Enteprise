@@ -9,7 +9,9 @@ import { debugLog } from '../../debug-logger';
 import type { InlineExtension } from '@earendil-works/pi-coding-agent';
 import type { PeerBus } from '../peer/bus.js';
 import { createPeerApprovalExtension } from '../peer/approval.js';
-import { ensurePeerRuntimeForTab, getPeerTabManager } from '../peer/runtime.js';
+import { ensurePeerRuntimeForTab, getPeerTabManager, initPeerRuntime } from '../peer/runtime.js';
+import { CONTEXT_TIER_128K } from './window-scaling-policy.js';
+import { getSessionHostGatewayContext, setSessionHostGatewayContext } from '../peer/session-gateway.js';
 import { capabilitiesForModel, mergeCapabilities } from '../peer/model-capabilities.js';
 import { buildPeerTools, type PeerToolDefinition } from '../peer/tools.js';
 import { createNegotiator } from '../peer/negotiator-factory.js';
@@ -103,15 +105,39 @@ function providerContextOf(opts: SessionHostOptions, providerId: string): PeerPr
     configuredModelId: opts.configuredModelId,
     mcpBridge: opts.mcpBridge,
     nCtxDetected: opts.nCtxDetected,
+    // SA4E-454 dot 8 (Bug #5 wiring): attach the live-usage sink AT CAPTURE
+    // time — the first-winner guard in setProviderContext would otherwise
+    // swallow it forever and every worker tab's gauge stayed at 0.
+    ...(opts.onContextUsage ? { onContextUsage: liveContextSink(initPeerRuntime().bus) } : {}),
+  };
+}
+
+/**
+ * SA4E-454 m3 Bug #5: tab-aware live-usage sink — a worker host's real
+ * `message_end` usage is emitted on the peer bus as `peer:context` under
+ * the WORKER's own tab id, so the webview gauge of that tab updates live.
+ */
+function liveContextSink(bus: PeerBus): PeerProviderContext['onContextUsage'] {
+  return (tabId, usedTokens, maxTokens) => {
+    const count = Math.max(0, Math.floor(usedTokens));
+    if (count <= 0 || !tabId) return;
+    try {
+      bus.emit('peer:context', { tabId, tokenCount: count, maxTokens: maxTokens && maxTokens > 0 ? maxTokens : CONTEXT_TIER_128K });
+    } catch { /* the gauge must never break the turn */ }
   };
 }
 
 /** Registers this tab's peer identity + session-creation inputs (I-1). */
 function ensurePeerIdentity(opts: SessionHostOptions, providerId: string): PeerBus {
-  return ensurePeerRuntimeForTab(
-    peerIdentityOf(opts, providerId),
-    providerContextOf(opts, providerId),
-  ).bus;
+  // SA4E-454 dot 8.4.1 Muc 3: the COORDINATOR (non-worker) host re-captures the
+  // provider context on every host creation (force) — a worker host keeps the
+  // first-winner rule so it can never overwrite the coordinator's credentials.
+  const rt = ensurePeerRuntimeForTab(peerIdentityOf(opts, providerId), providerContextOf(opts, providerId), {
+    force: opts.isPeerWorker !== true,
+  });
+  // SA4E-454 m3 Bug #5: wire the live-usage sink into the captured provider context.
+  if (opts.onContextUsage) setSessionHostGatewayContext({ ...getSessionHostGatewayContext(), onContextUsage: liveContextSink(rt.bus) });
+  return rt.bus;
 }
 
 /** The peer singletons + this tab's registry identity (idempotent, I-1). */

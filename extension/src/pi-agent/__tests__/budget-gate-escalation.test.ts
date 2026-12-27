@@ -84,18 +84,9 @@ describe('runBudgetGate — escalation ladder (BR-08 / STC-205 / STC-306)', () =
   it('a failing ladder step is logged and skipped — the gate never breaks the turn', () => {
     const calls: string[] = [];
     const hooks: GateHooks = {
-      compress: () => {
-        calls.push('compress');
-        throw new Error('boom');
-      },
-      dropSteering: (current) => {
-        calls.push('drop-steering');
-        return { staticTokens: 7000 }; // within share → ladder stops here
-      },
-      minLoadout: (current) => {
-        calls.push('min-loadout');
-        return current;
-      },
+      compress: () => { calls.push('compress'); throw new Error('boom'); },
+      dropSteering: () => { calls.push('drop-steering'); return { staticTokens: 7000 }; }, // within share → ladder stops here
+      minLoadout: (current) => { calls.push('min-loadout'); return current; },
     };
     const out = runBudgetGate(budget16k, assembly(12000), hooks);
     expect(calls).toEqual(['compress', 'drop-steering']); // step 1 failed, step 2 recovered

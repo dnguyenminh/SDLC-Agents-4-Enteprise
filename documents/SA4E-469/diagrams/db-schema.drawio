@@ -1,0 +1,53 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="DB Schema" id="db-schema">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- Title -->
+        <mxCell id="2" value="Database Schema Impact — SA4E-469 (NO CHANGES REQUIRED)" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;strokeColor=#2E7D32;fillColor=#E8F5E9;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="50" as="geometry" />
+        </mxCell>
+        <!-- Existing Tables (unchanged) -->
+        <mxCell id="3" value="Existing Tables (Unchanged)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#E3F2FD;strokeColor=#1565C0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="540" height="600" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="knowledge_entries\n━━━━━━━━━━━━━━━━\nPK: id (INTEGER)\nproject_id (TEXT)\ncontent (TEXT)\nsummary (TEXT)\nsource_file (TEXT)\npage_or_heading (TEXT)\ntier (TEXT)\ntype (TEXT)\ntags (TEXT)\narchived (INTEGER)\nexpires_at (INTEGER)\ncreated_at (INTEGER)\nupdated_at (INTEGER)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontFamily=monospace;fontSize=11;" vertex="1" parent="3">
+          <mxGeometry x="40" y="40" width="460" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="knowledge_chunk_vector\n━━━━━━━━━━━━━━━━━━━━━━\nPK: id (INTEGER)\nentry_id (INTEGER) → knowledge_entries.id\nchunk_id (INTEGER)\nvector (BLOB) — 384-dim float32\nmodel_id (TEXT)\ncreated_at (INTEGER)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1565C0;fontFamily=monospace;fontSize=11;" vertex="1" parent="3">
+          <mxGeometry x="40" y="380" width="460" height="220" as="geometry" />
+        </mxCell>
+        <!-- Reranker Data (In-Memory Only) -->
+        <mxCell id="6" value="Reranker Data (In-Memory Only — No DB Persistence)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#FFF3E0;strokeColor=#E65100;" vertex="1" parent="1">
+          <mxGeometry x="620" y="90" width="520" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="RerankCacheEntry (Map<string, RerankCacheEntry>)\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nqueryHash (STRING) — SHA-256 key\nrerankedIds (STRING[]) — top-10 chunk IDs\nrerankScores (NUMBER[]) — cross-encoder scores\ntimestamp (NUMBER) — Unix ms\nmodelVersion (STRING) — \"modelId:quantization\"\nconfigHash (STRING) — hash of window/perf config\n\nTTL: 5 min (300,000 ms)\nMax Entries: 1,000 (LRU eviction)\nPersistence: NONE (in-memory only)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#E65100;fontFamily=monospace;fontSize=11;" vertex="1" parent="6">
+          <mxGeometry x="40" y="40" width="440" height="240" as="geometry" />
+        </mxCell>
+        <!-- Benchmark Fixture (File) -->
+        <mxCell id="8" value="Benchmark Fixture (File — JSON)" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#E8F5E9;strokeColor=#2E7D32;" vertex="1" parent="1">
+          <mxGeometry x="620" y="430" width="520" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="benchmark/fixtures/reranker-vi-paraphrase-v1.json\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nversion: \"1.0\"\ndescription: \"Vietnamese paraphrase questions...\"\ncreatedAt: ISO timestamp\nquestions: [\n  {\n    id: \"q-001\",\n    query: \"Làm thế nào để tìm kiếm tài liệu...\",\n    paraphrases: [\"Cách search document trong KB\", ...],\n    groundTruth: [\n      { entryId: \"entry-kb-search-guide\", chunkIds: [\"chunk-001\"], relevance: 3 },\n      { entryId: \"entry-search-api\", chunkIds: [\"chunk-012\"], relevance: 2 }\n    ],\n    metadata: { category: \"kb-usage\", difficulty: \"easy\", expectedRecall: 0.8 }\n  },\n  ... (≥30 total)\n]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontFamily=monospace;fontSize=11;" vertex="1" parent="8">
+          <mxGeometry x="40" y="40" width="440" height="200" as="geometry" />
+        </mxCell>
+        <!-- No Migration -->
+        <mxCell id="10" value="✅ NO DATABASE MIGRATION REQUIRED\n\nThe reranker adds ZERO persisted state:\n• No new tables\n• No new columns\n• No new indexes\n• No schema version bump\n\nAll caching is in-memory (Map with TTL).\nThe existing knowledge_entries and\nknowledge_chunk_vector tables remain\ncompletely unchanged.\n\nThis satisfies BRD constraint X6 and K3." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#2E7D32;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="720" width="1100" height="120" as="geometry" />
+        </mxCell>
+        <!-- Relationships -->
+        <mxCell id="11" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#1565C0;endArrow=block;" edge="1" parent="1" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="entry_id → id" style="text;html=1;fontSize=10;strokeColor=#1565C0;" vertex="1" parent="1">
+          <mxGeometry x="300" y="370" width="100" height="20" as="geometry" />
+        </mxCell>
+        <!-- In-memory only callout -->
+        <mxCell id="13" value="🔸 In-Memory Only\n(No DB Persistence)" style="text;html=1;fontSize=12;fontStyle=1;strokeColor=#E65100;fillColor=#FFF9C4;" vertex="1" parent="1">
+          <mxGeometry x="820" y="60" width="160" height="40" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

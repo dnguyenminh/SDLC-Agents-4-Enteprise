@@ -1,0 +1,157 @@
+<mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="760" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="SA4E-481: Sequence — Branch-Isolated Ingest &amp; Retrieval (ref_name)" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="40" y="10" width="760" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="p1" value="Developer /&#10;Agent" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="50" width="130" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="p2" value="Extension&#10;(v1.56.0)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="250" y="50" width="130" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="p3" value="Backend API /&#10;Dispatcher" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="460" y="50" width="140" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="p4" value="Memory Engine&#10;&amp; Chunk Store" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="690" y="50" width="140" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="p5" value="DB&#10;(PG / SQLite)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#9673a6;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="920" y="50" width="140" height="40" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="l1" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="105" y="90" as="sourcePoint"/>
+        <mxPoint x="105" y="710" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="l2" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="315" y="90" as="sourcePoint"/>
+        <mxPoint x="315" y="710" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="l3" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="530" y="90" as="sourcePoint"/>
+        <mxPoint x="530" y="710" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="l4" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="760" y="90" as="sourcePoint"/>
+        <mxPoint x="760" y="710" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="l5" value="" style="endArrow=none;dashed=1;html=1;strokeColor=#999999;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="990" y="90" as="sourcePoint"/>
+        <mxPoint x="990" y="710" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="sec1" value="PHASE A: ISOLATED INGEST (STORY 1, 2, 11)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=9;fontStyle=1;align=left;" vertex="1" parent="1">
+      <mxGeometry x="40" y="105" width="320" height="20" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m1" value="1. ingest doc (feature branch)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="105" y="150" as="sourcePoint"/>
+        <mxPoint x="315" y="150" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="note1" value="resolve git symbolic-ref HEAD&#10;-&gt; ref_name = SA4E-445" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=8;" vertex="1" parent="1">
+      <mxGeometry x="235" y="165" width="160" height="35" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m2" value="2. mem_ingest / mem_ingest_file (+ref_name)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="315" y="220" as="sourcePoint"/>
+        <mxPoint x="530" y="220" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m3" value="3. check scope: deny SHARED; feature-&gt;WORKSPACE" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="530" y="260" as="sourcePoint"/>
+        <mxPoint x="760" y="260" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m4" value="4. NULL-safe upsert (project_id, ref_name, source)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="760" y="300" as="sourcePoint"/>
+        <mxPoint x="990" y="300" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m5" value="5. atomic replace entry + chunks (no duplicates)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;dashed=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="990" y="340" as="sourcePoint"/>
+        <mxPoint x="760" y="340" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m6" value="6. 200 OK { entryId, scope: WORKSPACE, ref_name }" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;dashed=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="530" y="380" as="sourcePoint"/>
+        <mxPoint x="105" y="380" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="sec2" value="PHASE B: ISOLATED RETRIEVAL + EXPLICIT NULL FALLBACK (STORY 3)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=9;fontStyle=1;align=left;" vertex="1" parent="1">
+      <mxGeometry x="40" y="405" width="410" height="20" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m7" value="7. mem_search / mem_generate query" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="105" y="450" as="sourcePoint"/>
+        <mxPoint x="315" y="450" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m8" value="8. search (+ref_name=SA4E-445)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="315" y="490" as="sourcePoint"/>
+        <mxPoint x="530" y="490" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m9" value="9. query WHERE project_id=P AND ref_name=active" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="530" y="530" as="sourcePoint"/>
+        <mxPoint x="990" y="530" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m10" value="10. rows (if 0 -&gt; explicit fallback ref_name IS NULL)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;dashed=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="990" y="570" as="sourcePoint"/>
+        <mxPoint x="760" y="570" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m11" value="11. results { items, refFallbackUsed }" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;dashed=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="760" y="615" as="sourcePoint"/>
+        <mxPoint x="530" y="615" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="m12" value="12. grounded answer (zero other-branch entries)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;dashed=1;fontSize=9;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="530" y="660" as="sourcePoint"/>
+        <mxPoint x="105" y="660" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="note2" value="Note: user_id scoping preserved;&#10;other branches never mixed." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=8;" vertex="1" parent="1">
+      <mxGeometry x="870" y="635" width="190" height="40" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

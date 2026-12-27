@@ -22,7 +22,6 @@ export const MCP_SERVERS_TABLE: TableDef = {
   name: 'mcp_servers',
   columns: [
     { name: 'server_id', type: 'text', primaryKey: true, notNull: true },
-    { name: 'project_id', type: 'text', notNull: true },
     { name: 'name', type: 'text', notNull: true },
     { name: 'transport_type', type: 'text', notNull: true },
     { name: 'url', type: 'text' },
@@ -36,8 +35,7 @@ export const MCP_SERVERS_TABLE: TableDef = {
     { name: 'updated_at', type: 'timestamp', notNull: true },
   ],
   indexes: [
-    { name: 'idx_mcp_servers_project_id', columns: ['project_id'], unique: false },
-    { name: 'idx_mcp_servers_name_project', columns: ['name', 'project_id'], unique: true },
+    { name: 'idx_mcp_servers_name', columns: ['name'], unique: true },
     { name: 'idx_mcp_servers_disabled', columns: ['disabled'], unique: false },
   ],
 };

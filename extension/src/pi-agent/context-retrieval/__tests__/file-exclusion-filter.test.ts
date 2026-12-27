@@ -36,23 +36,17 @@ describe('file-exclusion-filter', () => {
     it('pages through a large directory with cursor', () => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dirlist-'));
       try {
-        for (let i = 0; i < 25; i++) {
-          fs.writeFileSync(path.join(dir, `file-${String(i).padStart(3, '0')}.ts`), 'x');
-        }
+        for (let i = 0; i < 25; i++) fs.writeFileSync(path.join(dir, `file-${String(i).padStart(3, '0')}.ts`), 'x');
         const lister = new FsDirLister();
-
         const page1 = lister.listDir(dir, 0, 10);
         expect(page1.entries).toHaveLength(10);
         expect(page1.nextCursor).toBe(10);
-
         const page2 = lister.listDir(dir, 10, 10);
         expect(page2.entries).toHaveLength(10);
         expect(page2.nextCursor).toBe(20);
-
         const page3 = lister.listDir(dir, 20, 10);
         expect(page3.entries).toHaveLength(5);
         expect(page3.nextCursor).toBeUndefined();
-
         const empty = lister.listDir(dir, 30, 10);
         expect(empty.entries).toHaveLength(0);
       } finally {

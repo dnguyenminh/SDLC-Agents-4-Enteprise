@@ -1,0 +1,174 @@
+<mxGraphModel dx="1400" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="880">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="title" value="SA4E-462 — Data Design: citations extension (migration 021) + rag_generation_jobs + Wave 1/2 sources" style="text;html=1;fontSize=14;fontStyle=1;align=left;" vertex="1" parent="1">
+      <mxGeometry x="40" y="10" width="1000" height="26" as="geometry"/>
+    </mxCell>
+    <mxCell id="t-cite" value="citations  [EXTENDED — migration 021]" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fillColor=#FFF3E0;strokeColor=#E65100;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="480" y="60" width="330" height="250" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r1" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-cite">
+      <mxGeometry y="30" width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r1c1" value="PK id INTEGER AUTOINCREMENT" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="cite-r1">
+      <mxGeometry width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r2" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-cite">
+      <mxGeometry y="60" width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r2c1" value="FK entry_id INTEGER NOT NULL -> knowledge_entries(id)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="cite-r2">
+      <mxGeometry width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r3" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFDE7;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-cite">
+      <mxGeometry y="90" width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r3c1" value="NEW FK chunk_id INTEGER NULL -> knowledge_chunk(id)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="cite-r3">
+      <mxGeometry width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r4" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFDE7;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-cite">
+      <mxGeometry y="120" width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r4c1" value="NEW page_heading TEXT NULL" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="cite-r4">
+      <mxGeometry width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r5" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-cite">
+      <mxGeometry y="150" width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r5c1" value="cited_by TEXT NOT NULL — 'answer:{uuid}'" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="cite-r5">
+      <mxGeometry width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r6" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-cite">
+      <mxGeometry y="180" width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r6c1" value="context TEXT — 'file#heading, chunk N/M'" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="cite-r6">
+      <mxGeometry width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r7" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-cite">
+      <mxGeometry y="210" width="330" height="36" as="geometry"/>
+    </mxCell>
+    <mxCell id="cite-r7c1" value="created_at TEXT DEFAULT now&#10;UNIQUE(entry_id, cited_by, context) — upsert key | ON DELETE CASCADE" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="cite-r7">
+      <mxGeometry width="330" height="36" as="geometry"/>
+    </mxCell>
+    <mxCell id="t-jobs" value="rag_generation_jobs  [NEW — OI-07]" style="shape=table;startSize=30;container=1;collapsible=0;fillColor=#E8F5E9;strokeColor=#2E7D32;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="480" y="360" width="330" height="220" as="geometry"/>
+    </mxCell>
+    <mxCell id="jobs-r1" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-jobs">
+      <mxGeometry y="30" width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="jobs-r1c1" value="PK id TEXT (uuid v4, app-generated)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="jobs-r1">
+      <mxGeometry width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="jobs-r2" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-jobs">
+      <mxGeometry y="60" width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="jobs-r2c1" value="query TEXT NOT NULL | thread_id TEXT NULL" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="jobs-r2">
+      <mxGeometry width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="jobs-r3" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-jobs">
+      <mxGeometry y="90" width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="jobs-r3c1" value="status TEXT NOT NULL DEFAULT 'pending' (pending|processing|completed|failed)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="jobs-r3">
+      <mxGeometry width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="jobs-r4" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-jobs">
+      <mxGeometry y="120" width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="jobs-r4c1" value="result_json TEXT (SQLite) | JSONB (PG)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="jobs-r4">
+      <mxGeometry width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="jobs-r5" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-jobs">
+      <mxGeometry y="150" width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="jobs-r5c1" value="error TEXT NULL" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="jobs-r5">
+      <mxGeometry width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="jobs-r6" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-jobs">
+      <mxGeometry y="180" width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="jobs-r6c1" value="created_at | updated_at TEXT ISO8601 — idx(status)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="jobs-r6">
+      <mxGeometry width="330" height="30" as="geometry"/>
+    </mxCell>
+    <mxCell id="t-entries" value="knowledge_entries  [Wave 1/2 — read only]" style="shape=table;startSize=30;container=1;collapsible=0;fillColor=#E3F2FD;strokeColor=#1565C0;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="60" y="60" width="300" height="140" as="geometry"/>
+    </mxCell>
+    <mxCell id="ent-r1" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-entries">
+      <mxGeometry y="30" width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="ent-r1c1" value="PK id INTEGER" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="ent-r1">
+      <mxGeometry width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="ent-r2" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-entries">
+      <mxGeometry y="58" width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="ent-r2c1" value="content | summary | type | project_id" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="ent-r2">
+      <mxGeometry width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="ent-r3" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-entries">
+      <mxGeometry y="86" width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="ent-r3c1" value="cited by CitationAssembler FK validation" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="ent-r3">
+      <mxGeometry width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="t-chunk" value="knowledge_chunk  [Wave 1 — 010 DDL]" style="shape=table;startSize=30;container=1;collapsible=0;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="60" y="250" width="300" height="200" as="geometry"/>
+    </mxCell>
+    <mxCell id="chk-r1" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-chunk">
+      <mxGeometry y="30" width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="chk-r1c1" value="PK id INTEGER (= chunk_id source label)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="chk-r1">
+      <mxGeometry width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="chk-r2" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-chunk">
+      <mxGeometry y="58" width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="chk-r2c1" value="FK entry_id INTEGER -> knowledge_entries(id)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="chk-r2">
+      <mxGeometry width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="chk-r3" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-chunk">
+      <mxGeometry y="86" width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="chk-r3c1" value="source_file_path | page | heading_path" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="chk-r3">
+      <mxGeometry width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="chk-r4" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-chunk">
+      <mxGeometry y="114" width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="chk-r4c1" value="chunk_index | project_id (020)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="chk-r4">
+      <mxGeometry width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="t-ev" value="retrieval_evidence  [engine v6 — REUSE]" style="shape=table;startSize=30;container=1;collapsible=0;fillColor=#F5F5F5;strokeColor=#757575;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="60" y="500" width="300" height="170" as="geometry"/>
+    </mxCell>
+    <mxCell id="ev-r1" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-ev">
+      <mxGeometry y="30" width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="ev-r1c1" value="id TEXT PK | project_id | agent_run_id" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="ev-r1">
+      <mxGeometry width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="ev-r2" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-ev">
+      <mxGeometry y="58" width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="ev-r2c1" value="query | result_refs (entry/chunk refs)" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="ev-r2">
+      <mxGeometry width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="ev-r3" value="" style="shape=tableRow;horizontal=0;startSize=0;strokeColor=inherit;top=0;left=0;bottom=0;right=0;collapsible=0;dropTarget=0;fillColor=#FFFFFF;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=11;" vertex="1" parent="t-ev">
+      <mxGeometry y="86" width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="ev-r3c1" value="score | snapshot_id" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;fillColor=inherit;top=0;left=0;bottom=0;right=0;pointerEvents=1;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="ev-r3">
+      <mxGeometry width="300" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="note" value="Baseline 2026-12-22: citations = 0 rows — Generation Service is the FIRST writer (AC3.5).&#10;Migration 021 is ADDITIVE + NULLABLE: no backfill needed; dual-engine parity SQLite + PostgreSQL (OI-03)." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFDE7;strokeColor=#F57F17;align=left;spacingLeft=8;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="480" y="620" width="520" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="fk1" value="1:N" style="edgeStyle=entityRelationEdgeStyle;html=1;strokeColor=#E65100;endArrow=ERmany;startArrow=ERone;fontSize=10;" edge="1" parent="1" source="t-entries" target="t-cite">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="fk2" value="1:N" style="edgeStyle=entityRelationEdgeStyle;html=1;strokeColor=#7B1FA2;endArrow=ERmany;startArrow=ERone;fontSize=10;" edge="1" parent="1" source="t-entries" target="t-chunk">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="fk3" value="1:N (021)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#7B1FA2;dashed=1;endArrow=block;fontSize=10;" edge="1" parent="1" source="t-chunk" target="t-cite">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

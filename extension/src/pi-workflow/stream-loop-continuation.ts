@@ -74,7 +74,7 @@ export function buildLoopContinuationPrompt(kind: StreamLoopKind, anchor: string
     '"""',
     trimmed.length > 0 ? trimmed : '(nothing coherent captured — restart this step concisely)',
     '"""',
-    `Do NOT repeat that ${where}. Do NOT summarize or stop prematurely. If you were searching for missing files, STOP looking for them immediately. Proceed by taking the next concrete diagnostic action on REAL source code: run compiler/test diagnostics via shell/sandbox_exec (e.g. 'npx tsc --noEmit', 'npm test'), or use 'code_search' / 'get_repo_map' on actual source code under src/, backend/, or extension/.`,
+    `Do NOT repeat that ${where}. Do NOT summarize or stop prematurely. If you were searching for missing files, STOP looking for them immediately. Proceed by taking the next concrete action using tools in your current allowlist — prefer 'mem_search' first for KB/prior facts, then targeted code lookup (e.g. 'code_search', 'get_repo_map') only when needed.`,
   ], originalTask).join('\n');
 }
 

@@ -1,0 +1,22 @@
+test_case_id,scenario,input_top_k,output_limit,timeout_ms,batch_size,max_seq_len,candidate_count,query_text,expected_behavior,description
+TC-400,zero_candidates,50,10,500,16,512,0,"empty query",noop_empty_results,Empty input handled gracefully
+TC-401,one_candidate,50,10,500,16,512,1,"single match query",noop_single_result,Single candidate → no-op
+TC-402,two_candidates_min,50,10,500,16,512,2,"two match query",rerank_executes,Minimum for rerank (2 candidates)
+TC-403,exactly_50_candidates,50,10,500,16,512,50,"50 match query",all_50_reranked,Exactly default topK
+TC-404,51_candidates_overflow,50,10,500,16,512,51,"51 match query",top50_reranked_51st_preserved,One over default topK
+TC-405,output_limit_1,50,1,500,16,512,10,"output limit test",single_top_result,Minimum output limit
+TC-406,output_limit_50,50,50,500,16,512,50,"full window output",all_50_reranked_returned,Output limit equals input topK
+TC-407,timeout_1ms,50,10,1,16,512,10,"timeout test",RERANK_TIMEOUT_fallback,Extreme timeout → fallback
+TC-408,timeout_0_invalid,50,10,0,16,512,10,"invalid timeout",validation_error_or_default,Zero timeout → validation/default
+TC-409,cache_ttl_0,50,10,500,16,512,10,"zero TTL",no_caching,TTL=0 disables cache
+TC-410,cache_maxentries_1,50,10,500,16,512,10,"maxEntries=1",lru_eviction_each_query,Minimal cache size
+TC-411,batch_size_1,50,10,500,1,512,50,"batch size 1",50_sequential_batches,No batching
+TC-412,batch_size_100,50,10,500,100,512,50,"batch size 100",single_batch,Larger than window
+TC-413,max_seq_len_128,50,10,500,16,128,10,"short sequence",truncation_handled,Very short maxSequenceLength
+TC-414,max_seq_len_1024,50,10,500,16,1024,10,"long sequence",extended_processing,Longer than default
+TC-415,invalid_model_id,50,10,500,16,512,10,"invalid model",RERANK_MODEL_UNAVAILABLE,Model ID not found
+TC-416,readonly_cache_dir,50,10,500,16,512,10,"readonly cache",graceful_degradation,Cache dir not writable
+TC-417,concurrent_stampede,50,10,500,16,512,10,"concurrent same query",no_map_corruption,Cache stampede safe (Node single-threaded)
+TC-418,malformed_candidate_no_text,50,10,500,16,512,10,"empty content",candidate_filtered_out,Empty passage filtered
+TC-419,nan_score,50,10,500,16,512,10,"NaN score",nan_sorted_last,NaN scores handled safely
+TC-420,config_hash_collision,50,10,500,16,512,10,"collision attempt",full_sha256_prevents_collision,Cache key collision resistance

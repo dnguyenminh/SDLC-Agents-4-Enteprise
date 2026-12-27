@@ -1,0 +1,15 @@
+test_case_id,file_path,attack_vector,expected_error_code,quarantine_should_reject,masking_should_trigger,description
+TC-203,test/fixtures/multimodal/injection.pdf,Prompt injection in extracted text,QUARANTINE_REJECTED,true,false,Prompt injection attempt
+TC-203,test/fixtures/multimodal/injection2.pdf,Script tags in content,QUARANTINE_REJECTED,true,false,Script tag injection
+TC-203,test/fixtures/multimodal/injection3.pdf,SQL injection pattern,QUARANTINE_REJECTED,true,false,SQL injection pattern
+TC-204,test/fixtures/multimodal/unmaskable-pii.pdf,Unmaskable PII pattern,MASKING_FAILED,false,true,PII that triggers fail-closed
+TC-211,test/fixtures/multimodal/shell-injection.pdf,Shell metacharacters in path (; rm -rf),INVALID_ARGV,false,false,Shell metacharacters in argv
+TC-211,test/fixtures/multimodal/shell-injection2.pdf,Shell metacharacters in args (& cat),INVALID_ARGV,false,false,Shell metacharacters in converter args
+TC-307,test/fixtures/multimodal/pii-doc.docx,Email addresses in content,,false,true,Email PII masking
+TC-307,test/fixtures/multimodal/pii-doc.docx,Phone numbers in content,,false,true,Phone PII masking
+TC-307,test/fixtures/multimodal/pii-doc.docx,Credit card numbers,,false,true,Credit card PII masking
+TC-307,test/fixtures/multimodal/pii-scan.pdf,API keys in scanned text,,false,true,API key masking
+TC-606,test/fixtures/multimodal/shell-injection.pdf,Command injection attempt,INVALID_ARGV,false,false,Command injection via file path
+TC-607,test/fixtures/multimodal/injection.pdf,Prompt injection,QUARANTINE_REJECTED,true,false,Prompt injection blocked
+TC-607,test/fixtures/multimodal/xss.pdf,XSS payload in content,QUARANTINE_REJECTED,true,false,XSS payload blocked
+TC-608,test/fixtures/multimodal/pii-doc.docx,PII in vectors check,,false,true,Zero PII in vector embeddings

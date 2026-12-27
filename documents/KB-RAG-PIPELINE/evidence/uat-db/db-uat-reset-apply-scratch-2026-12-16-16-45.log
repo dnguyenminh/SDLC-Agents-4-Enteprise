@@ -1,0 +1,51 @@
+# transcript: db:uat:reset APPLY on SCRATCH db (sa4e_db_uat_scratch) - atomic staging+swap proof [FINAL code]
+# timestamp: 2026-12-16T16:49:24+07:00
+# cwd: C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+# command: npm run db:uat:reset -- -- --apply --source backups/sa4e_db_uat_2026-12-16-15-19-48.dump --target sa4e_db_uat_scratch
+
+
+> sdlc-agent-4-enterprise-server@1.56.0 db:uat:reset
+> node scripts/db/uat-db-reset.mjs --apply --source backups/sa4e_db_uat_2026-12-16-15-19-48.dump --target sa4e_db_uat_scratch
+
+[db:uat:reset] argv: ["--apply","--source","backups/sa4e_db_uat_2026-12-16-15-19-48.dump","--target","sa4e_db_uat_scratch"] · env: DB_UAT_APPLY= DB_UAT_DOWN= DB_UAT_SOURCE= DB_UAT_TARGET=
+[db:uat:reset] PLAN for APPLY (changes WILL be performed)
+  mode: APPLY
+  target database: sa4e_db_uat_scratch (ONLY)
+  live database from database.json: sa4e_db (NOT touched)
+  source dump: C:\projects\kiro\SDLC-Agents-4-Enterprise\backend\backups\sa4e_db_uat_2026-12-16-15-19-48.dump
+  container binary: sa4e-postgres/pg_restore
+  staging database: sa4e_db_uat_scratch_restore
+  retired database (dropped after swap): sa4e_db_uat_scratch_old
+  1. preflight: pg_restore --list (TOC entries + source PG version)
+  2. restore archive into STAGING db sa4e_db_uat_scratch_restore (--jobs=4 --no-owner --no-privileges --exit-on-error)
+  3. verify staging: public schema + vector extension + table/row counts
+  4. swap: sa4e_db_uat_scratch -> sa4e_db_uat_scratch_old, sa4e_db_uat_scratch_restore -> sa4e_db_uat_scratch, then drop sa4e_db_uat_scratch_old
+  5. verify the swapped-in target and print the final counts
+  NOTE: the live target is only touched AFTER staging verification passes.
+[db:uat:reset] preflight: TOC entries=672 sourceVersion="16.13 (Debian 16.13-1.pgdg12+1)"
+[db:uat:reset] restore log: db-uat-reset-restore-sa4e_db_uat_scratch-2026-12-16-16-51-11.log
+[db:uat:reset] staging verify] sa4e_db_uat_scratch_restore
+  public schema: present
+  vector extension: 0.8.2
+  public tables: 103
+  knowledge_entries: 34629
+  knowledge_vectors: 0
+  pending_tasks: 110590
+  code_embedding: 1462086
+  code_chunk: 1517669
+  knowledge_entries_with_vector: 2591
+[db:uat:reset] swapped in: sa4e_db_uat_scratch_restore -> sa4e_db_uat_scratch
+[db:uat:reset] final verify] sa4e_db_uat_scratch
+  public schema: present
+  vector extension: 0.8.2
+  public tables: 103
+  knowledge_entries: 34629
+  knowledge_vectors: 0
+  pending_tasks: 110590
+  code_embedding: 1462086
+  code_chunk: 1517669
+  knowledge_entries_with_vector: 2591
+[db:uat:reset] OK — sa4e_db_uat_scratch restored and verified (atomic swap, no empty-window)
+
+
+# exit code: 0

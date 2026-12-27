@@ -18,23 +18,17 @@ import pino from 'pino';
 import { getDbAdapter, recordAudit } from '../../../admin/admin-db.js';
 import { requireMcpPermission } from './mcp-servers-auth.js';
 import { rejectDisallowedServer } from './mcp-server-scope.js';
-import { projectScopeClause, resolveScopedProjectId } from './mcp-project-scope.js';
 
 const logger = pino({ name: 'sa4e-215-mcp-servers' });
 
-/** Delete the target row (confined to the declared project scope). */
-async function deleteScopedServer(
-  id: string,
-  scope: { clause: string; params: unknown[] },
-): Promise<boolean> {
+/** Delete the target global MCP server row. */
+async function deleteGlobalServer(id: string): Promise<boolean> {
   const adapter = getDbAdapter();
   const existing = await adapter.getAsync<{ server_id: string }>(
-    `SELECT server_id FROM mcp_servers WHERE server_id = ?${scope.clause}`, [id, ...scope.params],
+    'SELECT server_id FROM mcp_servers WHERE server_id = ?', [id],
   );
   if (!existing) return false;
-  await adapter.runAsync(
-    `DELETE FROM mcp_servers WHERE server_id = ?${scope.clause}`, [id, ...scope.params],
-  );
+  await adapter.runAsync('DELETE FROM mcp_servers WHERE server_id = ?', [id]);
   return true;
 }
 
@@ -46,8 +40,7 @@ export async function deleteServerHandler(c: Context): Promise<Response> {
     const id = c.req.param('id') as string;
     const denial = rejectDisallowedServer(c, gate.roleData, id);
     if (denial) return denial;
-    const scope = projectScopeClause(await resolveScopedProjectId(c, getDbAdapter()));
-    if (!await deleteScopedServer(id, scope)) {
+    if (!await deleteGlobalServer(id)) {
       return c.json({ success: false, error: { code: 'ERR_006', message: 'MCP server not found' } }, 404);
     }
     await recordAudit(gate.auth.userId, gate.auth.username, 'MCP_SERVER_DELETE', 'mcp_server', id);

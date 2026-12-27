@@ -78,6 +78,28 @@ describe('IT-10: one SummaryTreeBuilder build per 60s TTL window', () => {
   });
 });
 
+/** Bridge that counts code_symbols passes and answers with a canned corpus. */
+function countingCorpusBridge(counter: { calls: number }) {
+  return {
+    callTool: async (tool: string) => {
+      if (tool === 'code_symbols') {
+        counter.calls++;
+        return { content: [{ type: 'text', text: 'Found 2 symbols matching "":\n\n[class] Alpha — src/alpha.ts:1\n  class Alpha\n[method] run — src/alpha.ts:2\n  run(): void' }] };
+      }
+      return { content: [{ type: 'text', text: 'Found 0 files' }] };
+    },
+  };
+}
+
+/** After settle: the memo serves REAL corpus symbols with exactly one pass. */
+async function assertMemoizedCorpus(keySymbolsFor: (m: string) => string[], counter: { calls: number }): Promise<void> {
+  await vi.waitFor(() => expect(keySymbolsFor('src')).toEqual(['Alpha', 'run']));
+  expect(counter.calls).toBe(53); // exactly ONE 53-bucket pass (pre-fix: 106)
+  expect(keySymbolsFor('lib')).toEqual([]); // module-path filter unchanged
+  expect(keySymbolsFor('src')).toEqual(['Alpha', 'run']); // stable memoized read
+  expect(counter.calls).toBe(53); // still ONE pass after the memoized reads
+}
+
 // TA Finding A regression (SA4E-360 review) — C-360-M1: keySymbolsFor must
 // share ONE memoized corpus fetch per runtime. The pre-fix code constructed a
 // fresh cachedCorpus closure PER CALL: keySymbols were ALWAYS [] in production
@@ -85,17 +107,8 @@ describe('IT-10: one SummaryTreeBuilder build per 60s TTL window', () => {
 // fired ~N×53 background MCP corpus fetches (loopback load + NFR risk).
 describe('TA Finding A: hoisted corpus memo (C-360-M1)', () => {
   it('keySymbolsFor over 2 modules fires exactly ONE batched corpus pass, then serves real symbols', async () => {
-    let codeSymbolsCalls = 0;
-    const bridge = {
-      callTool: async (tool: string) => {
-        if (tool === 'code_symbols') {
-          codeSymbolsCalls++;
-          return { content: [{ type: 'text', text: 'Found 2 symbols matching "":\n\n[class] Alpha — src/alpha.ts:1\n  class Alpha\n[method] run — src/alpha.ts:2\n  run(): void' }] };
-        }
-        return { content: [{ type: 'text', text: 'Found 0 files' }] };
-      },
-    };
-    const runtime = createSkeletonRuntime(bridge);
+    const counter = { calls: 0 };
+    const runtime = createSkeletonRuntime(countingCorpusBridge(counter));
     const keySymbolsFor = (runtime.mapProvider as unknown as { deps: { keySymbolsFor: (m: string) => string[] } }).deps.keySymbolsFor;
     expect(keySymbolsFor).toBeDefined();
     // Same-tick calls for 2 modules — the real buildEntries call pattern.
@@ -104,10 +117,6 @@ describe('TA Finding A: hoisted corpus memo (C-360-M1)', () => {
     expect(first).toEqual([]);
     expect(second).toEqual([]);
     // After settle: the memo serves REAL corpus symbols (pre-fix: always []).
-    await vi.waitFor(() => expect(keySymbolsFor('src')).toEqual(['Alpha', 'run']));
-    expect(codeSymbolsCalls).toBe(53); // exactly ONE 53-bucket pass (pre-fix: 106)
-    expect(keySymbolsFor('lib')).toEqual([]); // module-path filter unchanged
-    expect(keySymbolsFor('src')).toEqual(['Alpha', 'run']); // stable memoized read
-    expect(codeSymbolsCalls).toBe(53); // still ONE pass after the memoized reads
+    await assertMemoizedCorpus(keySymbolsFor, counter);
   });
 });

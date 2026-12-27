@@ -1,5 +1,5 @@
 /**
- * SA4E-445 JJ14 — tag/citation handlers, split out of dispatchers/search.ts so
+ * SA4E-445 JJ14 — tag handlers (citations live in search-citations.ts), split out of dispatchers/search.ts so
  * that file stays under the 200-line / 20-line-per-function gate.
  * Content is unchanged; `search.ts` re-exports both for the handler registry.
  */
@@ -68,13 +68,4 @@ export function handleTags(engine: MemoryEngine, tagAnalyzer: TagAnalyzerService
     default: return `Unknown tags action: ${action}`;
   }
 }
-
-export function handleCitations(a: Args): string {
-  const action = (a.action as string) || 'most_cited';
-  switch (action) {
-    case 'record': return a.entry_id ? `Recorded citation for #${a.entry_id}` : 'Error: entry_id';
-    case 'most_cited': return '[]';
-    case 'uncited': return 'All cited';
-    default: return `Unknown citations action: ${action}`;
-  }
-}
+export { handleCitations } from './search-citations.js';

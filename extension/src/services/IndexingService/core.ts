@@ -37,7 +37,7 @@ export class IndexingService extends IndexingServiceDelegates {
         // SA4E-101: Start polling backend TaskWorker progress for LLM analysis status bar
         this.pollTaskWorkerProgress();
         // Force immediate enrichment status poll to update KB status bar
-        import("../../extension").then(ext => ext.getEnrichmentService()?.pollNow()).catch(() => {});
+        import("../../extension").then(ext => ext.getEnrichmentService()?.pollNow()).catch((e) => { console.debug(`[IndexingService] enrichment pollNow failed (non-fatal): ${e}`); });
         } finally {
             this.isProcessing = false;
         }
@@ -80,14 +80,10 @@ export class IndexingService extends IndexingServiceDelegates {
             }
         }
         if (options.documents) {
-            this.showProgress("Discovering documents...");
-            report.report({ message: "Discovering documents..." });
-            const { DocumentIndexer } = await import("../DocumentIndexer");
-            const docIndexer = new DocumentIndexer(this.httpClient);
-            // Notification only — same dedup rationale as source upload above.
-            results.push(await docIndexer.run(root,
-                { report: (v) => { report.report(v); } },
-                token));
+            this.showProgress("Starting KB document indexing job...");
+            report.report({ message: "Starting KB document indexing job (mem_ingest_file)..." });
+            const { runDocumentsViaKbBatchJob } = await import("./document-job-bridge");
+            results.push(await runDocumentsViaKbBatchJob(root, report, token, (line) => this.log(line)));
         }
         if (options.sync) {
             await this.runSyncIndexing(report, token, results, isPegaProject);
@@ -107,62 +103,7 @@ export class IndexingService extends IndexingServiceDelegates {
         secrets: vscode.SecretStorage | undefined, token: string | undefined,
         results: string[], isPegaProject: boolean,
     ): Promise<boolean> {
-        if (isPegaProject) {
-            // Pega: download rules from server = indexing source code
-            this.showProgress("Indexing Pega project rules...");
-            const pegaSummary = await this.runPegaProjectIndexer(root, report, secrets);
-            if (pegaSummary) { results.push(pegaSummary); }
-            // SA4E-230: Also surface the service surface via CodeIntelligence discovery
-            const discoverySummary = await this.runPegaCodeIntelDiscovery(root, report, secrets);
-            if (discoverySummary) { results.push(discoverySummary); }
-            // Auto-sync to symbols table after Pega indexing (Phase 2)
-            if (!options.sync) {
-                this.showProgress("Auto-syncing Pega rules to symbols...");
-                report.report({ message: "Auto-syncing indexed Pega rules to symbols + enrichment..." });
-                const { requireProjectId } = await import("../../extension");
-                const projectId = requireProjectId();
-                const syncResult = await this.httpClient.syncPegaRulesToKb(projectId, token);
-                results.push(syncResult.message);
-            }
-        } else {
-            this.showProgress("Scanning source code...");
-            report.report({ message: "Scanning and uploading source code files..." });
-            // Notification only — the manual status bar is reserved for
-            // post-withProgress phases (pollTaskWorkerProgress).
-            const res = await this.httpClient.uploadSourceFiles(
-                { report: (v) => { report.report(v); } },
-                token,
-                undefined,
-            );
-            results.push(res.summary);
-
-            // SA4E-449: After upload, trigger full index and wait for completion before sync
-            // This fixes the race condition where sync ran before indexing completed
-            if (options.sync) {
-                this.showProgress("Running full index on uploaded files...");
-                report.report({ message: "Running full index on uploaded files..." });
-                const fullIndexResult = await this.httpClient.triggerFullIndex(token);
-                if (!fullIndexResult.ok) {
-                    results.push(`❌ Full index failed: ${fullIndexResult.error}`);
-                    return false; // Don't proceed to sync
-                }
-
-                // Poll until index completes
-                this.showProgress("Waiting for index to complete...");
-                report.report({ message: "Waiting for backend index to complete..." });
-
-                try {
-                    await this.httpClient.pollIndexProgress(token, 600000); // 10 min timeout
-                } catch (pollError) {
-                    if (pollError instanceof IndexPollTimeoutError) {
-                        results.push("⚠️ Index polling timed out. Index may still be running. Run sync manually.");
-                        return false;
-                    }
-                    throw pollError;
-                }
-            }
-        }
-        return true;
+        return this.executeCodeIndexing(root, options, report, secrets, token, results, isPegaProject);
     }
 
     /** options.sync block — Pega KB sync or code symbol sync. */

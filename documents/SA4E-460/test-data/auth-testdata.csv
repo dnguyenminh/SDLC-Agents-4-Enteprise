@@ -1,0 +1,6 @@
+test_case_id,username,password,role,expected_http_code,expected_error_message,description
+TC-115,actor-missing,system-role,READER,500,error.code=KB_AUDIT_WRITE_FAILED,No explicit actor → sentinel 'system'; audit row persists — B-22, AC4.8
+TC-409,Sentinel Actor Background Operations,sentinel-op,system,200,actor:system,actor_source:sentinel,Background operation (drain/reindex/apply) without explicit actor → sentinel attribution; row persists — boundary/negative, B-22
+TC-602,Actor Attribution Non-Null,M-attribution,auth-user,200,,Query memory_audit for NULL actor → 0; query search_log for NULL actor → 0; 100% attribution rate — M11 success metric
+TC-707,B-22 Actor Attribution Full Pipeline,full-pipeline-auth,auth-user,200,,INGEST/SEARCH/CONTEXT_BUILD/ANSWER/CITATION all have non-null actor + project; sentinel where explicit unavailable — B-22, AC4.8
+TC-710,D44 Artifact Set Validation,d44-validate,admin,200,,All artifacts present: BRD + FSD + TDD + STP + STC + RTM + TEST-REPORT + DPG + RLN + STATUS.json + RUN-LOG.md — D44 wave 1 artifact set completeness

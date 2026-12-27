@@ -1,0 +1,14 @@
+test_case_id,integration_point,input_data,expected_output,description
+TC-700,ContextRetriever.retrieve(query, topK),query: "what is hybrid retrieval" topK: 10,RetrievalResult with contextFiles[] containing sourceLabel,ContextRetriever returns hybrid search results with SA4E-461 source labels
+TC-701,computeFaithfulness(query, [segment]),query: "what is ContextRetriever" segment: "export class ContextRetriever...",GradeResult { score: 0.9, issues: [] },Faithfulness module scores segment relevance
+TC-702,CRAG rewriteFn(query),query: "explain retrieval grader",Rewritten query: "retrieval grader node Self-RAG gate LangGraph",Query rewrite function called and returns rewritten query
+TC-703,Chat subgraph node order,query: "any query",retrieval_grader executes before execute_tools,Node registration order verified
+TC-704,SessionOrchestrator.createSession(),new chat request,SessionId generated and passed to PipelineState,Session correlation works end-to-end
+TC-705,VS Code settings config,setting: retrieveThreshold=0.7,Config loaded and used by RetrievalGraderNode,Configuration override works
+TC-706,Structured logging,any query,JSON log with all required fields,Decision logging to stdout/file
+TC-707,Metrics endpoint,after multiple queries,JSON with skip_total, false_block_total, false_block_rate, retry_total, latency,Metrics exposed for Prometheus
+TC-708,Source label format,ContextSegment with SourceLabel,segmentScore.sourceLabel = "filePath > p.page > headingPath > chunk:chunkId",SA4E-461 source label format preserved
+TC-709,PipelineState extensions,after retrieval_grader node,state has: retrievalDecision, retrievalGateScore, retrievedSegments, segmentScores, retrievalRetryCount, retrievalDecisionLog,LangGraph state schema extensions
+TC-710,VerificationLoop receives filtered context,gate filters segments,VerificationLoop sources match retrievedSegments,Answer verification uses gate-filtered context
+TC-711,Loop guards still active,tool loop with many calls,AntiLoopGuards/CircuitBreaker/TokenBudget trigger per existing logic,Last line of defense intact
+TC-712,Feature flag disable,setting: enabled=false,Gate bypassed, always RETRIEVE,Safe rollback without code change

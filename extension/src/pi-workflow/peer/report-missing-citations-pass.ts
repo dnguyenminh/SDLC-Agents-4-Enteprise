@@ -10,12 +10,13 @@
  * module, the missing-file policy lives here.
  */
 import {
-  ALREADY_NOTED_RE, DENIAL_RE, blockEnd, blockStart, downgradeAncestors, downgradeBlock,
+  ALREADY_NOTED_RE, DENIAL_RE, PROPOSAL_RE, blockEnd, blockStart, downgradeAncestors, downgradeBlock,
 } from './report-block-downgrade.js';
 import { missingFileNote, missingRepoFiles, repoFilesOf } from './report-missing-files.js';
 import { missingBareFiles, missingBareFilesWithoutLine } from './report-missing-bare-files.js';
 import { missingPathGlobNote, missingPathGlobs } from './report-missing-path-globs.js';
 import { fileExists } from './finding-verify-scan.js';
+import { planSectionMask } from './report-proposal-context.js';
 
 /** A markdown table row (used to replace a fabricated row instead of noting it). */
 const TABLE_ROW_RE = /^\s*\|.*\|\s*$/;
@@ -49,17 +50,24 @@ function handleMissingTableRow(lines: readonly string[], out: string[], i: numbe
     return 1;
   }
   out[i] = `${out[i]} ${missingFileNote(missing)}`;
-  const start = blockStart(lines, i);
-  return downgradeBlock(out, start, blockEnd(lines, start), missing[0]) + downgradeAncestors(lines, out, start, missing[0]);
+  // SA4E-454 dot 8.2 Muc 3c: a TABLE row's downgrade NEVER crosses rows —
+  // the blank-line block of blockStart/blockEnd spans the whole table, which
+  // downgraded the REAL finding on the NEXT row (F-29's fake took F-35 down).
+  // The row itself is the block; ancestors (the verdict heading) still fall.
+  return downgradeBlock(out, i, i + 1, missing[0]) + downgradeAncestors(lines, out, i, missing[0]);
 }
 
+/** A denial (negative finding) or a proposal of a NEW file — never a missing-file claim. */
+function isExemptLine(line: string): boolean {
+  return DENIAL_RE.test(line) || PROPOSAL_RE.test(line);
+}
 /** SA4E-445 X4: handle a fabricated/mixed TABLE row citing a missing file. */
 export function downgradeMissingCitations(lines: readonly string[], out: string[], root: string): number {
   let downgraded = 0;
   for (let i = 0; i < lines.length; i++) {
     if (ALREADY_NOTED_RE.test(out[i]!)) continue; // X4: never double-note
     const missing = missingRepoFiles(lines[i]!, root);
-    if (missing.length === 0 || DENIAL_RE.test(lines[i]!)) continue;
+    if (missing.length === 0 || isExemptLine(lines[i]!)) continue;
     if (TABLE_ROW_RE.test(lines[i]!) && !TABLE_DIVIDER_RE.test(lines[i]!)) {
       downgraded += handleMissingTableRow(lines, out, i, root, missing);
       continue;
@@ -85,9 +93,11 @@ export function downgradeMissingCitations(lines: readonly string[], out: string[
  */
 export function labelMissingBareFileNames(lines: readonly string[], out: string[], root: string): number {
   let labelled = 0;
+  // SA4E-445 (session 01a2a83a): a name in a PLAN section is a file to create.
+  const plan = planSectionMask(lines);
   for (let i = 0; i < lines.length; i++) {
     if (!out[i]!.trim() || ALREADY_NOTED_RE.test(out[i]!)) continue;
-    if (DENIAL_RE.test(lines[i]!)) continue;
+    if (plan[i] || isExemptLine(lines[i]!)) continue;
     const missing = missingBareFilesWithoutLine(lines[i]!, root);
     if (missing.length === 0) continue;
     out[i] = `${out[i]} ${missingFileNote(missing)}`;
@@ -102,9 +112,10 @@ export function labelMissingBareFileNames(lines: readonly string[], out: string[
  */
 export function labelMissingPathGlobs(lines: readonly string[], out: string[], root: string): number {
   let labelled = 0;
+  const plan = planSectionMask(lines); // a glob in a PLAN section is a target layout
   for (let i = 0; i < lines.length; i++) {
     if (!out[i]!.trim() || ALREADY_NOTED_RE.test(out[i]!)) continue;
-    if (DENIAL_RE.test(lines[i]!)) continue;
+    if (plan[i] || isExemptLine(lines[i]!)) continue;
     const missing = missingPathGlobs(lines[i]!, root);
     if (missing.length === 0) continue;
     out[i] = `${out[i]} ${missingPathGlobNote(missing)}`;
@@ -127,7 +138,7 @@ export function downgradeBareFileCitations(lines: readonly string[], out: string
   let downgraded = 0;
   for (let i = 0; i < lines.length; i++) {
     if (!out[i]!.trim() || ALREADY_NOTED_RE.test(out[i]!)) continue;
-    if (DENIAL_RE.test(lines[i]!)) continue;
+    if (isExemptLine(lines[i]!)) continue;
     const missing = missingBareFiles(lines[i]!, root);
     if (missing.length === 0) continue;
     out[i] = `${out[i]} ${missingFileNote(missing)}`;

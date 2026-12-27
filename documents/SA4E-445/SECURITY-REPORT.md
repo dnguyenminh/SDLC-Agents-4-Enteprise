@@ -1,5 +1,175 @@
 # 🔒 Security Assessment Report — SA4E-320
 
+> **Revision Note (2026-12-27):** Appended **Delta Security Review — SA4E-445 (Branch HEAD `6e558084`)** directly below. All prior SA4E-320 / SA4E-445 re-review sections (2026-11-27 and 2026-11-28, original 1,971 lines) are preserved intact below this section as the audit trail.
+
+## Delta Security Review — SA4E-445 (Branch HEAD 6e558084, 2026-12-27)
+
+### Document Metadata
+
+| Field | Value |
+|---|---|
+| Ticket | SA4E-445 |
+| Branch HEAD | `6e558084bcee8960be8c8e0bc3181f4efdf6ba9a` |
+| Review Date | 2026-12-27 |
+| Reviewer | Security Agent (static code review) |
+| Scope Commits | `27855728`, `b8ea631b`, `a523cb0f`, `9ba30037`, `0f2681c3`, `d707ba27`, `c78a31c3`, `33c37690`, `6e558084` |
+| Cross-Reference | `documents/SA4E-481/SECURITY-REVIEW.md` (`SEC-11`) |
+| Methodology | Direct source verification only (`file:line` anchored); no source code modified |
+
+### Executive Summary
+
+This delta review audits nine recent commits on branch HEAD `6e558084` spanning inline KB ingest, base64 bridge limits, migration backup deletion, `execute_dynamic_tool` in-chat approvals, global `mcp_servers` decoupling, `WORKSPACE↔PROJECT` scope transitions (`SA4E-481`), and durable job cancellation.
+
+No **Critical** vulnerabilities were introduced by these commits. However, **1 High** (cross-referenced from `SA4E-481 SEC-11` and confirmed in live code), **5 Medium**, **4 Low**, and **1 Informational** findings/notes were identified, alongside verified positive security controls (path-traversal protection in `DurableJobStore`, meta-tool recursion block, fail-closed approval hook on chained targets, and RBAC + CSRF/Origin + impersonation guards on `DELETE /backup/:backupId`).
+
+**Delta Risk Rating:** 🟠 **Medium-High** *(No Critical findings; address High/Medium items before release.)*
+
+| Severity | Count |
+|---|---:|
+| 🔴 Critical | 0 |
+| 🟠 High | 1 |
+| 🟡 Medium | 5 |
+| 🔵 Low | 4 |
+| ℹ️ Informational | 1 |
+
+### Findings Summary
+
+| ID | Commit(s) | Severity | OWASP | CWE | Title | Status |
+|---|---|---|---|---|---|---|
+| **SA4E-481 / SEC-11** *(re-verified)* | `33c37690` | 🟠 High | A02:2021 | CWE-200 / CWE-312 | `promoteEntry` (`WORKSPACE → PROJECT`) has no secret/PII scan or masking gate | **CONFIRMED** |
+| **DELTA-01** | `27855728` | 🟡 Medium | A01 / A08 | CWE-20 / CWE-290 | Inline-ingest `file_path` bypasses canonicalization/allowlist — KB metadata spoofing & `deleteStaleIngestFileData` overwrite | **NEW** |
+| **DELTA-02** | `b8ea631b` | 🟡 Medium | A04:2021 | CWE-400 / CWE-770 | `MAX_BASE64_PARAM_LENGTH = 20 * 1024 * 1024` enables memory amplification / DoS; nested `arguments.content_base64` bypasses `validateParams` cap | **NEW** |
+| **DELTA-03** | `a523cb0f` | 🟡 Medium | A09:2021 | CWE-778 | `deleteBackupRoute` deletes DB record **before** `BACKUP_DELETE` audit write (violates audit-first invariant) | **NEW** |
+| **DELTA-04** | `d707ba27`, `c78a31c3` | 🟡 Medium | A01:2021 | CWE-284 | Dropping `project_id` makes `mcp_servers` strictly global — supersedes `NEW-10` but widens blast radius for `MCP_ACCESS` / `allowedServers: ['*']` roles | **NEW / SUPERSEDES NEW-10** |
+| **DELTA-05** | `33c37690` | 🟡 Medium | A01:2021 | CWE-284 / CWE-639 | `promoteEntry(..., 'PROJECT')` allows omitted `projectId`, leaving `project_id` unchanged/`NULL`; `demoteEntry` skips `user_id`/`ref_name` scoping | **NEW** |
+| **DELTA-06** | `27855728` | 🔵 Low | A04 / A09 | CWE-20 / CWE-117 | Degenerate `content_base64` (e.g., `"===="`) decodes to `""` and falls through to `readWorkspaceText`; control chars (`\r`/`\n`) not stripped from `file_path` | **NEW** |
+| **DELTA-07** | `9ba30037` | 🔵 Low | A01:2021 | CWE-863 | Direct-call `checkApproval` fails **open** (`auto-approved`) when `options?.approvalHook` is omitted (headless), unlike chained `resolveChainedApproval` | **NEW** |
+| **DELTA-08** | `c78a31c3` | 🔵 Low | A05:2021 | CWE-755 | `dropMcpServersProjectId` creates `UNIQUE INDEX idx_mcp_servers_name` without deduplicating legacy same-name rows across projects (boot failure risk) | **NEW** |
+| **DELTA-09** | `6e558084` | 🔵 Low | A04:2021 | CWE-362 | `cancelDurableJob` marks paused/orphaned jobs via unawaited fire-and-forget async `store.get`→`save` without lock (race with `resumeDurableJobBackground`) | **NEW** |
+| **DELTA-10** | `a523cb0f` | ℹ️ Info | A05:2021 | CWE-1109 | Stale docstrings in `BackupRepository.ts:2-3` ("no delete path exists") and `migrations.ts:75` ("eight mutating routes"); `deleteBackupRoute` lacks target-DB check | **NEW** |
+
+---
+
+### Area-by-Area Verification & Evidence
+
+#### 1. Inline-Content Bypass Server Allowlist (`27855728`)
+
+- **Files verified:**
+  - `backend/src/modules/memory/dispatchers/ingest-file-path.ts:27-41`
+  - `backend/src/modules/memory/dispatchers/ingest-file-pipeline.ts:66-73,88,116`
+  - `backend/src/modules/memory/dispatchers/helpers.ts:47-51,74-99`
+- **No arbitrary LFI / No SSRF:**
+  - When `hasInlineIngestContent(a)` is `true` (`ingest-file-path.ts:27-31,38`), the path gate skips `resolveBaseDirPath`/`resolveLegacyFilePath` and only checks `filePath.includes('\0')` (`ingest-file-path.ts:39`).
+  - For non-markdown/text formats (`helpers.ts:86`) and degenerate markdown/text (`helpers.ts:83`), `resolvePath(filePath, workspace)` (`helpers.ts:47-51`) still enforces `resolveWithinWorkspace` (for relative paths) and `symlinkEscape(workspace, resolved)` (for all paths, including absolute). No SSRF path exists here.
+- **Findings:**
+  - **DELTA-01 (Medium — CWE-20 / CWE-290):** Because `ingest-file-path.ts:38-41` only rejects NUL bytes and calls `filePath.trim()`, a caller passing inline `content`/`content_base64` can supply an arbitrary `file_path` (e.g., another document's canonical path or `../../etc/passwd`). That unvalidated string is persisted verbatim as `source` (`ingest-file-pipeline.ts:116`) and passed to `deleteStaleIngestFileData(engine, scopeCtx, input.source)` (`ingest-file-pipeline.ts:88`), allowing spoofing of KB metadata/provenance and deletion of unrelated stale entries sharing the same `source`.
+  - **DELTA-06 (Low — CWE-20 / CWE-117):** `hasInlineIngestContent` checks `a.content_base64.trim().length > 0` (`ingest-file-path.ts:29`), not decoded byte length. Degenerate base64 such as `"===="` passes the check, decodes to `""` at `helpers.ts:82`, and falls through to `readWorkspaceText(filePath, workspace)` at `helpers.ts:83` — violating the "never reads disk" invariant (still workspace-contained by `resolvePath`, so not arbitrary host LFI). Additionally, `\r`/`\n` control characters in `file_path` are not stripped (potential log-injection hygiene issue if logged raw).
+- **Remediation:**
+  - Normalize and reject control characters (`[\x00-\x1f\x7f]`) and traversal segments in inline `file_path`, or tag inline-sourced entries with a distinct provenance prefix/flag so `deleteStaleIngestFileData` cannot evict server-read entries.
+  - Validate that `Buffer.from(contentBase64, 'base64').length > 0` inside `readFileContent` and fail closed (`{ ok: false, response: 'Error: empty decoded content_base64' }`) instead of falling back to `readWorkspaceText` when inline content was supplied.
+
+#### 2. `MAX_BASE64_PARAM_LENGTH = 20 * 1024 * 1024` (`b8ea631b`)
+
+- **File verified:** `extension/src/pi-agent/extensions/tool-definitions.ts:108-126`
+- **Finding DELTA-02 (Medium — CWE-400 / CWE-770):**
+  - `MAX_BASE64_PARAM_LENGTH` is set to `20 * 1024 * 1024` chars (~15 MB raw decoded) at `tool-definitions.ts:109` and applied in `validateParams` at `tool-definitions.ts:121` solely when `key === "content_base64"`.
+  - **Memory amplification risk:** Multiple concurrent calls inflate V8 heap usage across JSON parsing/serialization in the Pi extension, MCP transport serialization, `Buffer.from(contentBase64, 'base64')` decoding (`helpers.ts:82`), and downstream RAG chunking/embedding (3×–5× peak memory per payload).
+  - **Nested bypass note:** `validateParams` (`tool-definitions.ts:120-124`) iterates only top-level `Object.entries(params)`. When `execute_dynamic_tool` wraps `content_base64` inside `params.arguments` (an `object`), the cap is not enforced by `validateParams` at all.
+- **Remediation:**
+  - Add a concurrency semaphore / aggregate in-flight byte budget on the bridge for large `content_base64` payloads (e.g., max 1–2 concurrent uploads or 32 MB total in-flight).
+  - Recursively validate nested `params.arguments` strings in `validateParams`, and perform a lightweight base64 alphabet/length check before allocating decode buffers.
+
+#### 3. `BACKUP_DELETE` Audit Action & Stale Backup Record Deletion (`a523cb0f`)
+
+- **Files verified:**
+  - `backend/src/server/routes/admin/migrations.ts:75-86`
+  - `backend/src/server/routes/admin/migrations-auth.ts:43-84`
+  - `backend/src/server/routes/admin/migrations-handlers-backup.ts:187-196`
+  - `backend/src/modules/memory/migrations/console/backup/BackupRepository.ts:2-3,42-48`
+  - `backend/src/modules/memory/migrations/console/audit/MigrationAudit.ts:2-4,11-15,50-67`
+- **Verified positive controls:**
+  - `DELETE /api/admin/migrations/backup/:backupId` is mounted with `write` guard (`migrations.ts:79`), enforcing: Bearer auth (`ctx.requireAuth`), `RBAC_MANAGE` permission (`migrations-auth.ts:45-47`), `x-sa4e-admin-action: migrations` header (`migrations-auth.ts:73`), matching `Origin` host (`migrations-auth.ts:57-66`), impersonation refusal (`migrations-auth.ts:79`), 30/min/user rate limit (`migrations.ts:74`), and `Cache-Control: no-store` (`migrations.ts:27-34,94-95`).
+  - `BackupRepository.delete` (`BackupRepository.ts:43-48`) uses parameterized SQL (`WHERE backup_id = ?`) and **never deletes any file from disk** → zero path-traversal / arbitrary file-delete risk.
+  - `BACKUP_DELETE` is registered in `MIGRATION_ACTIONS` (`MigrationAudit.ts:13`).
+- **Findings:**
+  - **DELTA-03 (Medium — CWE-778):** `deleteBackupRoute` (`migrations-handlers-backup.ts:190-194`) executes `await svc.backupRepo.delete(backupId)` **before** `await svc.audit.record(auditActorOf(user), 'BACKUP_DELETE', ...)`. This violates the audit-first contract documented in `MigrationAudit.ts:2-4` (*"Write failures surface as AUDIT_FAILED so no change happens unaudited"*). If `audit.record()` throws `AUDIT_FAILED`, the `migration_backups` row is already permanently deleted without an audit record.
+  - **DELTA-10 (Info — CWE-1109):** `BackupRepository.ts:2-3` still states *"Insert and read only; no update or delete path exists"* and `migrations.ts:75` still says *"The eight mutating routes"* (there are now 10). `deleteBackupRoute` also does not verify that the deleted `backupId` belongs to the current target database.
+- **Remediation:**
+  - Verify `existing = await svc.backupRepo.get(backupId)` first, write the `BACKUP_DELETE` audit record (throwing `AUDIT_FAILED` before mutation if persistence fails), and only then execute `svc.backupRepo.delete(backupId)`.
+  - Optionally check `existing.databaseName === target.database` and validate `backupId` format. Update stale comments in `BackupRepository.ts:2-3` and `migrations.ts:75`.
+
+#### 4. `execute_dynamic_tool` In-Chat Approval Flow & Meta-Tool Rejection (`9ba30037`, `0f2681c3`)
+
+- **Files verified:**
+  - `extension/src/pi-agent/extensions/bridge-target-policy.ts:25-90`
+  - `extension/src/pi-agent/extensions/bridge-execute-handler.ts:43-58,116-162`
+  - `extension/src/pi-workflow/session-host/bridge-tool-approval.ts:20-72`
+- **Verified positive controls:**
+  - **Meta-tool rejection (`0f2681c3`):** `isMalformedToolTarget` (`bridge-target-policy.ts:47-51`) enforces `/^[A-Za-z][A-Za-z0-9_]*$/`, rejects `__` transport prefixes, and rejects `isDiscoveryTool(name)` (`find_tools` / `execute_dynamic_tool`), preventing recursive chaining.
+  - **Fail-closed chained flow:** `resolveChainedApproval` (`bridge-target-policy.ts:81-90`) returns `'unavailable'` when `approvalHook` is absent; `bridge-execute-handler.ts:151-159` denies on both `'denied'` and `'unavailable'`.
+  - **Fail-closed hook:** `createBridgeToolApprovalHook` (`bridge-tool-approval.ts:57-72`) catches exceptions and returns `false`, treats `scope === 'deny'` as `false`, and caps argument preview values to `120` chars (`MAX_VALUE_PREVIEW = 120` at line 20).
+- **Finding DELTA-07 (Low — CWE-863):**
+  - On the **direct** (non-chained) path, `checkApproval` (`bridge-execute-handler.ts:53-59`) returns `{ approved: true, decision: "auto-approved" }` when `!options?.approvalHook` (line 56). This is fail-**open** in headless/test hosts for direct mutating calls (`mem_ingest`, `mem_ingest_file`, `mem_ingest_files`), inconsistent with the fail-closed chained policy.
+- **Remediation:**
+  - Change line 56 of `bridge-execute-handler.ts` to fail closed (`return { approved: false, decision: "denied" }`) when `bridgeRequiresApproval(toolName)` is true and `options?.approvalHook` is absent (updating headless test fixtures that intentionally invoke mutating tools).
+
+#### 5. `mcp_servers` Decoupling & Drop `project_id` (`d707ba27`, `c78a31c3`)
+
+- **Files verified:**
+  - `backend/src/database/schema-registry/ensure-sa4e-215.ts:62-80`
+  - `backend/src/server/routes/admin/mcp-crud-create.ts:45-146`
+  - `backend/src/server/routes/admin/mcp-crud-delete.ts:27-46`
+  - `backend/src/server/routes/mcp/mcp-servers-list.ts:23-58`
+- **Relation to prior findings (`HIGH-01`, `NEW-10`):**
+  - `HIGH-01` (unauthenticated local write to `/api/mcp-servers/*`) is **orthogonal** to `mcp_servers.project_id` — it tracks auth middleware on `/api/mcp-servers/*`, not database tenant columns.
+  - `NEW-10` (unscoped `mcp_servers` read/write/delete when `projectId` was omitted) is **superseded by design**: `project_id` has been removed from the table schema, repository, and routes so MCP servers are strictly global.
+- **Findings:**
+  - **DELTA-04 (Medium — CWE-284, Supersedes `NEW-10`):** With `project_id` dropped, every server in `mcp_servers` is globally visible/manageable to any principal holding `MCP_ACCESS` (or admin `allowAdd`/`allowRemove`) unless explicitly restricted by `allowedServers`. Roles configured with `allowedServers: ['*']` now have instance-wide reach across all MCP servers and their configurations.
+  - **DELTA-08 (Low — CWE-755):** `dropMcpServersProjectId` (`ensure-sa4e-215.ts:63-80`) runs `CREATE UNIQUE INDEX IF NOT EXISTS idx_mcp_servers_name ON mcp_servers (name)` without pre-checking/deduplicating legacy databases where two different projects previously registered the same `name`. Upgrade boot will throw and fail startup on such databases.
+- **Remediation:**
+  - Ensure operators audit `allowedServers` grants across roles (avoid `'*'` for non-admin roles) and document the global-only MCP server model.
+  - Add a pre-index duplicate check/warning (or deterministic disambiguation) in `dropMcpServersProjectId` before creating `idx_mcp_servers_name`.
+
+#### 6. `SA4E-481` Cross-Reference (`33c37690`)
+
+- **Files verified:**
+  - `backend/src/modules/memory/engine/MemoryEngineScopeTools.ts:21-75`
+  - `documents/SA4E-481/SECURITY-REVIEW.md`
+- **Findings:**
+  - **SA4E-481 / SEC-11 (High — CWE-200 / CWE-312, CONFIRMED in live code):** `promoteEntry` (`MemoryEngineScopeTools.ts:21-52`) promotes `WORKSPACE → PROJECT` (lines 26, 35-44) with **no secret/PII scan or masking gate** before updating `scope = 'PROJECT'`. Transient API keys/tokens/PII in feature-branch `WORKSPACE` entries would be exposed to all project members upon promotion.
+  - **DELTA-05 (Medium — CWE-284 / CWE-639):** At `MemoryEngineScopeTools.ts:35-44`, if `promoteEntry(entryId, 'PROJECT')` is called without `projectId`, it falls through to the `else` branch (line 41) and sets `scope = 'PROJECT'` while leaving `project_id` as `NULL` (or its prior value). Similarly, `demoteEntry` (`MemoryEngineScopeTools.ts:54-75`) transitions `PROJECT → WORKSPACE | USER` without verifying/setting `user_id` or `ref_name`, and neither method enforces caller authorization internally (relying strictly on callers).
+- **Remediation:**
+  - Enforce the secret/PII scan & masking gate required by `SA4E-481 SEC-11` before `promoteEntry` updates `scope` to `'PROJECT'`.
+  - Reject `promoteEntry(entryId, 'PROJECT', projectId)` when `projectId` is missing/empty (return `false` or throw validation error), and require explicit target ownership context on `demoteEntry` to `USER`.
+
+#### 7. `durable-job-registry.ts` Cancel Paused/Orphaned (`6e558084`)
+
+- **Files verified:**
+  - `extension/src/pi-workflow/jobs/durable-job-registry.ts:141-150`
+  - `extension/src/pi-workflow/jobs/durable-job-store.ts:16-34,89-112`
+- **Verified positive control:**
+  - `DurableJobStore.fileFor(jobId)` (`durable-job-store.ts:29-34`) validates `jobId` against `/^[A-Za-z0-9][A-Za-z0-9._-]*$/` (`JOB_ID_PATTERN`, line 17) before calling `path.join(this.jobsDir(), ...)`. Path separators (`/`, `\`), leading `.`, and `..` traversal segments are strictly rejected. All writes use same-directory temp files + atomic `rename` (`durable-job-store.ts:89-112`).
+- **Finding DELTA-09 (Low — CWE-362):**
+  - `cancelDurableJob` (`durable-job-registry.ts:145-149`) performs `void rt.store.get(jobId).then(async (rec) => { ... await rt.store.save(rec); })` as an unawaited fire-and-forget chain with no per-job lock against `resumeDurableJobBackground` or concurrent checkpoints. A concurrent `resume` could overwrite `status = 'cancelled'` with `'running'`, and persistence errors are only logged via `debugError`.
+- **Remediation:**
+  - Return a `Promise<boolean>` from `cancelDurableJob` (or serialize per-`jobId` mutations inside `WorkspaceRuntime`) and re-check `!rt.runner.isRunning(jobId)` right before calling `rt.store.save(rec)`.
+
+### Delta Remediation Priority
+
+| Priority | Finding | Effort | Impact |
+|---|---|---|---|
+| 1 | **SA4E-481 / SEC-11** — secret/PII gate on `WORKSPACE → PROJECT` promotion | Medium | Prevents leaking branch-local secrets to all project members |
+| 2 | **DELTA-03** — move `BACKUP_DELETE` audit write **before** `backupRepo.delete` | Low | Restores strict audit-first guarantee on destructive admin action |
+| 3 | **DELTA-05** — require non-empty `projectId` on `promoteEntry(..., 'PROJECT')` | Low | Prevents orphaned `scope='PROJECT'` rows with `project_id IS NULL` |
+| 4 | **DELTA-01** — sanitize/validate inline `file_path` & isolate `deleteStaleIngestFileData` | Low | Blocks KB provenance spoofing & unintended stale-entry eviction |
+| 5 | **DELTA-02** — concurrency/budget cap + recursive `validateParams` for `content_base64` | Medium | Mitigates memory amplification / DoS on extension & backend |
+| 6 | **DELTA-04** — audit `allowedServers` role grants (avoid `'*'` for non-admins) | Low | Limits blast radius of globalized `mcp_servers` |
+| 7 | **DELTA-06 / 07 / 08 / 09 / 10** — degenerate b64 fail-closed, direct `checkApproval` fail-closed, legacy index dedupe check, job cancel serialization, stale comments | Low | Hardening & reliability |
+
+---
+
+## Prior Baseline (Preserved Intact)
+
 ## Re-review 2026-11-27
 
 > **Kết luận:** lần rà soát này kiểm chứng lại **toàn bộ** claim của bản report cũ bằng source hiện tại; KB/memory không được dùng làm nguồn finding. Cụm **5/5 finding FastAPI** mà RUN-LOG #96 (SA4E-445) nhắc tới — **S-1, S-2, S-3, S-4, S-5** — **không đứng vững**: 5/5 đều **REFUTED** (file/symbol được cite không tồn tại, hoặc behavior đã thay đổi). 5 claim ID còn lại của bản cũ (**#1, #2, #4, S-6, S-7**) cũng được re-anchor: **#1 và #4 là cùng một issue** (gộp thành **MED-02**), **#2 → INFO-01**, **S-6 → MED-01** (CONFIRMED, re-anchored), **S-7 → LOW-01** (CORRECTED). Tổng cộng bản cũ có **10 claim ID / 9 issue độc lập**; không claim nào được giữ nguyên mà không re-anchor.

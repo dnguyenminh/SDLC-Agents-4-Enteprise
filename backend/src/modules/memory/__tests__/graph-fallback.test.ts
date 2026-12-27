@@ -1,15 +1,16 @@
 /**
- * SA4E-89 — Unit tests for graph fallback in mem_search.
- * Verifies: Pega pattern detection, node type inference, result conversion,
- * and end-to-end fallback execution with mocked GraphService.
+ * SA4E-89 — Unit tests for the graph-fallback PURE FUNCTIONS.
+ * Verifies: Pega pattern detection, node type inference, result conversion.
+ * (executeGraphFallback execution tests live in graph-fallback-execute.test.ts;
+ *  real-adapter project isolation lives in graph-fallback-scope.test.ts —
+ *  split to respect the 200-line file budget, BR-18.)
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   isPegaQuery,
   inferNodeType,
   graphNodeToResult,
-  executeGraphFallback,
 } from '../dispatchers/graph-fallback.js';
 import type { GraphNode } from '../../kb-graph/service/constants.js';
 
@@ -126,89 +127,5 @@ describe('graphNodeToResult', () => {
     const result = graphNodeToResult(mockNode);
     expect(() => new Date(result.created_at)).not.toThrow();
     expect(new Date(result.created_at).toISOString()).toBe(result.created_at);
-  });
-});
-
-// --- executeGraphFallback (with mocked globalThis) ---
-
-describe('executeGraphFallback', () => {
-  const mockNodes: GraphNode[] = [
-    { id: 'n1', label: 'ProcessClaim', type: 'FUNCTION', tier: 'SHARED', x: 0, y: 0, z: 0, level: 1, clusterId: null },
-    { id: 'n2', label: 'ValidateClaim', type: 'FUNCTION', tier: 'SHARED', x: 1, y: 1, z: 1, level: 1, clusterId: null },
-  ];
-
-  const mockEdges = [
-    { source: 'n1', target: 'n3', weight: 0.8, type: 'CALLS' },
-    { source: 'n2', target: 'n4', weight: 0.6, type: 'RELATED_TO' },
-  ];
-
-  const mockNeighbors: GraphNode[] = [
-    { id: 'n3', label: 'ClaimHandler', type: 'CLASS', tier: 'SHARED', x: 2, y: 2, z: 2, level: 0, clusterId: null },
-    { id: 'n4', label: 'ClaimValidator', type: 'CLASS', tier: 'SHARED', x: 3, y: 3, z: 3, level: 0, clusterId: null },
-  ];
-
-  beforeEach(() => {
-    (globalThis as any).__sqliteGraphService = {
-      searchNodes: vi.fn()
-        .mockResolvedValueOnce(mockNodes)
-        .mockResolvedValueOnce([...mockNodes, ...mockNeighbors]),
-      getEdgesForNodeIds: vi.fn().mockResolvedValue(mockEdges),
-    };
-  });
-
-  afterEach(() => {
-    delete (globalThis as any).__sqliteGraphService;
-  });
-
-  it('returns empty array when graph service is unavailable', async () => {
-    delete (globalThis as any).__sqliteGraphService;
-    const results = await executeGraphFallback('ProcessClaim');
-    expect(results).toEqual([]);
-  });
-
-  it('returns empty array when graph search finds no nodes', async () => {
-    (globalThis as any).__sqliteGraphService = {
-      searchNodes: vi.fn().mockResolvedValue([]),
-      getEdgesForNodeIds: vi.fn().mockResolvedValue([]),
-    };
-    const results = await executeGraphFallback('NonExistentRule');
-    expect(results).toEqual([]);
-  });
-
-  it('returns direct match results with score 0.5', async () => {
-    const results = await executeGraphFallback('ProcessClaim');
-    const directHits = results.filter(r => r.score === 0.5);
-    expect(directHits.length).toBe(2);
-    expect(directHits[0].summary).toBe('ProcessClaim');
-    expect(directHits[0].source).toBe('graph_fallback');
-  });
-
-  it('includes expanded neighbor results with score 0.3', async () => {
-    const results = await executeGraphFallback('ProcessClaim');
-    const neighborHits = results.filter(r => r.score === 0.3);
-    expect(neighborHits.length).toBeGreaterThan(0);
-  });
-
-  it('deduplicates nodes between direct hits and neighbors', async () => {
-    const results = await executeGraphFallback('ProcessClaim');
-    const ids = results.map(r => r.id);
-    const uniqueIds = new Set(ids);
-    expect(ids.length).toBe(uniqueIds.size);
-  });
-
-  it('gracefully handles graph service errors', async () => {
-    (globalThis as any).__sqliteGraphService = {
-      searchNodes: vi.fn().mockRejectedValue(new Error('DB connection lost')),
-      getEdgesForNodeIds: vi.fn().mockResolvedValue([]),
-    };
-    const results = await executeGraphFallback('ProcessClaim');
-    expect(results).toEqual([]);
-  });
-
-  it('all results have source: "graph_fallback"', async () => {
-    const results = await executeGraphFallback('ProcessClaim');
-    for (const r of results) {
-      expect(r.source).toBe('graph_fallback');
-    }
   });
 });

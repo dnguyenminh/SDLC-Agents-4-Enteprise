@@ -54,13 +54,10 @@ describe('FunctionalMapProvider cap pressure (UT-27, AF-1)', () => {
       for (let i = 0; i < 60; i++) {
         const dir = path.join(bigRoot, `mod${i}`, 'sub');
         fs.mkdirSync(dir, { recursive: true });
-        for (let f = 0; f < 12; f++) {
-          fs.writeFileSync(path.join(dir, `module-file-with-a-deliberately-long-name-${i}-${f}.ts`), `// module ${i}\n`);
-        }
+        for (let f = 0; f < 12; f++) fs.writeFileSync(path.join(dir, `module-file-with-a-deliberately-long-name-${i}-${f}.ts`), `// module ${i}\n`);
       }
       const provider = new FunctionalMapProvider({
-        modulePriorityOrder: ['mod0', 'mod1', 'mod2'],
-        keySymbolsFor: () => ['k1', 'k2', 'k3', 'k4', 'k5'],
+        modulePriorityOrder: ['mod0', 'mod1', 'mod2'], keySymbolsFor: () => ['k1', 'k2', 'k3', 'k4', 'k5'],
       });
       const section = provider.buildSection(bigRoot, 'Workspace root: big');
       expect(section).toBeDefined();

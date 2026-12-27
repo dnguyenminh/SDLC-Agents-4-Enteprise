@@ -11,6 +11,7 @@ import { embedSnapshotChunks } from '../chunking/embedding-pipeline.js';
 import { safeWorkspaceLoader } from './snapshot-workspace-loader.js';
 import type { PipelineStageContext, StageHandler } from './pipeline-types.js';
 import type { SnapshotStageSharedState } from './snapshot-stages-core.js';
+import { isRelationshipKind } from '../graph/relationship-kinds.js';
 
 export { createStageEHandlers } from './snapshot-manifest-probe.js';
 
@@ -22,6 +23,11 @@ function mapRelKind(kind: string): V6RelKind | null {
   if (k === 'imports') return 'IMPORTS';
   if (k === 'inherits' || k === 'implements' || k === 'extends') return 'INHERITS';
   if (k === 'uses' || k === 'decorates') return 'USES';
+  // SA4E-454: the V6 snapshot model only has 4 buckets. Every other canonical
+  // kind (references, dml, soql, trigger-on, wire, apex-import) is a dependency
+  // edge and maps to USES so it is not silently dropped from the snapshot.
+  // The original kind is kept in the relationship_evidence excerpt.
+  if (isRelationshipKind(k)) return 'USES';
   return null;
 }
 

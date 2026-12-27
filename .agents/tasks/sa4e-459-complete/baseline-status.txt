@@ -1,0 +1,30 @@
+ M .code-intel/peer-worker-debug.log
+ M .pi/economizer/cost-ledger.jsonl
+ M .pi/economizer/cost-summary.json
+ M .pi/economizer/envelope.json
+ M .pi/economizer/tool-evidence.json
+ M documents/SA4E-190/STATUS.json
+ M documents/SA4E-460/RUN-LOG.md
+ M documents/SA4E-461/RUN-LOG.md
+ M documents/SA4E-461/STATUS.json
+ M documents/SA4E-467/evidence/kb-vector-api-evidence.json
+ M documents/SA4E-467/evidence/kb-vector-migrate-plan.report.json
+ M extension/resources/.sdlc-checksums.json
+ M extension/src/pi-workflow/peer/delegation-budget.ts
+ M extension/src/pi-workflow/peer/envelope.ts
+ M extension/src/pi-workflow/peer/worker-budget.ts
+ M extension/src/pi-workflow/peer/worker-work-loop-run.ts
+?? .code-intel/steering/coordinator-hygiene.md
+?? .pi/cache/
+?? adapter-legacy-turns.ts
+?? adapter-session-turns.ts
+?? documents/SA4E-459/FULL-REVIEW-REPORT.md
+?? documents/SA4E-459/SDLC-AUDIT-REPORT.md
+?? documents/SA4E-459/ac-verification-parts/_468-desc.txt
+?? documents/SA4E-459/ac-verification-parts/_468-jira.raw.txt
+?? documents/SA4E-459/ac-verification-parts/epic-description.md
+?? documents/SA4E-461/UG.md
+?? documents/SA4E-461/test_export.txt
+?? documents/_scratch/sa4e463/
+?? extension/src/pi-workflow/peer/__tests__/worker-stop-rules.test.ts
+?? extension/src/pi-workflow/peer/worker-stop-rules.ts

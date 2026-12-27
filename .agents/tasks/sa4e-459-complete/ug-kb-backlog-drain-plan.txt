@@ -1,0 +1,55 @@
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:backlog:drain:plan
+> tsx scripts/kb-backlog/drain-backlog.mjs --dry-run
+
+argv: ["--dry-run"] · env: KB_BACKLOG_MODE=- KB_BACKLOG_TARGET_DB=sa4e_db_uat KB_BACKLOG_ALLOW_WRITE=- KB_BACKLOG_ALLOW_PROD=- KB_BACKLOG_BACKUP_VERIFIED=- KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=- KB_BACKLOG_LIMIT=- KB_BACKLOG_BATCH_SIZE=- KB_BACKLOG_CONCURRENCY=- KB_BACKLOG_TASK_TYPE=- KB_BACKLOG_PROJECT=- · mode: PLAN
+{
+  "mode": "PLAN",
+  "projectScope": "",
+  "taskTypes": [
+    "TAG_ENRICHMENT",
+    "CODE_ENRICHMENT"
+  ],
+  "passes": [],
+  "requeued": 0,
+  "deadLettered": 0,
+  "skippedTerminal": 0,
+  "skippedContextOverflow": 0,
+  "skippedDuplicateLive": 0,
+  "skippedUnhashable": 0,
+  "failedByClass": {
+    "symbol_not_found": 292,
+    "duplicate_live": 49,
+    "context_overflow": 14886,
+    "network": 91,
+    "provider_5xx": 53,
+    "invalid_utf8": 1
+  },
+  "failedDeadLettered": 70,
+  "failedNonTerminal": 15302,
+  "pendingByType": {
+    "CODE_ENRICHMENT": 3911,
+    "TAG_ENRICHMENT": 5223
+  },
+  "backlogDeferred": 0,
+  "duplicateLiveTasks": 1,
+  "liveRowsWithoutHash": 468,
+  "measuredAt": "2026-12-24T17:08:11.197Z",
+  "candidates": {
+    "scanned": 0,
+    "actionable": 0,
+    "skippedContextOverflow": 0,
+    "scanTruncated": false,
+    "byClass": {}
+  },
+  "allowContextOverflow": false,
+  "contextOverflowPolicy": "the context_overflow rows are NOT re-queued: the conservative token estimator (3.0 chars/token) must be DEPLOYED in the RUNNING backend first — set KB_BACKLOG_ALLOW_CONTEXT_OVERFLOW=1 to acknowledge that and include them",
+  "concurrency": 2,
+  "engine": {
+    "database": "sa4e_db_uat",
+    "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "endpoint": "database.json:sa4e_db_uat",
+    "target": "uat"
+  }
+}
+

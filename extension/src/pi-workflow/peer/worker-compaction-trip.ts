@@ -18,7 +18,9 @@
  *
  * (Split out of worker-context-compaction.ts — one concern per file.)
  */
+import { usableFromNCtx } from '../../pi-agent/proportional-budget.js';
 import { isHeadroomStop } from './worker-work-loop-policy.js';
+import { CONTEXT_TIER_16K, exceedsWindowTier } from '../session-host/window-scaling-policy.js';
 import type { WorkerLoopState, WorkerTurnResult } from './worker-work-loop-types.js';
 
 /** The canonical reason of a context-brake trip. */
@@ -42,8 +44,10 @@ export function isHeadroomTrip(result: WorkerTurnResult | undefined): boolean {
  * DELEGATES to `isCompactionTripFor` (the old second copy of the rule —
  * `cutTurnWithThinking` — is GONE ⇒ the two can never drift apart).
  */
-export function needsCompactionForTurn(state: WorkerLoopState): boolean {
-  return isCompactionTripFor(state.result, state.lastThinking);
+export function needsCompactionForTurn(
+  state: WorkerLoopState, ctx?: { usedTokens?: number; nCtx?: number },
+): boolean {
+  return isCompactionTripFor(state.result, state.lastThinking, ctx);
 }
 
 /** The canonical reason of a compaction trip (the user-facing event). */
@@ -51,12 +55,29 @@ export function compactionReason(state: WorkerLoopState): string {
   return isHeadroomTrip(state.result) ? HEADROOM_TRIP_REASON : THINKING_BUDGET_TRIP_REASON;
 }
 
-/** True when the turn is a COMPACTION trip (the brake OR a cut turn with thinking). */
-export function isCompactionTripFor(turn: WorkerTurnResult | undefined, thinking?: string): boolean {
+/**
+ * True when the turn is a COMPACTION trip (the brake OR a cut turn with thinking).
+ *
+ * SA4E-454 dot 8.5 Muc 1 — the 80% HIGH-WATER of a HIGH window (`nCtx > 16384`):
+ * a CUT turn below 80% usable is NOT a compaction trip — the placeholder digest
+ * it produced was pure noise and the loop then LOCKED every tool (live
+ * `dfbfb54d`: 9/11 workers aborted at 35–58% with `11.4K / 32.8K` context).
+ * The thinking-cap continue path (Muc 3) owns those turns instead. `ctx`
+ * undefined or `nCtx <= 16384` keeps the HM1 contract BYTE-EXACT.
+ */
+export function isCompactionTripFor(
+  turn: WorkerTurnResult | undefined, thinking?: string,
+  ctx?: { usedTokens?: number; nCtx?: number },
+): boolean {
   if (isHeadroomTrip(turn)) return true;
   const stop = turn?.stopReason;
   if (stop !== 'aborted' && stop !== 'length') return false;
-  return (thinking ?? '').trim().length > 0;
+  if (!(thinking ?? '').trim().length) return false;
+  if (ctx && typeof ctx.nCtx === 'number'
+    && exceedsWindowTier(ctx.nCtx, CONTEXT_TIER_16K) && ctx.usedTokens !== undefined) {
+    if (ctx.usedTokens < Math.floor(usableFromNCtx(ctx.nCtx) * 0.80)) return false;
+  }
+  return true;
 }
 
 /** True when the turn is a COMPACTION trip (the brake OR a cut turn with thinking). */

@@ -33,6 +33,20 @@ let activeReplyHydrated: { unsub: () => void } | undefined;
 let activeContext: { unsub: () => void } | undefined;
 
 /**
+ * SA4E-454 dot 8: the threshold from the REAL percentage (mirrors the
+ * tracker's tiers) — was hardcoded "safe", so a worker at 97% still showed
+ * green.
+ */
+function contextThresholdOf(tokenCount: number, maxTokens: number): string {
+  if (maxTokens <= 0) return "safe";
+  const pct = (tokenCount / maxTokens) * 100;
+  if (pct >= 95) return "full";
+  if (pct >= 80) return "critical";
+  if (pct >= 60) return "warning";
+  return "safe";
+}
+
+/**
  * SA4E-445 FIX — the WORKER tab's context usage → `tab:contextUpdate`.
  *
  * The panel only ever reported its OWN tab, so a worker tab's gauge stayed
@@ -52,7 +66,7 @@ function wirePeerContext(sendToWebview: SendToWebview): () => void {
           percentage: event.maxTokens > 0
             ? Math.min(100, Math.round((event.tokenCount / event.maxTokens) * 100))
             : 0,
-          threshold: "safe",
+          threshold: contextThresholdOf(event.tokenCount, event.maxTokens),
         },
       } as ChatExtToWebviewMessage);
     } catch (err) {
@@ -86,73 +100,90 @@ function wirePeerThinkingLive(sendToWebview: SendToWebview): () => void {
   });
 }
 
+/** Forward one `chat:peerInbound` event; a dead panel never breaks the runtime. */
+function forwardInbound(sendToWebview: SendToWebview): () => void {
+  return onPeerInbound((event) => {
+    try {
+      sendToWebview({
+        type: "chat:peerInbound",
+        tabId: event.tabId,
+        fromTabId: event.fromTabId,
+        fromAgentName: event.agentName,
+        taskId: event.taskId,
+        preview: event.preview,
+        message: event.message,
+        taskKbId: event.taskKbId,
+      } as ChatExtToWebviewMessage);
+    } catch { /* a dead panel view must never break the runtime */ }
+  });
+}
+
+/** Forward one `chat:peerTurnSettled` event. */
+function forwardSettled(sendToWebview: SendToWebview): () => void {
+  return onPeerTurnSettled((event) => {
+    try {
+      sendToWebview({
+        type: "chat:peerTurnSettled",
+        tabId: event.tabId,
+        taskId: event.taskId,
+        ok: event.ok,
+        text: event.text,
+        error: event.error,
+        parentTabId: (event as { parentTabId?: string }).parentTabId,
+      } as ChatExtToWebviewMessage);
+    } catch { /* a dead panel view must never break the runtime */ }
+  });
+}
+
+/** Forward one `chat:workingStatus` progress event. */
+function forwardProgress(sendToWebview: SendToWebview): () => void {
+  return onPeerProgress((event) => {
+    try {
+      sendToWebview({ type: "chat:workingStatus", working: true, label: event.message } as ChatExtToWebviewMessage);
+    } catch { /* a dead panel view must never break the runtime */ }
+  });
+}
+
+/**
+ * SA4E-445: worker tool activity → chat:toolCall / chat:toolCallUpdate
+ * stamped with the WORKER tab id, so the sub-agent transcript shows and
+ * exports the same tool blocks a main chat turn produces.
+ */
+function forwardToolLive(sendToWebview: SendToWebview): () => void {
+  return onPeerToolLive((event) => {
+    try {
+      forwardToolLiveEvent((msg) => {
+        sendToWebview({ ...msg, originTabId: event.tabId } as ChatExtToWebviewMessage);
+      }, event.event);
+    } catch { /* a dead panel view must never break the runtime */ }
+  });
+}
+
+/** Latest panel wins — never more than one subscription per event. */
+function unsubAllActive(): void {
+  activeInbound?.unsub();
+  activeSettled?.unsub();
+  activeProgress?.unsub();
+  activeToolLive?.unsub();
+  activeThinkingLive?.unsub();
+  activeReplyHydrated?.unsub();
+  activeContext?.unsub();
+}
+
 export function wirePeerInboundBridge(sendToWebview: SendToWebview): void {
   if (wired.has(sendToWebview)) return;
   wired.add(sendToWebview);
   try {
-    activeInbound?.unsub(); // latest panel wins — never more than one subscription
-    activeSettled?.unsub();
-    activeProgress?.unsub();
-    activeToolLive?.unsub();
-    activeThinkingLive?.unsub();
-    activeReplyHydrated?.unsub();
-    activeContext?.unsub();
-    const unsubInbound = onPeerInbound((event) => {
-      try {
-        sendToWebview({
-          type: "chat:peerInbound",
-          tabId: event.tabId,
-          fromTabId: event.fromTabId,
-          fromAgentName: event.agentName,
-          taskId: event.taskId,
-          preview: event.preview,
-          message: event.message,
-          taskKbId: event.taskKbId,
-        } as ChatExtToWebviewMessage);
-      } catch { /* a dead panel view must never break the runtime */ }
-    });
-    const unsubSettled = onPeerTurnSettled((event) => {
-      try {
-        sendToWebview({
-          type: "chat:peerTurnSettled",
-          tabId: event.tabId,
-          taskId: event.taskId,
-          ok: event.ok,
-          text: event.text,
-          error: event.error,
-          parentTabId: (event as { parentTabId?: string }).parentTabId,
-        } as ChatExtToWebviewMessage);
-      } catch { /* a dead panel view must never break the runtime */ }
-    });
-    const unsubProgress = onPeerProgress((event) => {
-      try {
-        sendToWebview({
-          type: "chat:workingStatus",
-          working: true,
-          label: event.message,
-        } as ChatExtToWebviewMessage);
-      } catch { /* a dead panel view must never break the runtime */ }
-    });
-    // SA4E-445: worker tool activity → chat:toolCall / chat:toolCallUpdate
-    // stamped with the WORKER tab id, so the sub-agent transcript shows and
-    // exports the same tool blocks a main chat turn produces.
-    const unsubToolLive = onPeerToolLive((event) => {
-      try {
-        forwardToolLiveEvent((msg) => {
-          sendToWebview({ ...msg, originTabId: event.tabId } as ChatExtToWebviewMessage);
-        }, event.event);
-      } catch { /* a dead panel view must never break the runtime */ }
-    });
+    unsubAllActive();
+    activeInbound = { unsub: forwardInbound(sendToWebview) };
+    activeSettled = { unsub: forwardSettled(sendToWebview) };
+    activeProgress = { unsub: forwardProgress(sendToWebview) };
+    activeToolLive = { unsub: forwardToolLive(sendToWebview) };
     activeThinkingLive = { unsub: wirePeerThinkingLive(sendToWebview) };
     // SA4E-445 FIX: the worker tab's context gauge (`tokenCount: 0` before).
     activeContext = { unsub: wirePeerContext(sendToWebview) };
-    // SA4E-445 Z5: the inbound reply envelope → `chat:peerReplyHydrated` with
-    // the FULL text (the user never sees only a KB id).
+    // SA4E-445 Z5: the inbound reply envelope → full text for the user.
     activeReplyHydrated = { unsub: wirePeerReplyHydrationBridge(sendToWebview) };
     wirePeerActivityBridge(sendToWebview);
-    activeInbound = { unsub: unsubInbound };
-    activeSettled = { unsub: unsubSettled };
-    activeProgress = { unsub: unsubProgress };
-    activeToolLive = { unsub: unsubToolLive };
   } catch { /* peer UI must never break the handler construction */ }
 }

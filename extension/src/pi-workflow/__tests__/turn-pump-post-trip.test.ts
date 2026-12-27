@@ -50,21 +50,14 @@ describe('post-trip token gate (Bug #4)', () => {
   it('forwards thinking BEFORE the trip but blocks every delta emitted after it', async () => {
     const session = scriptedSession((emit) => {
       emit(thinkingDelta('considering the module ')); // legitimate, pre-trip
-      for (let i = 1; i <= 3; i++) {
-        const e = tripEvent(i);
-        emit(e.start);
-        emit(e.end);              // the 3rd one trips the circuit breaker
-      }
+      for (let i = 1; i <= 3; i++) { const e = tripEvent(i); emit(e.start); emit(e.end); } // 3rd trips the breaker
       emit(thinkingDelta(LATE_THINKING)); // model keeps generating — blocked
       emit(textDelta(LATE_TEXT));         // …as text too — blocked
     });
     const budget = resolveContextBudget({ modelId: 'test-model', nCtxDetected: 16384 });
     const promptTurn = createSessionPromptTurn(session, 'small', budget, () => undefined);
-    const onToken = vi.fn();
-    const onThinking = vi.fn();
-
+    const onToken = vi.fn(), onThinking = vi.fn();
     const res = await promptTurn('review this file', onToken, undefined, onThinking);
-
     expect(session.abort).toHaveBeenCalledTimes(1);
     expect(res.stopReason).toBe('circuit-breaker');
     // Only the pre-trip delta was forwarded (exactly once, verbatim).

@@ -24,9 +24,14 @@ export type { ChatProvider } from "./chat-models-catalog";
 export { AVAILABLE_MODELS, DEFAULT_MODELS };
 export { fetchGatewayModels } from "./chat-models-gateway";
 
-/** Get the static fallback model list for a provider (never undefined). */
+/**
+ * Get the static fallback model list for a provider (never undefined).
+ * SA4E-454 dot 8.3 Muc 3: NO anthropic fallback — an unknown/cloud provider
+ * (nvidia, google, deepseek, mistral…) has NO static catalog; the OLD fallback
+ * filled the picker with the whole Claude catalog under the wrong provider.
+ */
 export function getStaticModels(provider: string): ChatModelEntry[] {
-  return AVAILABLE_MODELS[provider] ?? AVAILABLE_MODELS.anthropic;
+  return AVAILABLE_MODELS[provider] ?? [];
 }
 
 /** Get the default model id for a provider. */

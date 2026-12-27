@@ -1,0 +1,69 @@
+<mxGraphModel adaptiveColors="auto">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <mxCell id="title" value="SA4E-472 — Self-RAG Retrieval Gate: Use Case Diagram" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="8" width="1000" height="26" as="geometry" />
+    </mxCell>
+    <mxCell id="actor_user" value="Agent / KB Consumer" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+      <mxGeometry x="60" y="180" width="40" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="actor_ops" value="Platform Operator" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fillColor=#d5e8d4;" vertex="1" parent="1">
+      <mxGeometry x="60" y="460" width="40" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="system" value="Self-RAG Retrieval Gate (SA4E-472)" style="swimlane;startSize=30;html=1;fillColor=#ffe6cc;verticalAlign=top;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="200" y="60" width="760" height="560" as="geometry" />
+    </mxCell>
+    <mxCell id="uc_decide" value="Decide if retrieval is needed (RETRIEVE / SKIP_RETRIEVE / RETRIEVE_THEN_RETRY)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;" vertex="1" parent="system">
+      <mxGeometry x="60" y="60" width="280" height="90" as="geometry" />
+    </mxCell>
+    <mxCell id="uc_score" value="Score each context segment for relevance" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;" vertex="1" parent="system">
+      <mxGeometry x="420" y="60" width="260" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="uc_filter" value="Filter irrelevant segments from final context" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;" vertex="1" parent="system">
+      <mxGeometry x="420" y="180" width="260" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="uc_retry" value="Retry with rewritten query (bounded rounds + budget)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;" vertex="1" parent="system">
+      <mxGeometry x="60" y="200" width="280" height="90" as="geometry" />
+    </mxCell>
+    <mxCell id="uc_log" value="Log retrieval decisions (skip / retrieve / retry)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;" vertex="1" parent="system">
+      <mxGeometry x="60" y="340" width="280" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="uc_metric" value="Report false-block rate metric" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;" vertex="1" parent="system">
+      <mxGeometry x="420" y="340" width="260" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="uc_failopen" value="Fail-open on grader error (retrieve + log)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="system">
+      <mxGeometry x="240" y="460" width="280" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="ec1" style="edgeStyle=none;html=1;endArrow=none;" edge="1" parent="1" source="actor_user" target="uc_decide">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="ec2" style="edgeStyle=none;html=1;endArrow=none;" edge="1" parent="1" source="actor_user" target="uc_score">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="ec3" style="edgeStyle=none;html=1;endArrow=none;" edge="1" parent="1" source="actor_user" target="uc_filter">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="ec4" style="edgeStyle=none;html=1;endArrow=none;" edge="1" parent="1" source="actor_user" target="uc_retry">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="ec5" style="edgeStyle=none;html=1;endArrow=none;" edge="1" parent="1" source="actor_ops" target="uc_log">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="ec6" style="edgeStyle=none;html=1;endArrow=none;" edge="1" parent="1" source="actor_ops" target="uc_metric">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="ec7" value="&lt;&lt;include&gt;&gt;" style="edgeStyle=none;html=1;dashed=1;endArrow=open;" edge="1" parent="1" source="uc_decide" target="uc_score">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="ec8" value="&lt;&lt;extend&gt;&gt;" style="edgeStyle=none;html=1;dashed=1;endArrow=open;" edge="1" parent="1" source="uc_retry" target="uc_decide">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="ec9" value="&lt;&lt;include&gt;&gt;" style="edgeStyle=none;html=1;dashed=1;endArrow=open;" edge="1" parent="1" source="uc_score" target="uc_log">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="ec10" value="&lt;&lt;extend&gt;&gt;" style="edgeStyle=none;html=1;dashed=1;endArrow=open;" edge="1" parent="1" source="uc_failopen" target="uc_decide">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

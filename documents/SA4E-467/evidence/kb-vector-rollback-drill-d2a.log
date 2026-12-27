@@ -1,0 +1,263 @@
+=== SA4E-467 D-2a — the scoped rollback drill (B1) ===
+target database: sa4e_db_uat
+started at: 2026-12-16T19:12:08.216Z
+
+--- STEP 0 — the state before the drill ---
+{
+  "totalRows": 2591,
+  "provenanceColumn": true,
+  "bySource": {
+    "legacy_bytea_converted": 2010,
+    "legacy_bytea_hash_space": 581
+  },
+  "liveOnnxRows": 0,
+  "fakeLiveRow": 0
+}
+
+--- STEP 1 — insert a FAKE live_onnx row (a row the ticket does not own) ---
+{
+  "totalRows": 2592,
+  "provenanceColumn": true,
+  "bySource": {
+    "legacy_bytea_converted": 2010,
+    "legacy_bytea_hash_space": 581,
+    "live_onnx": 1
+  },
+  "liveOnnxRows": 1,
+  "fakeLiveRow": 1
+}
+
+--- STEP 2 — rollback #1 with KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1
+    (the ticket rows go, the live row survives) ---
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:vector:rollback:apply
+> tsx scripts/kb-vector-store/rollback-vectors.mjs --apply
+
+argv: ["--apply"] · env: KB_VECTOR_MODE=apply KB_VECTOR_TARGET_DB=sa4e_db_uat KB_VECTOR_ALLOW_WRITE=1 KB_VECTOR_ALLOW_PROD=0 KB_VECTOR_BACKUP_VERIFIED=1 · mode: APPLY
+{
+  "mode": "apply",
+  "statements": [
+    "DELETE FROM knowledge_vectors WHERE provenance_source IN ('legacy_bytea_converted', 'legacy_bytea_hash_space', 'onnx_reembed', 'benchmark_seed')",
+    "DROP INDEX IF EXISTS idx_kv_embedding_hnsw",
+    "DROP INDEX IF EXISTS idx_kv_embedding_ivfflat",
+    "DROP INDEX IF EXISTS idx_kv_needs_reindex",
+    "DROP INDEX IF EXISTS idx_kv_model",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS embedding",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS content_hash",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS source",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS backend_kind",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS needs_reindex",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS provenance_source",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS provenance_confidence",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS embedded_at"
+  ],
+  "executed": [
+    "DELETE FROM knowledge_vectors WHERE provenance_source IN ('legacy_bytea_converted', 'legacy_bytea_hash_space', 'onnx_reembed', 'benchmark_seed')",
+    "DROP INDEX IF EXISTS idx_kv_embedding_hnsw",
+    "DROP INDEX IF EXISTS idx_kv_embedding_ivfflat",
+    "DROP INDEX IF EXISTS idx_kv_needs_reindex",
+    "DROP INDEX IF EXISTS idx_kv_model",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS embedding",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS content_hash",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS source",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS backend_kind",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS needs_reindex",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS provenance_source",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS provenance_confidence",
+    "ALTER TABLE knowledge_vectors DROP COLUMN IF EXISTS embedded_at"
+  ],
+  "before": {
+    "columns": [
+      "backend_kind",
+      "content_hash",
+      "created_at",
+      "dimensions",
+      "embedded_at",
+      "embedding",
+      "entry_id",
+      "id",
+      "model",
+      "needs_reindex",
+      "provenance_confidence",
+      "provenance_source",
+      "source",
+      "vector"
+    ],
+    "indexes": [
+      "idx_kv_embedding_hnsw",
+      "idx_kv_entry",
+      "idx_kv_entry_uidx",
+      "idx_kv_model",
+      "idx_kv_needs_reindex",
+      "knowledge_vectors_pkey"
+    ],
+    "rows": 2592
+  },
+  "after": {
+    "columns": [
+      "created_at",
+      "dimensions",
+      "entry_id",
+      "id",
+      "model",
+      "vector"
+    ],
+    "indexes": [
+      "idx_kv_entry",
+      "idx_kv_entry_uidx",
+      "knowledge_vectors_pkey"
+    ],
+    "rows": 1
+  },
+  "rowsBySourceBefore": {
+    "legacy_bytea_converted": 2010,
+    "legacy_bytea_hash_space": 581,
+    "live_onnx": 1
+  },
+  "deletedBySource": {
+    "legacy_bytea_converted": 2010,
+    "legacy_bytea_hash_space": 581
+  },
+  "preservedLiveRows": 1,
+  "refusedBecauseLiveRows": false,
+  "preserveLive": true,
+  "ticketProvenanceSources": [
+    "legacy_bytea_converted",
+    "legacy_bytea_hash_space",
+    "onnx_reembed",
+    "benchmark_seed"
+  ],
+  "durationMs": 184,
+  "measuredAt": "2026-12-16T19:12:09.253Z",
+  "engine": {
+    "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "pgMajor": 16,
+    "pgvectorVersion": "0.8.2",
+    "minPgMajor": 12,
+    "minPgvector": "0.5.0",
+    "database": "sa4e_db_uat",
+    "host": "database.json",
+    "endpoint": "database.json:sa4e_db_uat",
+    "target": "uat"
+  },
+  "deletedRows": 2591
+}
+
+exit code: 0
+{
+  "totalRows": 1,
+  "provenanceColumn": false,
+  "bySource": {},
+  "liveOnnxRows": null,
+  "fakeLiveRow": 1
+}
+
+--- STEP 3 — rollback #2 WITHOUT the flag (the live row is present
+    ⇒ the rollback REFUSES with KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT) ---
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:vector:rollback:apply
+> tsx scripts/kb-vector-store/rollback-vectors.mjs --apply
+
+argv: ["--apply"] · env: KB_VECTOR_MODE=apply KB_VECTOR_TARGET_DB=sa4e_db_uat KB_VECTOR_ALLOW_WRITE=1 KB_VECTOR_ALLOW_PROD=0 KB_VECTOR_BACKUP_VERIFIED=1 · mode: APPLY
+[kb-vector] KB_VECTOR_ROLLBACK_LIVE_ROWS_PRESENT: knowledge_vectors holds 1 row(s) that SA4E-467 does not own (provenance_source outside legacy_bytea_converted, legacy_bytea_hash_space, onnx_reembed, benchmark_seed) — the rollback refuses to delete them; set KB_VECTOR_ROLLBACK_PRESERVE_LIVE=1 to keep them and roll back the ticket rows only
+npm error Lifecycle script `kb:vector:rollback:apply` failed with error:
+npm error code 2
+npm error path C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error workspace sdlc-agent-4-enterprise-server@1.56.0
+npm error location C:\projects\kiro\SDLC-Agents-4-Enterprise\backend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c tsx scripts/kb-vector-store/rollback-vectors.mjs --apply
+
+exit code: 2
+{
+  "totalRows": 1,
+  "provenanceColumn": false,
+  "bySource": {},
+  "liveOnnxRows": null,
+  "fakeLiveRow": 1
+}
+
+--- STEP 4 — the drill removes its fake live row (a drill artefact) ---
+{
+  "totalRows": 0,
+  "provenanceColumn": false,
+  "bySource": {},
+  "liveOnnxRows": null,
+  "fakeLiveRow": 0
+}
+
+--- STEP 5 — migrate:apply (the corpus is restorable) ---
+
+> sdlc-agent-4-enterprise-server@1.56.0 kb:vector:migrate:apply
+> tsx scripts/kb-vector-store/migrate-vectors.mjs --apply
+
+argv: ["--apply"] · env: KB_VECTOR_MODE=apply KB_VECTOR_TARGET_DB=sa4e_db_uat KB_VECTOR_ALLOW_WRITE=1 KB_VECTOR_ALLOW_PROD=0 KB_VECTOR_BACKUP_VERIFIED=1 · mode: APPLY
+{
+  "mode": "apply",
+  "scanned": 2591,
+  "migrated": 2010,
+  "skipped": 581,
+  "mismatch": 0,
+  "skippedByReason": {
+    "hash_backend_signature_not_comparable": 581
+  },
+  "mismatchByReason": {},
+  "byType": {
+    "ARCHITECTURE": 249,
+    "REQUIREMENT": 425,
+    "CONTEXT": 1205,
+    "PROCEDURE": 312,
+    "DECISION": 23,
+    "LESSON_LEARNED": 37,
+    "PEGA_SCHEMA": 321,
+    "ERROR_PATTERN": 5,
+    "DOCUMENT": 4,
+    "IMPLEMENTATION": 1,
+    "IMPLEMENTATION_SUMMARY": 3,
+    "SPECIFICATION": 5,
+    "DESIGN": 1
+  },
+  "checksumBefore": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "checksumAfter": "sha256:53d49c11f3810d4dc68156a5117c5c6ead20015c46c7ecd5dcd24b7e2bf93504",
+  "durationMs": 4597,
+  "measuredAt": "2026-12-16T19:12:12.498Z",
+  "engine": {
+    "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "pgMajor": 16,
+    "pgvectorVersion": "0.8.2",
+    "minPgMajor": 12,
+    "minPgvector": "0.5.0",
+    "database": "sa4e_db_uat",
+    "host": "database.json",
+    "endpoint": "database.json:sa4e_db_uat",
+    "target": "uat"
+  },
+  "annIndex": {
+    "indexRebuiltAfterBackfill": true,
+    "indexName": "idx_kv_embedding_hnsw",
+    "action": "created",
+    "rebuiltAt": "2026-12-16T19:12:15.882Z",
+    "buildMs": 161
+  }
+}
+
+exit code: 0
+{
+  "totalRows": 2591,
+  "provenanceColumn": true,
+  "bySource": {
+    "legacy_bytea_converted": 2010,
+    "legacy_bytea_hash_space": 581
+  },
+  "liveOnnxRows": 0,
+  "fakeLiveRow": 0
+}
+
+--- THE CHECKS ---
+{
+  "liveRowSurvivedTheRollback": true,
+  "ticketRowsDeleted": true,
+  "secondRollbackRefused": true,
+  "secondRollbackWroteNothing": true,
+  "corpusRestored": true
+}

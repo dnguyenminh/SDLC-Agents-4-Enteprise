@@ -1,0 +1,24 @@
+
+=== MUTANT M1 — revert hasFileLineCitation guard (verifier nhận body mù) ===
+suite src/pi-workflow/peer/__tests__/sa4e-454-dot82-verifier-brief.test.ts: FAIL  =>  KILLED ✔
+restore delegation-quote-matched-spec.ts: byte-exact ✔
+
+=== MUTANT M2 — revert BORDER_CHARS (bỏ "|" và ":") ===
+suite src/pi-workflow/__tests__/sa4e-454-dot82-table-separator.test.ts: FAIL  =>  KILLED ✔
+restore assistant-repetition-monitor.ts: byte-exact ✔
+
+=== MUTANT M3a — revert intro ví dụ tiếng Việt + absence mention ===
+SWAP-NOT-FOUND in C:\projects\kiro\SDLC-Agents-4-Enterprise\extension\src\pi-workflow\peer\source-matcher-anchors.ts:   if (hasAbsenceMention(text, at)) return true;
+  return EXA
+suite src/pi-workflow/peer/__tests__/sa4e-454-dot82-sanitizer-precision.test.ts: FAIL  =>  KILLED ✔
+restore finding-citations-example.ts: byte-exact ✔
+restore source-matcher-anchors.ts: byte-exact ✔
+
+=== MUTANT M3c — revert table-row split (markerBlockEnd → blockEnd) ===
+suite src/pi-workflow/peer/__tests__/sa4e-454-dot82-sanitizer-precision.test.ts: FAIL  =>  KILLED ✔
+restore report-sanitize.ts: byte-exact ✔
+
+=== SUMMARY: 4/4 KILLED ===
+residue (git status extension/src after restores): M extension/src/pi-workflow/peer/__tests__/__snapshots__/prompts.golden.test.ts.snap
+ M extension/src/pi-workflow/peer/finding-citations-example.ts
+ M extension/src/pi-workflow/peer/source-matcher-anchors.ts

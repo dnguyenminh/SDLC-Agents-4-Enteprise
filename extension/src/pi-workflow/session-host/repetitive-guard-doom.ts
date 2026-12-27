@@ -1,11 +1,8 @@
 /**
- * SA4E-445 — the DOOM-LOOP detection of the repetitive tool-call guard.
- *
- * It owns the four doom loops of the guard: the identical `(tool,args)` call,
- * the same tool with different args, the ping-pong cycle and the failure
- * CLASS (same class, any args).
- *
- * (Split out of repetitive-tool-call-guard.ts — one concern per file.)
+ * SA4E-445 — the DOOM-LOOP detection of the repetitive tool-call guard: the
+ * identical `(tool,args)` call, the same tool with different args, the
+ * ping-pong cycle and the failure CLASS (split out of the guard, one concern
+ * per file).
  */
 import { recordToolResult, saveLedger, type LedgerEntry } from '../peer/evidence-ledger.js';
 import { REPETITIVE_TOOL_FAILURE_CLASS_MESSAGE, classifyFailure, resultToText } from './failure-class-tracker.js';
@@ -23,9 +20,8 @@ export const REPETITIVE_TOOL_LOOP_MESSAGE =
   'REPETITIVE_TOOL_LOOP: You are cycling through the same tool calls without progress. STOP searching for these patterns and switch to running compiler/test diagnostics or inspecting real source code.';
 
 /**
- * SA4E-445 S4 — per-tool failure loop (different arguments, same failing tool).
- * Distinct from REPETITIVE_TOOL_LOOP_MESSAGE (identical args) so the model gets
- * the right corrective instruction.
+ * SA4E-445 S4 — per-tool failure loop (different arguments, same failing tool);
+ * distinct from REPETITIVE_TOOL_LOOP_MESSAGE so the model gets the right fix.
  */
 export const REPETITIVE_TOOL_FAILURE_MESSAGE =
   'REPETITIVE_TOOL_FAILURE: The same tool keeps failing (different arguments, same tool). STOP retrying it — fix the root cause or switch approach: inspect real source code or run diagnostics instead.';
@@ -77,6 +73,29 @@ function isToolFailed(e: Record<string, unknown>, isError: boolean): boolean {
   return isError || isDeniedToolResult(e.result) || isToolFailureResult(e.result);
 }
 
+/**
+ * dot 8.6 Muc 3 — a HARNESS-POLICY denial (the coordinator gate / a tool_call
+ * policy hook): the harness refused the call BEFORE it ran. Live `01a280f3`:
+ * 3 parallel `read_code_block` gate-blocks in 1 ms killed the coordinator.
+ *
+ * `isDeniedToolResult` is deliberately NOT a policy signal: those denials
+ * (sandbox `EXECUTABLE_NOT_ALLOWED`, permission refused…) happen in the WORLD
+ * — retrying them IS a doom loop and every attempt still counts (the S4
+ * contract). Only the harness's own refusals are deduped per turn.
+ */
+function isPolicyDenialResult(result: unknown): boolean {
+  const text = resultToText(result);
+  return text.includes('Coordinator gate closed') || text.includes('blocked at tool_call');
+}
+
+/** TRUE when the denial was ALREADY counted in this assistant turn (a parallel batch) — only the FIRST counts. */
+function skipRepeatedPolicyFailure(ctx: GuardContext, toolName: string): boolean {
+  const s = ctx.state;
+  if (s.lastPolicyFailTurnByTool.get(toolName) === s.assistantTurnSeq) return true;
+  s.lastPolicyFailTurnByTool.set(toolName, s.assistantTurnSeq);
+  return false;
+}
+
 /** The failure CLASS of the tool result (same class, any args). */
 function tripOnFailureClass(
   ctx: GuardContext, toolName: string, e: Record<string, unknown>, failed: boolean,
@@ -100,10 +119,7 @@ function countFailure(ctx: GuardContext, callKey: string, toolName: string): voi
 
 /** Check if a tool result indicates a repeated-read doom loop. */
 function checkRepeatedReadDoomLoop(
-  ctx: GuardContext,
-  toolName: string,
-  args: unknown,
-  failed: boolean,
+  ctx: GuardContext, toolName: string, args: unknown, failed: boolean,
   priorEntries?: readonly LedgerEntry[],
 ): boolean {
   return tripOnRepeatedRead(ctx, toolName, args, failed, priorEntries);
@@ -159,8 +175,18 @@ export function handleToolEnd(
 ): void {
   const isError = Boolean(e.isError);
   if (checkEarlyReturns(ctx, isError, toolName, e)) return;
-  const failed = isToolFailed(e, isError);
+  // dot 8.6 Muc 3: a POLICY denial is a FAILURE even without the isError flag
+  // (the gate reason text carries no DENIED marker the detector knows).
+  const denied = isPolicyDenialResult(e.result);
+  const failed = isToolFailed(e, isError) || denied;
   if (checkRepeatedReadDoomLoop(ctx, toolName, args, failed, priorEntries)) return;
+  // dot 8.6 Muc 3: the 2nd..n-th POLICY denial of the SAME tool in the SAME
+  // assistant turn is one event, not a doom loop — record the evidence and
+  // stop (no failure counting, no history → no ping-pong false trip either).
+  if (denied && skipRepeatedPolicyFailure(ctx, toolName)) {
+    recordEvidenceResult(ctx, e, toolName, args, failed);
+    return;
+  }
   const callKey = `${toolName}:::${serializeArgs(args)}`;
   recordEvidenceResult(ctx, e, toolName, args, failed);
   if (updateHistoryAndCheckPingPong(ctx, callKey, toolName)) return;

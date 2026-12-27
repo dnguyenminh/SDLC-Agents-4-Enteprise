@@ -16,15 +16,13 @@ import { getDbAdapter } from '../../../admin/admin-db.js';
 import { requireMcpPermission } from './mcp-servers-auth.js';
 import { rowToServer } from './mcp-servers-row.js';
 import { filterAllowedServers } from './mcp-server-scope.js';
-import { resolveScopedProjectId } from './mcp-project-scope.js';
 
 const logger = pino({ name: 'sa4e-215-mcp-servers' });
 
-/** Build the list query (project / disabled filters). */
-function buildListQuery(projectId?: string, disabled?: string): { sql: string; params: unknown[] } {
+/** Build the list query (optional disabled filter; MCP servers are global). */
+function buildListQuery(disabled?: string): { sql: string; params: unknown[] } {
   let sql = 'SELECT * FROM mcp_servers WHERE 1=1';
   const params: unknown[] = [];
-  if (projectId) { sql += ' AND project_id = ?'; params.push(projectId); }
   if (disabled !== undefined) {
     sql += ' AND disabled = ?';
     params.push(disabled === 'true' || disabled === '1' ? 1 : 0);
@@ -33,18 +31,14 @@ function buildListQuery(projectId?: string, disabled?: string): { sql: string; p
   return { sql, params };
 }
 
-/** Query the servers of the requested project and filter them by the role scope. */
+/** Query the global MCP servers and filter them by the role scope. */
 async function queryScopedServers(
   c: Context,
   roleData: Record<string, unknown>,
 ): Promise<Record<string, unknown>[]> {
   const adapter = getDbAdapter();
-  // NEW-02(a) / NEW-10: without an explicit filter the list is confined to
-  // the platform default project (the admin CRUD uses the same rule).
-  const projectId = await resolveScopedProjectId(c, adapter);
-  const { sql, params } = buildListQuery(projectId, c.req.query('disabled'));
+  const { sql, params } = buildListQuery(c.req.query('disabled'));
   const rows = await adapter.allAsync<Record<string, unknown>>(sql, params);
-  // NEW-02(b): filter the result set to the role's allowedServers scope.
   return filterAllowedServers(rows, roleData, (row) => String(row.server_id ?? ''));
 }
 

@@ -1,79 +1,72 @@
 /**
  * mcp-admin-handlers — the admin MCP server route handlers.
- * Extracted from ./mcp.ts (SA4E-445 line-count gate) — behaviour unchanged:
- * the same status codes, the same bodies and the same audit entries.
- *
- * SA4E-445 NEW-01: the LIST read model masks the persisted `env` values.
- * SA4E-445 NEW-13: EVERY helper that reads `roleData.allowedServers` now
- * honours the literal `'*'` wildcard (unrestricted) through the ONE shared
- * scope helper (../mcp/mcp-server-scope.ts). The restart route already
- * honoured it; the LIST / toggle / logs routes treated `'*'` as a server
- * NAME, so a role scoped to the wildcard was refused everywhere.
+ * SA4E-445 NEW-01 / NEW-13 preserved unchanged.
+ * SA4E-483: hydrates persisted tool policies for external & `code-intel` internal servers,
+ * and routes legacy toggle writes through `ctx.toolPolicyStore`.
  */
 
 import { getDbAdapter, recordAudit } from '../../../admin/admin-db.js';
 import type { AdminContext } from './context.js';
 import { addMcpLog } from './mcp-log.js';
 import { getClientManager } from './mcp-crud-shared.js';
-import { rowToAdminServer, safeParseJson } from './mcp-admin-view.js';
+import { formatAdminToolEntry, rowToAdminServer, safeParseJson } from './mcp-admin-view.js';
 import type { McpServerRow } from './mcp-admin-view.js';
 import { filterAllowedServers, rejectDisallowedServer } from '../mcp/mcp-server-scope.js';
 
-/**
- * 403 when the target server is outside the role's allowedServers scope.
- * NEW-13: the shared helper honours the literal `'*'` wildcard (unrestricted).
- *
- * NO route of this group must refuse the wildcard: `'*'` is the platform's
- * own convention (the admin CRUD and the SA4E-215 group both honour it), so
- * honouring it here does not widen the control beyond what the operator
- * declared — it only makes the LIST / toggle / logs routes agree with the
- * restart route and with the other two surfaces.
- */
 function rejectServerOutsideScope(c: any, roleData: any, serverId: string): Response | null {
   return rejectDisallowedServer(c, roleData, serverId);
 }
 
-/** The internal (in-process) MCP server entry of the admin list. */
-function buildInternalServerEntry(ctx: AdminContext): any | null {
+/** The internal (in-process) MCP server entry with persisted policy metadata. */
+async function buildInternalServerEntry(ctx: AdminContext): Promise<any | null> {
   const allHandlers = ctx.registry?.getToolHandlers?.();
   if (!allHandlers) return null;
   const allDefs = ctx.registry?.getAllToolDefinitions?.() || [];
-  const defMap = new Map(allDefs.map((d: any) => [d.name, d.description || '']));
-  const internalTools = Array.from(allHandlers.keys());
+  const defMap = new Map<string, string>(allDefs.map((d: any) => [d.name, String(d.description || '')]));
+  const internalTools = Array.from(allHandlers.keys()) as string[];
+  let policyMap: Map<string, import('../../tool-policy/tool-policy-types.js').EffectiveToolPolicy> | undefined;
+  try {
+    policyMap = await ctx.toolPolicyStore.listPoliciesForServer('code-intel');
+  } catch (err) {
+    ctx.logger.warn({ err, context: 'mcp-list-internal-policies' }, 'Failed to load code-intel tool policies');
+  }
+  const toggles = ctx.toolToggles['code-intel'] || {};
   return {
     id: 'code-intel', name: 'code-intel', url: 'internal', type: 'internal',
     transportType: 'internal', command: '', args: [], env: {}, disabled: false,
     status: 'running',
-    tools: internalTools.map((t: unknown) => ({
-      name: t as string, description: defMap.get(t as string) || '', enabled: true,
-    })),
+    tools: internalTools.map((t) => formatAdminToolEntry(t, defMap.get(t) || '', toggles, policyMap)),
   };
 }
 
-/** Load every persisted MCP server row as an admin read model. */
+/** Load every persisted MCP server row with tool policies hydrated. */
 async function loadAdminMcpServers(ctx: AdminContext): Promise<any[]> {
   const clientManager = getClientManager(ctx);
-  let servers: any[] = [];
+  const servers: any[] = [];
   try {
     const rows = await getDbAdapter().allAsync<McpServerRow>('SELECT * FROM mcp_servers');
-    servers = rows.map((row) => {
+    for (const row of rows) {
       const name = String(row.name ?? '');
-      return rowToAdminServer(row, ctx.toolToggles[name] || {}, clientManager);
-    });
+      let policyMap: Map<string, import('../../tool-policy/tool-policy-types.js').EffectiveToolPolicy> | undefined;
+      try {
+        policyMap = await ctx.toolPolicyStore.listPoliciesForServer(name);
+      } catch (err) {
+        ctx.logger.warn({ err, serverId: name }, 'Failed to load tool policies for server');
+      }
+      servers.push(rowToAdminServer(row, ctx.toolToggles[name] || {}, clientManager, policyMap));
+    }
   } catch (err) {
     ctx.logger.warn({ err, context: 'mcp-list-db' }, 'Failed to list MCP servers from DB');
   }
-  const internal = buildInternalServerEntry(ctx);
+  const internal = await buildInternalServerEntry(ctx);
   if (internal) servers.push(internal);
   return servers;
 }
 
-/** Filter the listed servers to the role's allowedServers scope (NEW-13). */
 function filterByAllowedServers(servers: any[], roleData: any): any[] {
   return filterAllowedServers(servers, roleData, (server) => String(server.id ?? ''));
 }
 
-/** The spawn config of a persisted row (the REAL env values are required here). */
 function buildSpawnConfig(row: any): Record<string, unknown> {
   const transportType = row.transport_type === 'streamable-http' ? 'httpStream' : row.transport_type;
   return {
@@ -81,8 +74,6 @@ function buildSpawnConfig(row: any): Record<string, unknown> {
     url: row.url,
     command: row.command,
     args: safeParseJson(row.args) || [],
-    // SPAWN path (NEW-01): the REAL env values are required here — they are
-    // handed to the child process. Only the READ models are masked.
     env: safeParseJson(row.env) || {},
     type: transportType,
     transportType,
@@ -91,7 +82,6 @@ function buildSpawnConfig(row: any): Record<string, unknown> {
   };
 }
 
-/** Disconnect + connect the target server again (the SPAWN path). */
 async function restartMcpServer(ctx: AdminContext, c: any, serverId: string): Promise<Response> {
   const clientManager = getClientManager(ctx);
   if (!clientManager) return c.json({ success: true, message: 'Restart signal sent' });
@@ -111,7 +101,7 @@ async function restartMcpServer(ctx: AdminContext, c: any, serverId: string): Pr
   }
 }
 
-/** GET /api/admin/mcp/servers — the admin list of the MCP servers. */
+/** GET /api/admin/mcp/servers */
 export async function listAdminMcpServersHandler(ctx: AdminContext, c: any): Promise<Response> {
   const user = await ctx.requireAuth(c);
   if (user instanceof Response) return user;
@@ -121,7 +111,7 @@ export async function listAdminMcpServersHandler(ctx: AdminContext, c: any): Pro
   return c.json({ servers: filterByAllowedServers(servers, permCheck.roleData) });
 }
 
-/** POST /api/admin/mcp/servers/:id/restart — reconnect a child server. */
+/** POST /api/admin/mcp/servers/:id/restart */
 export async function restartAdminMcpServerHandler(ctx: AdminContext, c: any): Promise<Response> {
   const user = await ctx.requireAuth(c);
   if (user instanceof Response) return user;
@@ -131,8 +121,6 @@ export async function restartAdminMcpServerHandler(ctx: AdminContext, c: any): P
     return c.json({ error: 'Forbidden: not allowed to restart servers' }, 403);
   }
   const serverId = c.req.param('id');
-  // NEW-13: the wildcard semantics of this route are UNCHANGED (it already
-  // honoured the literal '*') — the shared helper implements exactly that.
   const denial = rejectServerOutsideScope(c, permCheck.roleData, serverId);
   if (denial) return denial;
   addMcpLog(ctx, serverId, 'INFO', `Server restart requested by ${user.username}`);
@@ -140,7 +128,7 @@ export async function restartAdminMcpServerHandler(ctx: AdminContext, c: any): P
   return restartMcpServer(ctx, c, serverId);
 }
 
-/** POST /api/admin/mcp/servers/:id/tools/:toolName/toggle — enable / disable a tool. */
+/** POST /api/admin/mcp/servers/:id/tools/:toolName/toggle — legacy compat backed by toolPolicyStore. */
 export async function toggleAdminMcpToolHandler(ctx: AdminContext, c: any): Promise<Response> {
   const user = await ctx.requireAuth(c);
   if (user instanceof Response) return user;
@@ -151,14 +139,31 @@ export async function toggleAdminMcpToolHandler(ctx: AdminContext, c: any): Prom
   if (denial) return denial;
   const toolName = c.req.param('toolName');
   const { enabled } = await c.req.json();
+  const isEnabled = enabled !== false;
+  const visibility = isEnabled ? 'visible' : 'hidden';
+
+  const before = await ctx.toolPolicyStore.getEffectivePolicy(serverId, toolName);
+  const after = await ctx.toolPolicyStore.upsertPolicy(serverId, toolName, { visibility }, user.userId);
   if (!ctx.toolToggles[serverId]) ctx.toolToggles[serverId] = {};
-  ctx.toolToggles[serverId][toolName] = enabled !== false;
-  addMcpLog(ctx, serverId, 'INFO', `Tool "${toolName}" ${enabled !== false ? 'enabled' : 'disabled'} by ${user.username}`);
-  await recordAudit(user.userId, user.username, 'TOGGLE_TOOL', 'mcp', `${serverId}/${toolName}`, JSON.stringify({ enabled }));
-  return c.json({ success: true, serverId, toolName, enabled: enabled !== false });
+  ctx.toolToggles[serverId][toolName] = isEnabled;
+
+  addMcpLog(ctx, serverId, 'INFO', `Tool "${toolName}" ${isEnabled ? 'enabled' : 'disabled'} by ${user.username}`);
+  const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || c.req.header('x-real-ip') || '';
+  try {
+    await recordAudit(
+      user.userId, user.username, 'TOGGLE_TOOL', 'mcp', `${serverId}/${toolName}`,
+      JSON.stringify({ enabled: isEnabled, before, after }), ip,
+    );
+  } catch (auditErr) {
+    ctx.logger.error(
+      { severity: 'CRITICAL', err: auditErr, serverId, toolName, userId: user.userId },
+      'CRITICAL: Failed to record audit log for legacy tool toggle',
+    );
+  }
+  return c.json({ success: true, serverId, toolName, enabled: isEnabled, policy: after });
 }
 
-/** GET /api/admin/mcp/servers/:id/logs — the admin log of one child server. */
+/** GET /api/admin/mcp/servers/:id/logs */
 export async function adminMcpServerLogsHandler(ctx: AdminContext, c: any): Promise<Response> {
   const user = await ctx.requireAuth(c);
   if (user instanceof Response) return user;

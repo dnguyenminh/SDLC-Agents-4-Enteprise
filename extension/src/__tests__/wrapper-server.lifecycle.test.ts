@@ -9,6 +9,26 @@ import {
   createTestServer, postMcp, ensureTmpDir, cleanTmpDir, MockDeps,
 } from './wrapper-server.helpers';
 
+/** Opens GET /mcp and resolves with the first SSE chunk containing "event: message". */
+async function firstSseChunk(port: number): Promise<{ status: number; contentType: string; chunk: string }> {
+  const http = await import('http');
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, path: '/mcp', method: 'GET', timeout: 3000 }, (r) => {
+      let data = '';
+      r.on('data', (c) => {
+        data += c;
+        if (data.includes('event: message')) {
+          resolve({ status: r.statusCode!, contentType: r.headers['content-type'] || '', chunk: data });
+          req.destroy();
+        }
+      });
+      r.on('error', reject);
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
 describe('WrapperServer IT + E2E-API (TC-22 to TC-31)', () => {
   let server: WrapperServer;
   let deps: MockDeps;
@@ -41,27 +61,7 @@ describe('WrapperServer IT + E2E-API (TC-22 to TC-31)', () => {
   });
 
   it('TC-36: GET /mcp opens SSE stream', async () => {
-    const http = await import('http');
-    const net = await import('net');
-    const get$: Promise<{ status: number; contentType: string; chunk: string }> = new Promise((resolve, reject) => {
-      const req = http.request(
-        { host: '127.0.0.1', port, path: '/mcp', method: 'GET', timeout: 3000 },
-        (r) => {
-          let data = '';
-          r.on('data', (c) => {
-            data += c;
-            if (data.includes('event: message')) {
-              resolve({ status: r.statusCode!, contentType: r.headers['content-type'] || '', chunk: data });
-              req.destroy();
-            }
-          });
-          r.on('error', reject);
-        },
-      );
-      req.on('error', reject);
-      req.end();
-    });
-    const out = await get$;
+    const out = await firstSseChunk(port);
     expect(out.status).toBe(200);
     expect(out.contentType).toContain('text/event-stream');
     expect(out.chunk).toContain('event: message');

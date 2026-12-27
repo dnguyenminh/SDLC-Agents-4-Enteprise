@@ -1,0 +1,31 @@
+test_case_id,test_suite,rerank_enabled,expected_all_pass,description
+TC-700,Wave 2 unit tests,true,PASS,Full Wave 2 regression with rerank enabled
+TC-700,Wave 2 integration tests,true,PASS,Full Wave 2 regression with rerank enabled
+TC-700,Wave 2 unit tests,false,PASS,Full Wave 2 regression with rerank disabled
+TC-700,Wave 2 integration tests,false,PASS,Full Wave 2 regression with rerank disabled
+TC-701,search_symbols unit tests,true,PASS,Code path regression with rerank enabled
+TC-701,search_symbols integration tests,true,PASS,Code path regression with rerank enabled
+TC-701,search_symbols unit tests,false,PASS,Code path regression with rerank disabled
+TC-701,search_symbols integration tests,false,PASS,Code path regression with rerank disabled
+TC-702,get_curated_context unit tests,true,PASS,Context tool regression with rerank enabled
+TC-702,get_curated_context integration tests,true,PASS,Context tool regression with rerank enabled
+TC-702,get_curated_context unit tests,false,PASS,Context tool regression with rerank disabled
+TC-702,get_curated_context integration tests,false,PASS,Context tool regression with rerank disabled
+TC-703,RrfFusionStage tests,true,PASS,RRF fusion unchanged
+TC-703,RrfFusionStage tests,false,PASS,RRF fusion unchanged
+TC-704,BM25 leg tests,true,PASS,BM25 leg unchanged
+TC-704,BM25 leg tests,false,PASS,BM25 leg unchanged
+TC-705,Vector leg tests,true,PASS,Vector leg unchanged
+TC-705,Vector leg tests,false,PASS,Vector leg unchanged
+TC-706,Graph leg tests,true,PASS,Graph leg unchanged
+TC-706,Graph leg tests,false,PASS,Graph leg unchanged
+TC-707,DegradeHandler tests,true,PASS,DegradeHandler unchanged
+TC-707,DegradeHandler tests,false,PASS,DegradeHandler unchanged
+TC-708,HybridFilterPipeline tests,true,PASS,Filter pipeline works with reranked results
+TC-708,HybridFilterPipeline tests,false,PASS,Filter pipeline unchanged
+TC-709,Paging tests,true,PASS,Paging unchanged
+TC-709,Paging tests,false,PASS,Paging unchanged
+TC-710,ContextPackager tests,true,PASS,Packager works with reranked results
+TC-710,ContextPackager tests,false,PASS,Packager unchanged
+TC-615,search_symbols CLI,true,PASS,End-to-end code path isolation
+TC-615,search_symbols CLI,false,PASS,End-to-end code path isolation

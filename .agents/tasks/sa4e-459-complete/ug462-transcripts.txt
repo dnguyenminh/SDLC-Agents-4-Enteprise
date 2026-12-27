@@ -1,0 +1,28 @@
+### 1 health (no auth)
+{"status":"healthy","version":"1.0.0","uptime":96,"tools_loaded":99,"modules":{"memory":"ready","codeIntel":"ready","orchestration":"ready","analytics":"ready","kbGraph":"ready","utility":"ready","knowledge":"ready","security":"ready","sandbox":"ready","enrichment":"ready","generation":"degraded"}}
+HTTP 200
+
+### 2 no token
+{"data":null,"error":{"code":"AUTH_REQUIRED","message":"Authentication required"}}
+HTTP 401
+
+### 3 no project header
+{"error":"PROJECT_CONTEXT_REQUIRED","code":"PROJECT_CONTEXT_REQUIRED","message":"Thiếu project context"}
+HTTP 400
+
+### 4 empty query
+{"error":"INVALID_QUERY","code":"INVALID_QUERY","message":"query is empty, over 2000 chars, or malformed"}
+HTTP 400
+
+### 5 normal question
+{"success":false,"refusal":true,"answer":"Không đủ dữ liệu","refusal_detail":{"code":"ALL_ROUNDS_FAILED","message":"Không đủ dữ liệu — các bước tìm kiếm bổ sung đều thất bại.","evaluatorScore":0,"suggestion":"Thêm tài liệu về \"Lam sao khoi dong lai dich vu KB?\" vào Knowledge Base."},"reason":"Không đủ dữ liệu — các bước tìm kiếm bổ sung đều thất bại. Đã thử: không có nguồn bổ sung nào khả dụng. Thiếu: verdict unavailable.","attempted_actions":[],"rounds_executed":3,"citations":[],"loop_log":[{"round":1,"action":"evaluate","reason":"evaluation_failed","tokens_used":145,"sufficient":false},{"round":1,"action":"memory","reason":"skipped_empty","tokens_used":0,"sufficient":false},{"round":1,"action":"rerank","reason":"skipped_empty","tokens_used":0,"sufficient":false},{"round":1,"action":"filter","reason":"skipped_empty","tokens_used":0,"sufficient":false},{"round":1,"action":"rewrite","reason":"LLM provider unavailable after retries","tokens_used":0,"sufficient":false},{"round":2,"action":"evaluate","reason":"evaluation_failed","tokens_used":145,"sufficient":false},{"round":2,"action":"memory","reason":"skipped_empty","tokens_used":0,"sufficient":false},{"round":2,"action":"rerank","reason":"skipped_empty","tokens_used":0,"sufficient":false},{"round":2,"action":"filter","reason":"skipped_empty","tokens_used":0,"sufficient":false},{"round":2,"action":"rewrite","reason":"LLM provider unavailable after retries","tokens_used":0,"sufficient":false},{"round":3,"action":"evaluate","reason":"evaluation_failed","tokens_used":145,"sufficient":false},{"round":3,"action":"memory","reason":"skipped_empty","tokens_used":0,"sufficient":false},{"round":3,"action":"rerank","reason":"skipped_empty","tokens_used":0,"sufficient":false},{"round":3,"action":"filter","reason":"skipped_empty","tokens_used":0,"sufficient":false},{"round":3,"action":"rewrite","reason":"LLM provider unavailable after retries","tokens_used":0,"sufficient":false},{"round":4,"action":"evaluate","reason":"evaluation_failed","tokens_used":145,"sufficient":false}],"loopTrace":[{"round":1,"evaluatorScore":0,"tokensUsed":145,"action":"RETRY"},{"round":2,"evaluatorScore":0,"tokensUsed":145,"action":"RETRY"},{"round":3,"evaluatorScore":0,"tokensUsed":145,"action":"RETRY"},{"round":4,"evaluatorScore":0,"tokensUsed":145,"action":"REFUSE"}],"answer_id":"6abf2c9e-0fdc-4b46-b0f7-ef0ede545491","latencyMs":27}
+HTTP 200
+
+### 6 job lookup
+{"error":"RAG_GENERATION_FAILED","code":"RAG_GENERATION_FAILED","message":"generation failed"}
+HTTP 500
+
+### 7 metrics (non-admin)
+{"error":"ADMIN_REQUIRED","code":"ADMIN_REQUIRED","message":"admin role required"}
+HTTP 403
+

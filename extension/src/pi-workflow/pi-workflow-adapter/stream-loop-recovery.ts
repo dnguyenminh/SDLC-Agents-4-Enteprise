@@ -114,7 +114,7 @@ export async function finishLoop<T extends { text?: string }>(
   const report = await aggregateReport(input);
   if (report && !hasFinalText(state)) return emitAggregateReport(input, state, report);
   emitExhaustedNotice(
-    input.streamHandler, state.nodeId, state.loopKinds[state.loopKinds.length - 1], state.lastLoopReason,
+    input.streamHandler, state.nodeId, state.loopKinds[state.loopKinds.length - 1], state.lastLoopReason, input.nCtx,
   );
   return exhaustedOutcome(state);
 }

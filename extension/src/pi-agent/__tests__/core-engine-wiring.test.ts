@@ -131,7 +131,6 @@ describe('SA4E-411 Wave 3 — Bridge Auto-Pin & Drift Guard (SA4E-420/426)', () 
       tool_name: 'get_repo_map',
       arguments: { token_budget: 1200, session_id: PIN.sessionId, index_snapshot_id: PIN.indexSnapshotId },
     });
-
     const noPin = createExecuteHandler(bridge, 'search_symbols', pinnedSchema, {
       serverManager: {} as never,
       getEnginePin: () => undefined,
@@ -146,23 +145,18 @@ describe('SA4E-411 Wave 3 — RepoMap Prompt Injection, INV-2 Parity & Compositi
     expect(resolveRepoMapTokenBudget(4000)).toBe(1000);
     expect(resolveRepoMapTokenBudget(20000)).toBe(1500);
     expect(resolveRepoMapTokenBudget(0)).toBe(0);
-
-    const bodies: Array<Record<string, unknown>> = [];
-    const repoMapText = '[REPOSITORY_MAP]\nsrc/a.ts: fnA\nsrc/b.ts: fnB';
+    const bodies: Array<Record<string, unknown>> = []; const repoMapText = '[REPOSITORY_MAP]\nsrc/a.ts: fnA\nsrc/b.ts: fnB';
     const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      if (init?.body) bodies.push(JSON.parse(String(init.body)));
+      const url = String(input); if (init?.body) bodies.push(JSON.parse(String(init.body)));
       if (url.endsWith('/api/engine/sessions')) return jsonRes(201, { data: PIN, error: null });
       if (url.endsWith('/api/engine/runs')) return jsonRes(201, { data: { runId: 'run-1', sessionId: PIN.sessionId, status: 'RUNNING' }, error: null });
       return jsonRes(200, { data: { map: repoMapText, tokenCount: 42, fileCount: 2, truncated: false }, error: null });
     }) as unknown as typeof fetch;
-
     const cfg: EngineSessionClientConfig = { baseUrl: 'http://127.0.0.1:48721', fetchFn };
     const ctx = await initEngineContext(cfg, 20000);
     expect(ctx.pin?.sessionId).toBe(PIN.sessionId);
     expect(ctx.contextFiles).toEqual([{ path: ENGINE_REPO_MAP_VIRTUAL_FILE, content: repoMapText }]);
     expect(bodies[2]).toMatchObject({ session_id: PIN.sessionId, index_snapshot_id: PIN.indexSnapshotId, token_budget: 1500 });
-
     const base = { agentsFiles: [{ path: 'AGENTS.md', content: '# Base' }] };
     const injectedRaw = applyEngineContextFilesOverride(ctx.contextFiles, false)(base);
     expect(injectedRaw.agentsFiles[1]).toMatchObject({ path: ENGINE_REPO_MAP_VIRTUAL_FILE, content: ctx.contextFiles[0].content });

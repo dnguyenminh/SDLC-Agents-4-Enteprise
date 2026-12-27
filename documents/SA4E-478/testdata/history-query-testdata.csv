@@ -1,0 +1,12 @@
+test_case_id,project_id,source_id,status,from_date,to_date,limit,offset,expected_http_code,expected_count,description
+TC-010,proj-001,,,,,2,0,200,2,Basic pagination - first page
+TC-010,proj-001,,,,,2,2,200,1,Basic pagination - second page
+TC-011,proj-001,example,,,,,200,2,Filter by source_id = example
+TC-011,proj-001,github,,,,,200,1,Filter by source_id = github
+TC-012,proj-001,,active,,,,200,2,Filter by status = active
+TC-012,proj-001,,superseded,,,,200,1,Filter by status = superseded
+TC-013,proj-001,,,2026-12-20T00:00:00Z,2026-12-22T23:59:59Z,,,200,3,Date range filter
+TC-415,proj-001,,,,,200,0,200,200,Limit max 200
+TC-415,proj-001,,,,,201,0,400,0,Limit over max (201)
+TC-416,proj-001,,,,,-1,0,400,0,Negative offset
+TC-417,proj-001,,,2026-12-25T00:00:00Z,2026-12-20T00:00:00Z,,,400,0,From date after to date

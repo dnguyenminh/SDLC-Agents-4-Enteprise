@@ -31,19 +31,14 @@ import { countCoveredRead as countCoveredReadInState } from './repetitive-guard-
 import { markCoveredRead } from './repetitive-guard-covered-tracker.js';
 import { consumeEvictedRead } from './evicted-reads-tracker.js';
 
-/** The tools whose args carry a file path + a line range. */
-const READ_TOOLS = new Set(['read', 'read_code_block']);
+import { readCallRangeOf } from './read-call-range.js';
 
 /** The same range read this many times → the worker is looping. */
 export const MAX_IDENTICAL_READS = 3;
 
 /**
- * SA4E-445 Vòng 6 (Trụ cột 2) — how many COVERED (subset) re-reads of ONE
- * file are tolerated before the guard trips (see `countCovered`).
- *
- * THE FALSE POSITIVE (the live workers died at Turn 2): reading 1-88 of an
- * 88-line file and then asking for 88-160 (clamped to 88-88) aborted the
- * session on the FIRST call — before the worker could analyse the file.
+ * SA4E-445 Vòng 6 (Trụ cột 2) — how many COVERED (subset) re-reads of ONE file
+ * are tolerated before the guard trips (see `countCovered`).
  */
 export const MAX_COVERED_READS = 3;
 
@@ -66,16 +61,10 @@ interface ReadTarget {
 
 /** Extract the read target of a tool call (path + inclusive line range). */
 export function readTargetOf(toolName: string, args: unknown): ReadTarget | undefined {
-  if (!READ_TOOLS.has(toolName)) return undefined;
-  if (!args || typeof args !== 'object') return undefined;
-  const a = args as Record<string, unknown>;
-  const raw = a.file_path ?? a.path;
-  if (typeof raw !== 'string' || raw.trim().length === 0) return undefined;
-  const start = Number(a.start_line ?? a.startLine ?? a.line_start ?? 1);
-  const end = Number(a.end_line ?? a.endLine ?? a.line_end ?? 0);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return undefined;
+  const r = readCallRangeOf(toolName, args);
+  if (!r) return undefined;
   // SA4E-445 PHẦN 12 (FF3): the canonical path shape (the ledger stores it).
-  return { path: canonicalPath(raw), start, end };
+  return { path: canonicalPath(r.rawPath), start: r.start, end: r.end };
 }
 
 /** The ledger entries of one file (the coverage the worker already holds). */
@@ -177,6 +166,11 @@ function tripIdentical(
  * allows ONE recovery read after an eviction and it RETURNS BEFORE the covered
  * counter (it is not a loop); a covered SUB-SET read trips from the
  * `MAX_COVERED_READS`-th repetition.
+ *
+ * dot 8.6 Muc 1 — the recovery read is consumed BEFORE any counting: a
+ * legitimate re-read of a range the compaction/eviction removed counts
+ * neither as an identical nor as a covered repeat. Inside ONE epoch the loops
+ * still trip exactly as before (the marker only exists after an eviction).
  */
 export function tripOnRepeatedRead(
   ctx: GuardContext, toolName: string, args: unknown, failed: boolean,
@@ -187,11 +181,11 @@ export function tripOnRepeatedRead(
   if (!target) return false;
   const total = fileLineCount(ctx.workspaceRoot ?? '', target.path);
   const effective = effectiveRange({ start: target.start, end: target.end }, total);
+  if (effective && consumeEvictedRead(ctx.sessionId, target.path, effective)) return false;
   const identical = countIdentical(ctx, target, effective);
   if (identical >= MAX_IDENTICAL_READS) return tripIdentical(ctx, toolName, target, effective, identical, total);
   if (!effective) return false;
   if (identical >= 2) return false;
-  if (consumeEvictedRead(ctx.sessionId, target.path, effective)) return false;
   const ranges = coveredRanges(priorEntries ?? ctx.ledger.entries, target, total);
   if (!ranges.length || !isFullyCovered(ranges, effective)) return false;
   return checkCoverageTrip(ctx, toolName, target, effective, ranges);

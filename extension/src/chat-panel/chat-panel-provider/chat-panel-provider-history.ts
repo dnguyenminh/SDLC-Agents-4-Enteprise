@@ -6,6 +6,9 @@
 
 import type { PiWorkflowAdapter } from "../../pi-workflow";
 import type { ChatStateManager } from "../ChatStateManager";
+import type { ContextUsageTracker } from "../context-usage-tracker";
+import type { CountedFlags } from "./counted-flags";
+import { sendContextUpdateMessage } from "./context-usage";
 import {
   clearAllChatHistory as runClearAllChatHistory,
   type ClearChatHistoryResult,
@@ -20,6 +23,9 @@ export interface ClearHistoryDeps {
   stateManager: ChatStateManager;
   /** Send a message to the webview. */
   sendToWebview: (msg: ChatExtToWebviewMessage) => void;
+  /** SA4E-454 m3 review P1: Clear All also wipes the usage gauge (→ 0). */
+  getTracker?: () => ContextUsageTracker;
+  getFlags?: () => CountedFlags;
 }
 
 /** Read the persisted tab ids (they name the session evidence to purge). */
@@ -36,11 +42,26 @@ async function loadPersistedTabIds(stateManager: ChatStateManager): Promise<stri
  *
  * @returns the number of cleared tabs.
  */
-export function clearProviderChatHistory(deps: ClearHistoryDeps): Promise<ClearChatHistoryResult> {
-  return runClearAllChatHistory({
+export async function clearProviderChatHistory(deps: ClearHistoryDeps): Promise<ClearChatHistoryResult> {
+  // Read the persisted tab ids FIRST (the wipe erases them) — they also name
+  // the tracker/flags entries to reset (SA4E-454 m3 review P1).
+  const tabIds = await loadPersistedTabIds(deps.stateManager);
+  const result = await runClearAllChatHistory({
     getEngine: deps.getEngine,
-    getPersistedTabIds: () => loadPersistedTabIds(deps.stateManager),
+    getPersistedTabIds: async () => tabIds,
     wipePersistedState: () => deps.stateManager.clearPersistedState(),
     notifyWebview: () => deps.sendToWebview({ type: "chat:clearAllHistory" }),
   });
+  resetAllContextUsage(deps, tabIds);
+  return result;
+}
+
+/** Clear All: wipe every tab's usage + one-shot flags, then gauge each tab to 0. */
+function resetAllContextUsage(deps: ClearHistoryDeps, tabIds: string[]): void {
+  if (!deps.getTracker || !deps.getFlags) return;
+  deps.getTracker().clearAll();
+  deps.getFlags().clearAll();
+  for (const id of tabIds) {
+    sendContextUpdateMessage(deps.sendToWebview, id, deps.getTracker().getUsagePayload(id));
+  }
 }

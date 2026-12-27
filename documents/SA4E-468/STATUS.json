@@ -1,0 +1,99 @@
+{
+  "ticket": "SA4E-468",
+  "title": "[P0] KB Enrichment Backlog Drain + Corpus Visibility Audit (WORKER_FINDING 83%)",
+  "epic": "SA4E-459",
+  "wave": "0-prime",
+  "coordinator": "sm-agent",
+  "updatedAt": "2026-12-22T00:00:00Z",
+  "jiraStatus": "Done (transition 41, 2026-12-18)",
+  "jiraPriority": "Highest (P0)",
+  "jiraLabels": ["backend", "backlog", "corpus", "enrichment", "kb", "p0", "rag"],
+  "gatePolicy": "D44 (User, 2026-12-18): 1 wave = 1 bo ho so SDLC + STATUS.json + RUN-LOG.md + ma tran traceability AC -> doc -> test -> evidence. Bo cap WAVE (canonical) nam tai documents/SA4E-467/; bo cap ticket nay (documents/SA4E-468/) duoc SM dispatch retro-fit ngay 2026-12-22 sau khi wave da close.",
+  "dossierNote": "Retro-fit: TDD.md + UG.md da ton tai truoc BRD (nguyen tac 'khong nguoc quy trinh' duoc SM xu ly bang cach dispatch BA tao BRD ticket-level v1.0 baseline, ghi nhan ket qua da nghiep thu tai wave close 2026-12-18).",
+  "documentSet": {
+    "BRD": {
+      "path": "documents/SA4E-468/BRD.md",
+      "owner": "ba-agent",
+      "version": "1.0 (retro-fit baseline)",
+      "status": "DONE 2026-12-22",
+      "lines": 464,
+      "structure": "7 muc: 1 Executive Summary / 2 Business Objectives / 3 Scope & Constraints / 4 Acceptance Criteria / 5 Stakeholders / 6 Risks & Mitigations / 7 Traceability & Appendix (D44 matrix)",
+      "acSource": "Jira verbatim AC-B.1..B.12 + AC-B.13 (TDD extension) + reconciliation table (TDD open item U-1)",
+      "deviationsRegister": ["D-1 TDD §19 AC numbering != Jira AC numbering (reconciled §4.3)", "D-2 evidence path phase-0-backlog/ khong ton tai — evidence that tai documents/KB-RAG-PIPELINE/evidence/", "D-3 'uu tien VECTOR_EMBEDDING' bi E-3/C-7 supersede (467 owns)", "D-4 dependency SA4E-460 4000-char cap khong phai root cause (E-1)"],
+      "waveBrCanonical": "documents/SA4E-467/BRD.md (commit 04e20d51)",
+      "epicBrCanonical": "documents/SA4E-459/BRD.md (commit 01ba0538)"
+    },
+    "TDD": {
+      "path": "documents/SA4E-468/TDD.md",
+      "version": "1.4",
+      "commit": "5e5024a4",
+      "owner": "sa-agent",
+      "status": "DONE (pre-existing; amendments v1.1-v1.4)"
+    },
+    "UG": {
+      "path": "documents/SA4E-468/UG.md",
+      "owner": "dev-agent",
+      "status": "DONE (pre-existing; wave UG-1 evidence re-captured 2026-12-18T07:41:44Z)"
+    },
+    "FSD": {
+      "path": "documents/SA4E-467/FSD.md",
+      "owner": "ta-agent",
+      "status": "DONE at wave level (commit e9e3056d, 999 dong, 25 interface contract); ticket-level FSD chua dispatch"
+    },
+    "STP_STC_RTM": {
+      "path": "documents/SA4E-467/",
+      "owner": "qa-agent",
+      "status": "DONE at wave level (commit 887354ed, 60 TC, 27 AC rows); ticket-level chua dispatch"
+    },
+    "TEST_REPORT": {
+      "path": "documents/SA4E-467/TEST-REPORT.md",
+      "owner": "qa-agent",
+      "verdict": "APPROVED",
+      "commit": "747c3222"
+    },
+    "SECURITY": {
+      "path": "documents/SA4E-467/SECURITY-REVIEW.md + SECURITY-ASSESSMENT.md",
+      "verdict": "CONDITIONAL PASS (0 BLOCKER / 1 MAJOR / 6 MINOR / 5 LOW)",
+      "commit": "c15ef45f"
+    }
+  },
+  "acSummary": {
+    "jiraAcTotal": 12,
+    "tddExtensionAc": ["AC-B.13"],
+    "signed": 8,
+    "signedDetail": ["AC-B.1", "AC-B.4", "AC-B.5", "AC-B.6", "AC-B.8", "AC-B.10", "AC-B.11", "AC-B.13"],
+    "mechanismLevelOnly": ["AC-B.2 (root-cause fix ship, nhung worker UAT khong chay — 14,886 context_overflow rows chua re-queue, knob OFF => 0 LLM call)"],
+    "pendingOrDeferred": [
+      "AC-B.3 — threshold Designed (Q-1: PENDING<=100 AND 0 non-terminal FAILED AND 0 context_overflow AND 0 duplicates), cho SM duyet",
+      "AC-B.7 — CLI signed; HTTP endpoint GET /api/v1/enrichment/backlog-metrics DEFERRED by design (route khong co caller; security condition C5/B-21)",
+      "AC-B.9 — evidence ton tai nhung sai path (D-2: phase-0-backlog/ khong duoc tao)",
+      "AC-B.12 — impact measurement (recall/noise/p95) CHUA do; default-on cua include_worker_findings van dong (R9 constraint 3)"
+    ],
+    "closeQuote": "SM comment 12430 §9: '12/13 AC ký · AC-B.9 (threshold backlog = Designed, chờ SM duyệt) · HTTP half AC-B.12 (DEFERRED — route chưa có caller) · 14.886 task context_overflow chưa re-queue (0 LLM call) · AC-B.2 chỉ ký ở mức cơ chế · AC-B.13.2/13.3 không re-execute vì là write ⇒ TC-109/TC-307 write-gated. DONE.'"
+  },
+  "openConditions": [
+    "C2 (O-1 / SEC-467-01 MAJOR): đưa migration 009 ra khỏi boot path + ledger + fail health check khi schema != ledger — ĐIỀU KIỆN VÀO WAVE 1 (DEV + DevOps)",
+    "Q-1: SM duyet threshold backlog (AC-B.9)",
+    "Worker UAT + re-queue 14,886 context_overflow rows (D18: restart build moi truoc prod re-queue)",
+    "Impact measurement + default-on decision cho include_worker_findings (R9 constraint 3)",
+    "HTTP endpoint backlog-metrics + C5 route guard (B-21)",
+    "Prod deploy 1.56.0 = gate cua User tai Wave 6 Go-Live; prod sa4e_db ZERO-WRITE ve du lieu vector/KB"
+  ],
+  "relatedTickets": {
+    "epic": "SA4E-459 (In Progress)",
+    "parallelWave": "SA4E-467 (Done — owns 244 VECTOR_EMBEDDING tasks, C-7)",
+    "outOfScopeOwners": ["SA4E-460 (chunking, Wave 1)", "SA4E-461 (RRF, Wave 2)", "SA4E-463 (anti-hack, Wave 1')", "SA4E-469/470 (reranker/CRAG)"]
+  },
+  "waveD_2026_12_24": {
+    "updatedAt": "2026-12-24T23:59:00+07:00",
+    "branch": "SA4E-445",
+    "head": "d4ea1cef",
+    "acVerdict": "8 PASS, 5 PARTIAL (apply UAT/production, bộ câu hỏi có nhãn, migration 009)",
+    "tests": "39 files / 268 passed / 0 failed / 0 skipped",
+    "pgParity": "executed on sa4e_db_uat isolated schemas",
+    "userGuide": "end-user format, real screenshots / real transcripts (2026-12-24)",
+    "jiraAttachments": 8,
+    "jiraTransition": "not performed (recommendation in user-actions.md)",
+    "report": "documents/SA4E-459/AC-VERIFICATION-REPORT.md §7"
+  }
+}

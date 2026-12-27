@@ -12,6 +12,7 @@ import pino from 'pino';
 import type { ColumnDef, DatabaseEngine, TableDef } from './types.js';
 import { getDbAdapter, getActiveEngine } from '../../admin/db/core.js';
 import { SA4E_215_TABLES } from './sa4e-215.js';
+import { seedBundledMcpServers } from './seed-bundled-mcp-servers.js';
 
 const logger = pino({ name: 'sa4e-215-schema' });
 
@@ -58,6 +59,27 @@ function buildCreateTable(table: TableDef): string {
   return sql;
 }
 
+/** Idempotently drop legacy `mcp_servers.project_id` so MCP servers are strictly global. */
+async function dropMcpServersProjectId(adapter: ReturnType<typeof getDbAdapter>): Promise<void> {
+  if (getActiveEngine() === 'postgresql') {
+    await adapter.execAsync(`
+      DROP INDEX IF EXISTS idx_mcp_servers_project_id;
+      DROP INDEX IF EXISTS idx_mcp_servers_name_project;
+      ALTER TABLE mcp_servers DROP COLUMN IF EXISTS project_id;
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_mcp_servers_name ON mcp_servers (name);
+    `);
+    return;
+  }
+  const cols = await adapter.allAsync<{ name: string }>('PRAGMA table_info(mcp_servers)');
+  if (!cols.some((c) => c.name === 'project_id')) return;
+  await adapter.execAsync(`
+    DROP INDEX IF EXISTS idx_mcp_servers_project_id;
+    DROP INDEX IF EXISTS idx_mcp_servers_name_project;
+    ALTER TABLE mcp_servers DROP COLUMN project_id;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_mcp_servers_name ON mcp_servers (name);
+  `);
+}
+
 /** Ensure SA4E-215 tables exist. Idempotent and safe to call on every boot. */
 export async function ensureSa4e215Tables(): Promise<void> {
   const adapter = getDbAdapter();
@@ -65,6 +87,10 @@ export async function ensureSa4e215Tables(): Promise<void> {
     const ddl = buildCreateTable(table);
     try {
       await adapter.execAsync(ddl);
+      if (table.name === 'mcp_servers') {
+        await dropMcpServersProjectId(adapter);
+        await seedBundledMcpServers(adapter);
+      }
       logger.info({ table: table.name }, '[sa4e-215] table ensured');
     } catch (err) {
       logger.error({ err, table: table.name }, '[sa4e-215] failed to ensure table');
