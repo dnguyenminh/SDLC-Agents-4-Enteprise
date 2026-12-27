@@ -3,8 +3,10 @@
 **Ticket:** SA4E-445  
 **Scope:** Durable Background Jobs UI (VS Code Chat Panel Webview) & Migrations Console (Backend Admin Web UI)  
 **Source of Truth:**
-- `extension/webview-assets/chat/chat-jobs-ui.js` (commits `c529fab3`, `6e558084`, `b7e0dffd`)
+- `extension/webview-assets/chat/chat-jobs-ui.js` (commits `c529fab3`, `6e558084`, `b7e0dffd`, `78288a53`, `b88081fe`)
+- `extension/webview-assets/chat/chat-tabs.js` (commit `78288a53` — `S.renderJobsBanner()` on tab switch)
 - `extension/webview-assets/chat/chat-history-clear.js`
+- `extension/src/sidebar/tree-view-provider.ts` & `extension/src/extension/registration/workspace-commands.ts` (commits `38df7cf6`, `01088258` — **`Clear Saved Tool Approvals`** Quick Action + command)
 - `backend/src/viewer/admin/migrations-page.js` (commits `a523cb0f`, `fcac64db`)
 - `backend/src/viewer/admin/migrations-dialogs.js` (commits `66b89d5f`, `3acd2db1`)
 
@@ -45,6 +47,7 @@ All elements are rendered by `extension/webview-assets/chat/chat-jobs-ui.js` (in
 | **CJ-02** | Main Chat Jobs Banner | `#oc-jobs-banner` (inside `#chat-main`, anchored before `#context-notice` or `#chat-input-area`) | Displays the first visible job (`running`, `queued`, `paused`, or non-dismissed finished job) with progress bar, counts, actions, and error summary. |
 | **CJ-03** | Background Jobs Popup | `#oc-sidebar-popup` (`#oc-popup-title` = `"Background Jobs"`, `#oc-popup-content`) | Lists all durable jobs as individual cards with `Clear finished` header button when any finished job exists. Re-renders live while open. |
 | **CJ-04** | Clear All History Hook | `S.clearAllHistory()` (`chat-history-clear.js`) | Resets tabs/history/runtime maps and invokes `S.dismissFinishedJobs()` to dismiss & clear finished jobs. |
+| **CJ-05** | Clear Saved Tool Approvals | Sidebar `Quick Actions → Clear Saved Tool Approvals` (`sdlcAgents.clearToolApprovals`, icon `shield`) | Clears `sdlcAgents.sandbox.allowedDangerousArgs` from both `workspaceState` and `globalState` and displays an info toast with the removed counts. |
 
 ### 2.2 Status Display & Color Rules (`commit b7e0dffd`)
 
@@ -73,9 +76,10 @@ function displayStatus(j) {
 
 - **`renderErrorGroups(j)`**: renders each entry of `j.errorGroups` as `<strong>{count}×</strong> {reason}` inside `<div class="oc-harness-hint" style="color:#f87171;margin-top:4px;">`. Returns `""` if `errorGroups` is empty or missing.
 - **Main Chat Banner (`#oc-jobs-banner`)**:
+  - Scoped to the owning chat tab (`!j.ownerTabId || j.ownerTabId === S.activeTabId`; re-renders on `S.switchTab`, commit `78288a53`).
   - Displays `{id} — ok: {succeeded}, skip: {skipped}, fail: {failed}`.
-  - Shows inline `· Failed: <strong>{lastErrorItem}</strong> — {lastError}` **only when** `j.lastError` is set **and** `errorGroups` is empty (`!(Array.isArray(j.errorGroups) && j.errorGroups.length)`).
-  - Always appends `renderErrorGroups(j)` below the meta line.
+  - Always appends `renderErrorGroups(j) + renderRecentErrors(j)` below the meta line (commit `b88081fe`).
+  - Falls back to inline `· Failed: <strong>{lastErrorItem}</strong> — {lastError}` only when both `errorGroups` and `recentErrors` are empty.
 - **Background Jobs Popup (`#oc-sidebar-popup`)**:
   - **ALWAYS** renders `renderErrorGroups(j)` first (`N× reason`).
   - **ALWAYS** appends `recentErrors` alongside `errorGroups` (commit `b7e0dffd`) inside a scrollable container (`max-height:110px;overflow:auto;color:#f87171;margin-top:4px;`), each item formatted as `<strong>{label}</strong>: {reason}`.

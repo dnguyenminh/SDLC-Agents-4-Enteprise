@@ -99,6 +99,7 @@ Trước đây, khi AI agent gọi một dynamic tool có khả năng thay đổ
 |------|----------|------------------|
 | 1 | Đọc tên tool và tham số tóm tắt trên thẻ xuất hiện trong khung chat | Xác nhận đúng thao tác bạn mong muốn |
 | 2 | Chọn 1 trong 5 nút (`Allow once` … `Deny`) | Thẻ đóng lại và thay bằng dòng trạng thái quyết định; agent tiếp tục hoặc dừng lệnh gọi tương ứng |
+| 3 | Muốn **xóa các quyền đã lưu** (`Allow in this workspace` / `Allow in all workspaces`) | Mở sidebar **SDLC Agents → Quick Actions → `Clear Saved Tool Approvals`** *(hoặc Command Palette `SDLC Agents: Clear Saved Tool Approvals`)* — extension xóa danh sách quyền ở cả `workspaceState` và `globalState` và hiện thông báo số mục đã xóa |
 
 ---
 

@@ -11,7 +11,7 @@
 | Release Version | **1.56.0** (RLN **v1.4** — prior `1.55.21` / v1.0–v1.3 history preserved intact below) |
 | Release Date | **2026-12-27** |
 | Jira Ticket | **SA4E-445** |
-| Branch / HEAD | `SA4E-445` (`HEAD = b7e0dffd`) |
+| Branch / HEAD | `SA4E-445` (`HEAD = 2513f839`) |
 | Extension Version | `extension/package.json` = `"1.56.0"` (**unchanged** — no bump, no merge to main, no push, no tag) |
 | Related DPG | [DPG.md](DPG.md) (`v1.56.0`) |
 | Related TDD | [TDD.md](TDD.md) (`v1.56.1`) |
@@ -29,7 +29,7 @@
 | 1.1 | 2026-12-05 | DevOps Agent | Phát hành **Vòng 2.5** (5 mục): G2 measurement harness claim-aware · Coverage Scope Batch · pxVal false-rejection fix · coordinator/QA polish (dòng ngôn ngữ + claim citation + qa lens) · mem_search compaction 2 tầng · sửa regression ngân sách prompt leaf 16K |
 | 1.2 | 2026-12-05 | SM (vòng vá 4 do SM tự triển khai) | Phát hành **vá 4 + gói chốt cuối**: mem_search compaction 2 tầng (quyết định động theo ngân sách) · dòng ngôn ngữ chốt ở **cuối cùng** báo cáo + cấm đưa scope sạch vào GAPS · format scope batch gọn · finding-citations example-intro · 3 bug hạ tầng (citation false-negative · VERIFIED dán nhãm · role affinity giao nhầm production code cho qa-agent) |
 | 1.3 | 2026-12-06 | SM | **Pre-UAT Gate — vòng 2 (3 false-PASS mới, sửa đúng gốc + mutation proof + auto-gate)**: xem §11 |
-| 1.4 | 2026-12-27 | DevOps Agent | **Release `1.56.0` Post-Merge Delta (`HEAD b7e0dffd`)**: durable background jobs & Chat Jobs UI (`b7e0dffd`), `McpBridge` Accept + SSE (`53c235e9`/`c3907372`), inline KB ingest & SHA-256 skip, Admin Migrations Console (15 routes, `postgresql-client` `4061270e`, retention `8ddf70d2`, `v467-vector-drain` `fcac64db`), V10 PG FK indexes (`40fdd5bc`), `mcp_servers` global decoupling (`c78a31c3`), canonical `m010` checksum restored (`336d898d`), `test:gates` wired into CI/publish (`4b8811c7`), known defects & security blockers summary. |
+| 1.4 | 2026-12-27 | DevOps Agent | **Release `1.56.0` Post-Merge Delta (`HEAD 2513f839`)**: durable background jobs & Chat Jobs UI (`b7e0dffd`, `78288a53` per-tab banner `ownerTabId`, `b88081fe` banner failed file list, `4b1469dd` `raceWithAbort` instant Pause/Cancel), **`Clear Saved Tool Approvals`** command + Quick Actions button (`38df7cf6`, `01088258`), **5/5 real live screenshots** in `UG.md` (`e0f5918e`, `2513f839`), `McpBridge` Accept + SSE (`53c235e9`/`c3907372`), inline KB ingest & SHA-256 skip, Admin Migrations Console (15 routes, `postgresql-client` `4061270e`, retention `8ddf70d2`, `v467-vector-drain` `fcac64db`, `NOT_FOUND → 404` `b4f9c1f6`), V10 PG FK indexes (`40fdd5bc`), `mcp_servers` global decoupling (`c78a31c3`), `SA4E-481/SEC-11` mask-on-promote (`b4f9c1f6`), canonical `m010` checksum restored (`336d898d`), `test:gates` wired into CI/publish (`4b8811c7`). |
 
 ---
 
