@@ -2,7 +2,7 @@
 
 > **Dành cho:** Developer dùng extension **SDLC Agents 4 Enterprise** trong VS Code / Kiro và Admin dùng **Migrations Console**  
 > **Phiên bản:** 1.56.0 · **Branch:** `SA4E-445` (`HEAD = b7e0dffd`) · **Ticket:** SA4E-445  
-> **Trạng thái ảnh chụp:** Chưa đính kèm ảnh chụp thật trong bản nháp này (xem các mục `[SCREENSHOT REQUIRED]` bên dưới)
+> **Trạng thái ảnh chụp:** Đã đính kèm **4 ảnh chụp thật** từ bản build 1.56.0 đang chạy (Chat Jobs banner/popup, Admin Migrations dropdown + inline error, Record verified backup dialog). Riêng thẻ In-Chat Approval (5 nút) chỉ xuất hiện khi có tool động cần phê duyệt trong phiên chat thật.
 
 Bản **1.56.0** bổ sung khả năng chạy **Batch Index** bền vững ngay trong Chat Panel (có Pause/Resume/Cancel và báo lỗi chi tiết), tự bỏ qua tài liệu không đổi bằng **SHA-256**, thẻ phê duyệt **In-Chat Approval** cho dynamic tools, **Admin Migrations Console & Backup** an toàn hơn, quản lý **MCP Servers toàn cục**, và lưu ý phân tách dữ liệu RAG theo nhánh Git (`SA4E-481`).
 
@@ -12,7 +12,9 @@ Bản **1.56.0** bổ sung khả năng chạy **Batch Index** bền vững ngay 
 
 Khi cần lập chỉ mục hàng chục đến hàng trăm tài liệu vào Knowledge Base (KB), bạn hoặc AI agent dùng **`kb_batch_index`**. Công việc chạy nền (durable background job), tự lưu tiến độ sau từng file nên có thể **tạm dừng, tiếp tục hoặc hủy** bất cứ lúc nào mà không làm mất phần đã xử lý.
 
-`[SCREENSHOT REQUIRED: Chưa có instance extension/Chat Panel đang chạy trong phiên subagent này; cần chụp màn hình banner tiến trình Background Jobs trực tiếp phía trên ô nhập chat trên bản build 1.56.0.]`
+![Banner tiến trình Background Jobs ngay trên ô nhập chat](diagrams/ui-ug-chat-jobs-banner.png)
+
+![Popup Background Jobs hiển thị tiến trình và lỗi trực tiếp](diagrams/ui-ug-chat-jobs-popup.png)
 
 ### Key Elements — Banner tiến trình & Popup `Background Jobs`
 
@@ -104,7 +106,9 @@ Trước đây, khi AI agent gọi một dynamic tool có khả năng thay đổ
 
 Admin sử dụng trang **Migrations** trên Admin Console để kiểm tra trạng thái schema, lập kế hoạch (**Plan**), áp dụng (**Apply**) an toàn, theo dõi tác vụ nền và quản lý bản sao lưu (**Backup**).
 
-`[SCREENSHOT REQUIRED: Chưa có instance Admin Console đang chạy trong phiên subagent này; cần chụp (1) trang Migrations với Target, Backup, bảng trạng thái và nút Plan/Apply/Verify, (2) dialog Confirm Apply dùng dropdown chọn database kèm lỗi inline khi apply lỗi, và (3) bảng lịch sử Backup có badge missing + nút Compute SHA-256 trên bản build 1.56.0.]`
+![Trang Migrations với hộp thoại Confirm Apply dropdown và lỗi inline](diagrams/ui-ug-admin-migrations-confirm.jpg)
+
+![Hộp thoại Record a verified backup với dropdown chọn file dump](diagrams/ui-ug-admin-backup-record.jpg)
 
 ### Key Elements — Trang `Migrations` & Hộp thoại
 
