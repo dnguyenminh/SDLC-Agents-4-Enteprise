@@ -21,7 +21,7 @@ import {
 } from '../../modules/memory/generation/health.js';
 import type { GenerateEnv } from './generate-route-helpers.js';
 import { handleGeneratePost, handleJobStatus, handleMetrics } from './generate-route-handlers.js';
-export interface GenerationRouteDeps extends GenerationServiceDeps {}
+export type GenerationRouteDeps = GenerationServiceDeps;
 let singleton: { service: GenerationService; db: DatabaseAdapter } | null = null;
 /** The per-process GenerationService singleton (one DB adapter). */
 export function getGenerationService(deps: GenerationRouteDeps): GenerationService {

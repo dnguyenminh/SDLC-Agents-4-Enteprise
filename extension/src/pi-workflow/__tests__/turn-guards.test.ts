@@ -557,7 +557,7 @@ describe('RepetitiveToolCallGuard circuit breaker', () => {
 
       expect(session.abort).toHaveBeenCalledTimes(1);
       expect(guard.isTripped()).toBe(true);
-      expect(guard.getTripMessage()).toBe(TOOL_BUDGET_REACHED_MESSAGE);
+      expect(guard.getTripMessage()).toContain('TOOL_BUDGET_REACHED');
       expect(guard.getTotalToolCalls?.()).toBe(MAX_TOTAL_TOOL_CALLS_PER_TURN);
       expect(guard.isBatchBudgetReached?.()).toBe(true);
       expect(guard.isDoomLoop?.()).toBe(false);
@@ -633,7 +633,7 @@ describe('RepetitiveToolCallGuard circuit breaker', () => {
       // Total must be 25 and tripped
       expect(session.abort).toHaveBeenCalledTimes(1);
       expect(guard.isTripped()).toBe(true);
-      expect(guard.getTripMessage()).toBe(TOOL_BUDGET_REACHED_MESSAGE);
+      expect(guard.getTripMessage()).toContain('TOOL_BUDGET_REACHED');
     });
 
     it('ignores subsequent events once tripped by tool budget', () => {

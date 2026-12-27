@@ -14,7 +14,7 @@
 // Format mirror arrays: MỘT DÒNG, single-quoted strings (sync-check scan nguồn theo format này).
 
 /** Mirror: tools declared 'read-only' in the TS capability registry. */
-export const READ_ONLY_TOOLS = ['read', 'read_code_block', 'read_method', 'ls', 'grep', 'find', 'code_search', 'get_curated_context', 'get_file_skeleton', 'get_module_context', 'get_repo_map', 'get_workspace_info', 'get_symbols', 'search_symbols', 'mem_search', 'kb_search', 'worker_findings_recall', 'context_recall', 'peer_list', 'peer_agents', 'peer_status', 'peer_wait', 'peer_cancel', 'find_tools', 'agent_runs', 'agent_state', 'ask_human', 'submit_finding'];
+export const READ_ONLY_TOOLS = ['read', 'read_code_block', 'read_method', 'ls', 'grep', 'find', 'code_search', 'get_curated_context', 'get_file_skeleton', 'get_module_context', 'get_repo_map', 'get_workspace_info', 'get_symbols', 'search_symbols', 'mem_search', 'mem_generate', 'kb_search', 'worker_findings_recall', 'context_recall', 'peer_list', 'peer_agents', 'peer_status', 'peer_wait', 'peer_cancel', 'peer_send', 'find_tools', 'agent_runs', 'agent_state', 'ask_human', 'submit_finding', 'audit_loc'];
 
 /** Mirror: tools declared 'sandbox-gated' (allowed read-only, approval-gated). */
 export const SANDBOX_GATED_TOOLS = ['sandbox_exec'];

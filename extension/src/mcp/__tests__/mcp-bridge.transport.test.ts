@@ -66,6 +66,8 @@ describe('McpBridge & Payload Interceptors', () => {
       const mockTools = [{ name: 'tool_a' }];
       vi.mocked(global.fetch).mockResolvedValue({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        text: () => Promise.resolve(JSON.stringify({ result: { tools: mockTools } })),
         json: () => Promise.resolve({ result: { tools: mockTools } })
       } as any);
 

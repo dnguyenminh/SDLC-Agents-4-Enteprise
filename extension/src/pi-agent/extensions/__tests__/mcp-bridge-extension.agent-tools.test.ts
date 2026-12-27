@@ -23,29 +23,29 @@ describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
     mockBridge = { callTool: vi.fn() } as any;
   });
 
-  it('default build returns exactly the 5 concrete tools (pair absent)', () => {
+  it('default build returns exactly the 6 concrete tools (pair absent)', () => {
     const tools = asTools(buildMcpBridgeAgentTools(mockBridge));
-    expect(tools).toHaveLength(5);
+    expect(tools).toHaveLength(6);
     expect(tools.map((t) => t.name).sort())
-      .toEqual(['code_search', 'get_curated_context', 'jira_get_issue', 'mem_ingest', 'mem_search']);
+      .toEqual(['code_search', 'get_curated_context', 'jira_get_issue', 'mem_generate', 'mem_ingest', 'mem_search']);
     for (const name of PAIR) expect(tools.map((t) => t.name)).not.toContain(name);
   });
 
-  it('opt-in === true adds the pair TOGETHER (7 tools); non-true values stay at 5', () => {
+  it('opt-in === true adds the pair TOGETHER (8 tools); non-true values stay at 6', () => {
     const opted = asTools(buildMcpBridgeAgentTools(mockBridge, { allowDynamicChaining: true }));
-    expect(opted).toHaveLength(7);
+    expect(opted).toHaveLength(8);
     for (const name of PAIR) expect(opted.map((t) => t.name)).toContain(name);
     for (const notTrue of [false, 0, undefined]) {
       const names = asTools(buildMcpBridgeAgentTools(mockBridge, { allowDynamicChaining: notTrue as never }))
         .map((t) => t.name);
       for (const name of PAIR) expect(names).not.toContain(name);
-      expect(names).toHaveLength(5);
+      expect(names).toHaveLength(6);
     }
   });
 
   it('AgentTool shape with schema passthrough (same reference) from TOOLS', () => {
     const tools = asTools(buildMcpBridgeAgentTools(mockBridge, { allowDynamicChaining: true }));
-    expect(tools).toHaveLength(7);
+    expect(tools).toHaveLength(8);
     for (const tool of tools) {
       const def = TOOLS.find((t) => t.name === tool.name)!;
       expect(def).toBeDefined();
@@ -63,7 +63,7 @@ describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
     expect(isDiscoveryTool('code_search')).toBe(false);
     expect(FIND_TOOL_NAME).toBe('find_tools');
     // SA4E-445 v2.11: +get_module_context (read-only module context pipeline).
-    expect(TOOL_ALLOWLIST.size).toBe(11);
+    expect(TOOL_ALLOWLIST.size).toBe(12);
     expect(TOOL_ALLOWLIST.has('get_module_context')).toBe(true);
     expect(TOOL_ALLOWLIST.has('find_tools')).toBe(false);
     expect(TOOL_ALLOWLIST.has('execute_dynamic_tool')).toBe(false);
@@ -147,7 +147,7 @@ describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
         for (const name of CONCRETE) expect(names).toContain(name);
         // Pair travels together: both present iff opt-in === true.
         for (const name of PAIR) expect(names.includes(name)).toBe(allowDynamicChaining === true);
-        expect(built).toHaveLength(allowDynamicChaining === true ? 7 : 5);
+        expect(built).toHaveLength(allowDynamicChaining === true ? 8 : 6);
         expect(new Set(names).size).toBe(names.length); // unique (BR-1)
         expect(callTool).not.toHaveBeenCalled(); // 0 network during build (N-6)
       }),

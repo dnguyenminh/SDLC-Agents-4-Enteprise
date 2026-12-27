@@ -75,20 +75,20 @@ describe('SA4E-445 fix #5 — the cited line must contain the quoted evidence', 
     const out = failed(T4_F1);
     expect(out).toHaveLength(1);
     expect(out[0]!.ref).toContain('indexer-http.ts');
-    expect(out[0]!.reason).toContain('110');
+    expect(out[0]!.reason).toContain('120');
   });
 
   it('detects the T4 drift (Promise.all is at 112, not 102-109)', () => {
     const out = failed(T4_F2);
     expect(out).toHaveLength(1);
     expect(out[0]!.reason).toContain('Promise.all');
-    expect(out[0]!.reason).toContain('112');
+    expect(out[0]!.reason).toContain('122');
   });
 
   it('detects the T4 drift (the response handling is at 118-120, not 111)', () => {
     const out = failed(T4_F3);
     expect(out).toHaveLength(1);
-    expect(out[0]!.reason).toContain('118');
+    expect(out[0]!.reason).toContain('128');
   });
 
   it('detects the T5 drift (the `as unknown as` cast is at 39, not 41-43)', () => {

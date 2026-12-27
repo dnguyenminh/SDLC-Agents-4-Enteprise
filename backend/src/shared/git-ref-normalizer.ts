@@ -11,6 +11,7 @@ export const MAX_REF_NAME_LENGTH = 255;
 const SENTINEL_REFS = new Set(['detached', 'workspace']);
 
 /** Disallowed git-ref characters and patterns (SEC-06: argument-injection safe). */
+// eslint-disable-next-line no-control-regex
 const INVALID_REF_PATTERN = /^-|\/$|\.lock$|@\{|\.\.|[\x00-\x1f\x7f ~^:?*[\\]/;
 
 export type RefValidationResult =

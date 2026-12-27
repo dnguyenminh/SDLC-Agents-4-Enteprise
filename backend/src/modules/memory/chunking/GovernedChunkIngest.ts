@@ -171,8 +171,7 @@ export async function chunkSchemaAvailable(db: DatabaseAdapter): Promise<boolean
  *
  * The chunk schema arrives with the controlled migration 010 ⇒ a database
  * that has not been migrated keeps the shipped behaviour (no chunk rows).
- * A FAILED ingest is returned as a typed ailed result — never as 
-ull,
+ * A FAILED ingest is returned as a typed `failed` result — never as `null`,
  * so the caller can report a degraded status to the user (fail closed).
  */
 export async function ingestChunksIfAvailable(
