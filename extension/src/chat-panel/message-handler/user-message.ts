@@ -15,6 +15,8 @@ import { resolveWorkspaceContext } from "./workspace-context";
 import { tryHandleCompactCommand } from "./compact-command";
 import type { HandlerCtx } from "./handlers-common";
 import type { ContextUsageTracker } from "../context-usage-tracker";
+import type { AttachmentItem } from "../message-protocol";
+import { extractFileContextRefs, extractTurnImages, resolveDelegationOnly } from "../attachment-adapter";
 
 /** HandlerCtx + the /compact collaborators (tracker + resolved window). */
 export interface UserMessageDeps extends HandlerCtx {
@@ -68,6 +70,7 @@ export async function handleUserMessage(
   context: ContextItem[] | undefined,
   tabId: string | undefined,
   deps: UserMessageDeps,
+  attachments?: AttachmentItem[],
 ): Promise<void> {
   // SA4E-454 m3 Bug #6: `/compact [instructions]` is a COMMAND, never an LLM prompt.
   const handled = await tryHandleCompactCommand(text, tabId, {
@@ -78,9 +81,13 @@ export async function handleUserMessage(
     ...(deps.getMaxTokens ? { getMaxTokens: deps.getMaxTokens } : {}),
   });
   if (handled) return;
-  const { finalText, enrichedText, stats } = await resolveUserMessageText(deps, text, context);
+  const fileRefs = extractFileContextRefs(attachments, deps.workspaceRoot);
+  const mergedContext = fileRefs.length > 0 ? [...(context ?? []), ...fileRefs] : context;
+  const { finalText, enrichedText, stats } = await resolveUserMessageText(deps, text, mergedContext);
+  const images = extractTurnImages(attachments);
+  const delegationOnly = resolveDelegationOnly(tabId, images);
   debugLog(` handleUserMessage: "${finalText.slice(0, 80)}" (${stats})`);
-  deps.sendToWebview({ type: "chat:workingStatus", working: true, label: "Working..." });
+  deps.sendToWebview({ type: "chat:workingStatus", working: true, label: "Working...", ...(tabId ? { tabId } : {}) });
   await firePromptSubmitHook(deps, finalText);
-  await routeUserMessage(finalText, enrichedText, deps.getEngine, deps.sendToWebview, deps.onTurnComplete, undefined, undefined, tabId);
+  await routeUserMessage(finalText, enrichedText, deps.getEngine, deps.sendToWebview, deps.onTurnComplete, images, delegationOnly, tabId);
 }

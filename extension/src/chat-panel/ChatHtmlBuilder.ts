@@ -5,6 +5,7 @@
 
 import * as vscode from "vscode";
 import { getNonce } from "../mcp-server-manager";
+import { QUEUE_SCRIPTS, queueStylesHtml, queuePanelHtml, composerSteerQueueBtnsHtml } from "./chat-html-queue";
 
 export class ChatHtmlBuilder {
   /**
@@ -31,28 +32,15 @@ export class ChatHtmlBuilder {
     "markdown-highlight.js", "markdown-blocks.js", "markdown-renderer.js",
     "graph-viz.js", "export-ui.js",
     "chat-core.js", "chat-tabroute.js", "chat-context-usage.js", "chat-tabs.js", "chat-tabs-ui.js",
-    // SA4E-454 dot 8.1 Muc 3: Left Subagent Rail module — after chat-tabs.js
-    // (it reads S.tabs/S.switchToTab) and before chat-init.js (initial render).
-    // SA4E-454 UI Polish: the run tier (chat-subagent-runs.js) loads first.
-    "chat-subagent-runs.js",
-    "chat-subagent-rail.js",
+    "chat-subagent-runs.js", "chat-subagent-rail.js",
     "chat-input.js", "chat-attachments.js", "chat-toolbar.js", "chat-tool-approval.js",
-    // SA4E-390 AC6: full Model Picker popup (Search / Recent / grouped list /
-    // Free badge / Esc·Ctrl+A·Ctrl+F) — loads before chat-model.js so the
-    // model button opens the popup instead of the legacy dropdown.
-    "model-picker-popup.js", "chat-model.js",
+    "model-picker-popup.js", "chat-model.js", ...QUEUE_SCRIPTS,
     "chat-inbox.js", "chat-send.js", "chat-messages.js",
-    // SA4E-391: flat OpenCode-style renderer replaces the per-cycle/work-trace
-    // machinery (chat-cycle/chat-thinking/chat-trace/chat-toolcall/chat-toolupdate/chat-tools).
     "chat-render.js", "chat-render-tool.js", "chat-stream.js",
     "chat-peer-ui.js", "chat-peer-activity.js", "chat-chips.js", "chat-pipeline.js", "chat-codeactions.js", "chat-tabsync.js",
     "chat-sidebar.js", "chat-harness-config.js", "chat-jobs-ui.js",
     "chat-jump-pill.js", "chat-steering.js", "chat-slash.js", "chat-slash-ui.js",
-    // SA4E-445: the "clear all chat history" handler (drops the webview's own
-    // copy of the transcript) — loads before chat-init.js so the initial
-    // render finds it.
-    "chat-history-clear.js",
-    "chat-init.js",
+    "chat-history-clear.js", "chat-init.js",
   ];
 
   static build(webview: vscode.Webview, extensionUri: vscode.Uri): string {
@@ -86,6 +74,7 @@ export class ChatHtmlBuilder {
     <link rel="stylesheet" href="${toUri("chat.css")}">
     <link rel="stylesheet" href="${toUri("chat-blocks.css")}">
     <link rel="stylesheet" href="${toUri("export.css")}">
+    ${queueStylesHtml(toUri)}
     <title>Chat Panel</title>`;
   }
 
@@ -128,6 +117,7 @@ export class ChatHtmlBuilder {
         ${ChatHtmlBuilder.welcomeHtml()}
         <div id="chat-messages" class="hidden"></div>
         ${ChatHtmlBuilder.contextNoticeHtml()}
+        ${queuePanelHtml()}
         ${ChatHtmlBuilder.inputAreaHtml()}
     </div>`;
   }
@@ -194,6 +184,6 @@ export class ChatHtmlBuilder {
   }
 
   private static inputAreaHtml(): string {
-    return `<div id="chat-input-area"><div id="input-context-chips"></div><div class="input-wrapper"><div id="chat-input" contenteditable="true" role="textbox" aria-multiline="true" aria-placeholder="Ask a question or describe a task..."></div><div id="input-attachments"></div><div class="input-toolbar"><div class="input-toolbar-left"><button class="toolbar-btn" id="ctx-btn" title="Add context (#)">#</button><button class="toolbar-btn" id="attach-btn" title="Attach file">&#x1F4CE;</button><button class="toolbar-btn" id="stop-btn" title="Stop" style="display:none;">&#x23F9;</button><button class="toolbar-btn" id="export-btn" title="Export conversation (for AI analysis)">&#8681;</button><div class="export-menu hidden" id="export-menu"><div class="export-menu-title">Export this conversation</div><button data-format="markdown">Markdown (.md)</button><button data-format="json">JSON (.json)</button></div></div><div class="input-toolbar-right"><button class="model-selector" id="model-btn"><span id="model-label">Auto</span><span class="model-chevron">&#x25BC;</span></button><div class="autopilot-toggle on" id="autopilot-toggle"><span class="toggle-label">Autopilot</span><div class="toggle-track"><div class="toggle-thumb"></div></div></div><button id="send-btn" title="Send">&#x2191;</button></div><div class="model-dropdown hidden" id="model-dropdown"><button data-model="auto" class="active">Auto</button></div><div class="context-menu hidden" id="context-menu"><button data-ctx="file"><span class="ctx-icon">&#x1F4C4;</span> Files</button><button data-ctx="spec"><span class="ctx-icon">&#x1F4CB;</span> Spec</button><button data-ctx="gitDiff"><span class="ctx-icon">&#x1F500;</span> Git Diff</button><button data-ctx="terminal"><span class="ctx-icon">&#x1F4BB;</span> Terminal</button><button data-ctx="problems"><span class="ctx-icon">&#x26A0;</span> Problems</button><button data-ctx="folder"><span class="ctx-icon">&#x1F4C1;</span> Folder</button><button data-ctx="currentFile"><span class="ctx-icon">&#x1F4DD;</span> Current File</button><button data-ctx="steering"><span class="ctx-icon">&#x1F9ED;</span> Steering</button><button data-ctx="mcp"><span class="ctx-icon">&#x1F50C;</span> MCP</button></div><div class="slash-popup hidden" id="slash-popup" role="listbox" aria-label="Slash commands"><div class="slash-section"><div class="slash-section-title">Agents</div><div id="slash-agents-list"></div></div><div class="slash-section"><div class="slash-section-title">Steering Rules</div><div id="slash-steering-list"></div></div><div class="slash-section"><div class="slash-section-title">Skills</div><div id="slash-skills-list"></div></div></div></div></div></div>`;
+    return `<div id="chat-input-area"><div id="input-context-chips"></div><div class="input-wrapper"><div id="chat-input" contenteditable="true" role="textbox" aria-multiline="true" aria-placeholder="Ask a question or describe a task..."></div><div id="input-attachments"></div><div class="input-toolbar"><div class="input-toolbar-left"><button class="toolbar-btn" id="ctx-btn" title="Add context (#)">#</button><button class="toolbar-btn" id="attach-btn" title="Attach file">&#x1F4CE;</button><button class="toolbar-btn" id="stop-btn" title="Stop" style="display:none;">&#x23F9;</button><button class="toolbar-btn" id="export-btn" title="Export conversation (for AI analysis)">&#8681;</button><div class="export-menu hidden" id="export-menu"><div class="export-menu-title">Export this conversation</div><button data-format="markdown">Markdown (.md)</button><button data-format="json">JSON (.json)</button></div></div><div class="input-toolbar-right"><button class="model-selector" id="model-btn"><span id="model-label">Auto</span><span class="model-chevron">&#x25BC;</span></button><div class="autopilot-toggle on" id="autopilot-toggle"><span class="toggle-label">Autopilot</span><div class="toggle-track"><div class="toggle-thumb"></div></div></div>${composerSteerQueueBtnsHtml()}<button id="send-btn" title="Send">&#x2191;</button></div><div class="model-dropdown hidden" id="model-dropdown"><button data-model="auto" class="active">Auto</button></div><div class="context-menu hidden" id="context-menu"><button data-ctx="file"><span class="ctx-icon">&#x1F4C4;</span> Files</button><button data-ctx="spec"><span class="ctx-icon">&#x1F4CB;</span> Spec</button><button data-ctx="gitDiff"><span class="ctx-icon">&#x1F500;</span> Git Diff</button><button data-ctx="terminal"><span class="ctx-icon">&#x1F4BB;</span> Terminal</button><button data-ctx="problems"><span class="ctx-icon">&#x26A0;</span> Problems</button><button data-ctx="folder"><span class="ctx-icon">&#x1F4C1;</span> Folder</button><button data-ctx="currentFile"><span class="ctx-icon">&#x1F4DD;</span> Current File</button><button data-ctx="steering"><span class="ctx-icon">&#x1F9ED;</span> Steering</button><button data-ctx="mcp"><span class="ctx-icon">&#x1F50C;</span> MCP</button></div><div class="slash-popup hidden" id="slash-popup" role="listbox" aria-label="Slash commands"><div class="slash-section"><div class="slash-section-title">Agents</div><div id="slash-agents-list"></div></div><div class="slash-section"><div class="slash-section-title">Steering Rules</div><div id="slash-steering-list"></div></div><div class="slash-section"><div class="slash-section-title">Skills</div><div id="slash-skills-list"></div></div></div></div></div></div>`;
   }
 }

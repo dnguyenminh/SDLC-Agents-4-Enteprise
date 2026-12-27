@@ -55,22 +55,34 @@ OUTPUT FORMAT (markdown):
 ## Outputs
 <bullet list of documents/artifacts this agent PRODUCES>
 
+## Mandatory KB-First / Tool Rules
+<bullet list of required KB-first / tool-usage / dynamic-tool rules>
+
 ## Cannot Do
 <bullet list of what this agent MUST NOT do (from the file)>`;
 }
 
-/** Call LLM to generate digest (with timeout). */
-export async function callLlmForDigest(prompt: string, provider?: (prompt: string) => Promise<string>): Promise<string | null> {
+/** Call LLM to generate digest with real Promise.race timeout and cleanup. */
+export async function callLlmForDigest(
+  prompt: string,
+  provider?: (prompt: string, signal?: AbortSignal) => Promise<string>,
+  timeoutMs = 30_000,
+): Promise<string | null> {
   if (!provider) return null;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    // 30 second timeout for digest generation
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30000);
-    const result = await provider(prompt);
-    clearTimeout(timeout);
-    return result;
+    const timeoutPromise = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve(null);
+      }, timeoutMs);
+    });
+    return await Promise.race([provider(prompt, controller.signal), timeoutPromise]);
   } catch (err) {
     debugLog(`[agent-persona-digest] LLM call failed: ${err instanceof Error ? err.message : String(err)}`);
     return null;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }

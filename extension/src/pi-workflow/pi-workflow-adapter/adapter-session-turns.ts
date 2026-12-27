@@ -4,7 +4,8 @@
  * class keeps the public API + thin wrappers (200 lines / 20 SLOC standard).
  */
 import type { PipelineState } from '../types/pi-workflow-state.js';
-import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol';
+import type { ChatExtToWebviewMessage, TurnCompletionReason } from '../../chat-panel/message-protocol';
+import type { DrainedSteersBatch } from './session-turn-types.js';
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
 import type { TurnImage } from '../session-host/types.js';
 import { AdapterCore } from './adapter-core.js';
@@ -24,6 +25,17 @@ export abstract class AdapterSessionTurns extends AdapterCore {
 
   /** SA4E-454 1D-2 + cancel-tab isolation: per-turn abort scope tagged by tab. */
   protected readonly turnAbort = new TurnAbortRegistry();
+  private steerQueueHooks?: {
+    drainPendingSteers?: (tabId: string) => DrainedSteersBatch | undefined;
+    onTurnSettled?: (tabId: string, reason: TurnCompletionReason) => void;
+  };
+  /** SA4E-482: attach MessageHandler's steer/queue hooks to this adapter. */
+  setSteerQueueHooks(hooks: {
+    drainPendingSteers?: (tabId: string) => DrainedSteersBatch | undefined;
+    onTurnSettled?: (tabId: string, reason: TurnCompletionReason) => void;
+  }): void {
+    this.steerQueueHooks = hooks;
+  }
 
   /** Implemented by the legacy-path level (./adapter-legacy-turns.ts). */
   protected abstract runTurnOnce(state: PipelineState, chatInput: string, ticketKey: string, originTabId: string, abortSignal?: AbortSignal): Promise<void>;
@@ -111,6 +123,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       streamHandler: this.streamHandler,
       onEvent: (msg) => this.onEvent(msg),
       runTurnOnce: (state, chatInput, ticketKey, originTabId, sig) => this.runTurnOnce(state, chatInput, ticketKey, originTabId, sig),
+      onTurnSettled: (tabId, reason) => this.steerQueueHooks?.onTurnSettled?.(tabId, reason),
     };
   }
 
@@ -165,6 +178,7 @@ export abstract class AdapterSessionTurns extends AdapterCore {
       llmProvider: this.llmProvider,
       postToolLiveEvent: (e) => this.postToolLiveEvent(e, args.originTabId),
       retryTurn: (retry?: SessionTurnRetry) => this.retryTurnWith(args, retry),
+      drainPendingSteers: () => this.steerQueueHooks?.drainPendingSteers?.(args.originTabId),
     };
   }
 
@@ -187,9 +201,10 @@ export abstract class AdapterSessionTurns extends AdapterCore {
     return this.trySessionTurn(args.state, args.chatInput, args.ticketKey, args.role, args.timeoutMs, args.turnStreamId, args.originTabId, true, retry, args.abortSignal);
   }
 
-  /** SA4E-454 1D-2 + cancel-tab isolation: abort only the OWNING tab's turn. */
-  cancel(tabId?: string): void {
-    this.turnAbort.cancel(tabId);
+  /** SA4E-482 (OI-04): abort active scope only (`current_only`) or all scopes (`all`). */
+  cancel(tabId?: string, scope: "current_only" | "all" = "all"): void {
+    if (scope === "current_only" && tabId) this.turnAbort.cancelCurrentOnly(tabId);
+    else this.turnAbort.cancelAll(tabId);
     super.cancel(tabId);
   }
 }

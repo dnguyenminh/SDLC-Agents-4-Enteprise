@@ -7,6 +7,7 @@
  *   - promptOf — the prompt with the FIRST-TURN delegation nudge (U2).
  */
 import { buildTurnStartNudge } from './delegation-nudge.js';
+import { getPrewarmedLessons } from './kb-lesson-prewarm.js';
 import { sanitizeVisibleReport } from './turn-report-sanitize.js';
 import { deliverFallbackCoordinatorReport } from './coordinator-fallback-delivery.js';
 import { reportChannelText } from './coordinator-report-channel.js';
@@ -162,6 +163,13 @@ function shouldNudge(turnOriginTag: string, state: TurnState): boolean {
  * user turn of a tab that never delegated — SA4E-445 U2).
  */
 export function promptOf(state: TurnState, text: string, turnOriginTag: string): string {
+  const parts: string[] = [];
+  if (turnOriginTag !== 'peer' && state.historyTokens === 0) {
+    const lessons = getPrewarmedLessons(state.tabId ?? state.workspaceRoot ?? '');
+    if (lessons) parts.push(`[PREWARMED LESSON_LEARNED]\n${lessons}`);
+  }
   const nudge = shouldNudge(turnOriginTag, state) ? buildTurnStartNudge(text, state.tier) : undefined;
-  return nudge ? `${nudge}\n\n${text}` : text;
+  if (nudge) parts.push(nudge);
+  parts.push(text);
+  return parts.join('\n\n');
 }

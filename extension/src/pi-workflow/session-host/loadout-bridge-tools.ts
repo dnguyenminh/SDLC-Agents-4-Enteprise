@@ -58,8 +58,12 @@ export async function resolveBridgeTools(
     tools = await buildMcpBridgeAgentToolsLive(bridge, bridgeOpts);
   }
   if (tools.length > 0) {
-    debugLog(`[PiSessionHost] mcp live tools: ${tools.length} from tools/list`);
-    return tools;
+    // Merge any missing core bridge definitions (e.g. execute_dynamic_tool, find_tools, mem_search)
+    // when the live wrapper returns only a partial subset (such as wrapper-local design-gate tools).
+    const liveNames = new Set(tools.map((t) => t.name));
+    const missing = buildMcpBridgeAgentTools(bridge, bridgeOpts).filter((t) => !liveNames.has(t.name));
+    debugLog(`[PiSessionHost] mcp live tools: ${tools.length} from tools/list (+${missing.length} core fallback)`);
+    return missing.length > 0 ? [...tools, ...missing] : tools;
   }
   const fallback = buildMcpBridgeAgentTools(bridge, bridgeOpts);
   debugLog(`[PiSessionHost] mcp live tools unavailable — static fallback: ${fallback.length}`);

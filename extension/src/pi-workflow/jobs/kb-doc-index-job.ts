@@ -39,12 +39,24 @@ function walkDocFiles(dir: string, workspaceRoot: string, exts: Set<string>, out
   }
 }
 
+function normalizeExtensions(extensions?: string[] | string): Set<string> {
+  const raw = Array.isArray(extensions)
+    ? extensions
+    : typeof extensions === 'string'
+      ? extensions.split(',')
+      : [];
+  const list = raw.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
+  return list.length > 0
+    ? new Set(list.map((e) => (e.startsWith('.') ? e : `.${e}`)))
+    : DEFAULT_DOC_EXTS;
+}
+
 /** Collects document items safely inside `workspaceRoot` sorted deterministically. */
 export function collectKbDocItems(
   workspaceRoot: string,
   dirRel = 'documents',
   docType = 'REQUIREMENT',
-  extensions?: string[],
+  extensions?: string[] | string,
 ): KbDocIndexItem[] {
   const relArg = dirRel.trim() || 'documents';
   const targetDir = resolveContainedPath(workspaceRoot, relArg);
@@ -52,9 +64,7 @@ export function collectKbDocItems(
   if (!fs.existsSync(targetDir) || !fs.statSync(targetDir).isDirectory()) {
     throw new Error(`Directory not found inside workspace: ${relArg}`);
   }
-  const exts = extensions && extensions.length > 0
-    ? new Set(extensions.map((e) => (e.startsWith('.') ? e.toLowerCase() : `.${e.toLowerCase()}`)))
-    : DEFAULT_DOC_EXTS;
+  const exts = normalizeExtensions(extensions);
   const relPaths: string[] = [];
   walkDocFiles(targetDir, workspaceRoot, exts, relPaths);
   relPaths.sort();

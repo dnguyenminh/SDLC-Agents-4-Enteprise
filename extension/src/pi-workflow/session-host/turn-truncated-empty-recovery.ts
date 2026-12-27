@@ -15,9 +15,34 @@
  */
 import { deliverFallbackCoordinatorReport } from './coordinator-fallback-delivery.js';
 import { isOutputTruncatedEmptyError } from './prompt-error.js';
+import { disableThinking, restoreThinking } from './turn-thinking-level.js';
+import { CONTEXT_TIER_32K, withinWindowTier } from './window-scaling-policy.js';
 import { logger } from '../../logger.js';
 import type { SessionTurnOptions, SessionTurnResult } from './types.js';
 import type { TurnState } from './turn-executor-state.js';
+
+/**
+ * 1-shot retry with `disableThinking` when main chat (≤32K) hits empty output
+ * after exhausting the thinking cap. Always restores thinking in `finally`.
+ */
+export async function retryEmptyWithDisableThinking(
+  state: TurnState,
+  opts: SessionTurnOptions | undefined,
+  retryFn: () => Promise<SessionTurnResult>,
+): Promise<SessionTurnResult | undefined> {
+  if (opts?.turnOrigin === 'peer' || opts?.disableThinking === true) return undefined;
+  const nCtx = state.budget?.nCtx;
+  if (!withinWindowTier(nCtx, CONTEXT_TIER_32K)) return undefined;
+  const off = await disableThinking(state);
+  try {
+    logger.warn('[SessionHost] retrying truncated empty turn once with disableThinking', {
+      tabId: state.tabId, nCtx,
+    });
+    return await retryFn();
+  } finally {
+    await restoreThinking(state, off);
+  }
+}
 
 /**
  * Deliver the deterministic report when the model produced NOTHING visible.

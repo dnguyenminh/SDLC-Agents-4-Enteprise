@@ -26,6 +26,8 @@ export interface DurableJobRecord<TPayload = unknown> {
   kind: string;
   /** Optional chat tab that started this job (scopes in-chat progress banner). */
   ownerTabId?: string;
+  /** Optional compact scope metadata (e.g. jobKey, dir, docType, extensions) for LLM/UI coverage checks. */
+  scope?: Record<string, string>;
   status: DurableJobStatus;
   /** The total number of items (`items.length` at creation). */
   total: number;
@@ -60,17 +62,19 @@ export interface DurableJobStartRequest<TPayload> {
   id?: string;
   kind: string;
   ownerTabId?: string;
+  scope?: Record<string, string>;
   items: TPayload[];
 }
 
 /** Builds a fresh QUEUED record (zeroed counters, current timestamps). */
 export function newDurableJobRecord<TPayload>(
-  req: Pick<DurableJobStartRequest<TPayload>, 'kind' | 'items' | 'ownerTabId'>,
+  req: Pick<DurableJobStartRequest<TPayload>, 'kind' | 'items' | 'ownerTabId' | 'scope'>,
   id: string,
 ): DurableJobRecord<TPayload> {
   const now = new Date().toISOString();
   return {
     id, kind: req.kind, ...(req.ownerTabId ? { ownerTabId: req.ownerTabId } : {}),
+    ...(req.scope ? { scope: req.scope } : {}),
     status: 'queued', total: req.items.length, cursor: 0,
     succeeded: 0, skipped: 0, failed: 0, items: req.items, errors: [],
     createdAt: now, updatedAt: now,

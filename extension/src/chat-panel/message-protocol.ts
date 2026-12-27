@@ -19,6 +19,11 @@ import {
 import { ContextUsagePayload } from "./context-usage-tracker";
 /** The inline approval card of a blocked sandbox_exec call (sandbox-approval-preview.ts). */
 import type { SandboxApprovalDetail as ToolApprovalDetail } from "../pi-workflow/session-host/sandbox-approval-preview";
+import type { ChatSteerQueueInboundMessage, ChatSteerQueueOutboundMessage } from "./steer-queue-protocol";
+export type {
+  SteerDeliveryStatus, QueueItemStatus, QueueRunState, QueuePauseReason,
+  SteerQueueErrorCode, AttachmentSummary, QueueItemSummary, TurnCompletionReason,
+} from "./steer-queue-protocol";
 
 // === Context & Attachment Types ===
 
@@ -76,7 +81,7 @@ export type ChatWebviewToExtMessage =
   | { type: "chat:userMessage"; text: string; context?: ContextItem[]; attachments?: AttachmentItem[]; tabId?: string }
   | { type: "chat:approvalAction"; decision: ApprovalDecision; feedback?: string }
   | { type: "chat:graphNodeClick"; nodeId: string }
-  | { type: "chat:cancelStream"; streamId?: string; tabId?: string }
+  | { type: "chat:cancelStream"; streamId?: string; tabId?: string; scope?: "current_only" | "all" }
   | { type: "chat:clearHistory" }
   | { type: "chat:resumePipeline"; threadId: string; runId?: string }
   | { type: "chat:startFresh" }
@@ -105,7 +110,8 @@ export type ChatWebviewToExtMessage =
   | { type: "chat:copyMessage"; entry: Record<string, unknown> }
   | { type: "ready" }
   | { type: "refresh" }
-  | { type: "chat:chatHistory" };
+  | { type: "chat:chatHistory" }
+  | ChatSteerQueueInboundMessage;
 
 // === Extension → Webview Messages ===
 
@@ -178,4 +184,5 @@ export type ChatExtToWebviewMessage =
   | { type: "chat:harnessConfig"; thinkingCapChars: number }
   | { type: "chat:jobsState"; jobs: Array<{ id: string; kind: string; status: string; total: number; cursor: number; succeeded: number; skipped: number; failed: number; errorCount: number; lastError?: string; createdAt: string; updatedAt: string }> }
   | { type: "chat:engineEvent"; id: number; event: string; data: unknown; runId?: string; originTabId?: string }
-  | { type: "chat:engineResync"; runId?: string; summary: Record<string, unknown>; state?: Record<string, unknown>; originTabId?: string };
+  | { type: "chat:engineResync"; runId?: string; summary: Record<string, unknown>; state?: Record<string, unknown>; originTabId?: string }
+  | ChatSteerQueueOutboundMessage;

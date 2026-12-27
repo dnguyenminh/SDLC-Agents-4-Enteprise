@@ -14,6 +14,13 @@ export type LoopPromptTurnFn = (
   opts?: unknown
 ) => Promise<unknown>;
 
+export interface DrainedSteersBatch {
+  text: string;
+  images?: Array<{ data: string; mimeType: string }>;
+  onInjected: () => void;
+  onFailed: (reason?: string) => void;
+}
+
 export interface StreamLoopTurnInput<T> extends ThinkingCapOptions {
   promptTurn: LoopPromptTurnFn;
   streamHandler: StreamHandler;
@@ -36,6 +43,8 @@ export interface StreamLoopTurnInput<T> extends ThinkingCapOptions {
   originalTask?: string;
   /** Optional LLM for compacting full capped thinking before continuation (fail-open). */
   compactionLlm?: CompactionLlm;
+  /** SA4E-482: drain pending mid-turn steers synchronously at safe loop boundaries. */
+  drainPendingSteers?: () => DrainedSteersBatch | undefined;
 }
 
 export type StreamLoopOutcome<T> =

@@ -42,14 +42,30 @@ export class TurnAbortRegistry {
     this.scopes = this.scopes.filter((s) => s.controller !== controller);
   }
   /**
+   * SA4E-482 (OI-04): abort ONLY the currently running (oldest) scope of `tabId`,
+   * leaving any queued scopes untouched.
+   */
+  cancelCurrentOnly(tabId: string): boolean {
+    if (!tabId) return false;
+    const idx = this.scopes.findIndex((s) => s.tabId === tabId);
+    if (idx === -1) return false;
+    const [active] = this.scopes.splice(idx, 1);
+    active.controller.abort();
+    return true;
+  }
+  /**
    * Abort EVERY live scope owned by `tabId` (or all when no tab was given).
    * Returns false when scopes exist but none belongs to the targeted tab.
    */
-  cancel(tabId?: string): boolean {
+  cancelAll(tabId?: string): boolean {
     const hit = (s: TurnScope) => !tabId || !s.tabId || s.tabId === tabId;
     if (this.scopes.length > 0 && !this.scopes.some(hit)) return false;
     for (const s of this.scopes.filter(hit)) s.controller.abort();
     this.scopes = this.scopes.filter((s) => !hit(s));
     return true;
+  }
+  /** @deprecated Kept for legacy unit tests; delegates to cancelAll(). */
+  cancel(tabId?: string): boolean {
+    return this.cancelAll(tabId);
   }
 }

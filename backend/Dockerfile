@@ -17,15 +17,15 @@
 #            stages (base/build). The runtime `production` stage installs the
 #            minimal runtime surface — no git, no compilers.
 #   - BR-05 : non-root user `sa4e` (uid/gid 1001) in production/development/test.
-#   - AD-6 : SA4E-44 capability items (draw.io CLI/Electron/xvfb, model pre-cache,
-#            SERVER_WORKSPACES_ROOT) are guarded behind build args and DEFAULT OFF
-#            (SEC-08) — a bare `docker build --target production .` must succeed.
+#   - AD-6 : draw.io CLI/Electron/xvfb are installed via `ENABLE_DRAWIO`
+#            (DEFAULT `true` so the final production image includes drawio,
+#            markitdown-mcp, and markdown-exporter-mcp-local). Set
+#            `--build-arg ENABLE_DRAWIO=false` for slim builds.
 #   - MCP-1 : two stdio MCP child servers (markitdown-mcp, markdown-exporter-
-#            mcp-local) are built into isolated /opt venvs in `mcp-python` and
-#            shipped read-only on PATH, so the orchestration module spawns them
-#            by bare command name. The runtime gains ONLY the python3
-#            interpreter — no pip, no git, no pandoc (SEC-05; pypandoc-binary
-#            bundles its own pandoc, onnxruntime ships as a manylinux wheel).
+#            mcp-local) are built into isolated /opt venvs in `mcp-python`
+#            (python:3.12-slim for soupsieve >=3.0.2) and shipped read-only on
+#            PATH together with the matching Python 3.12 runtime (no pip, no
+#            git, no pandoc — SEC-05; pypandoc-binary bundles its own pandoc).
 # =============================================================================
 
 # --- Build-time arguments (NO secrets — build args must never carry credentials, BR-17) ---
@@ -102,7 +102,7 @@ RUN mkdir -p /app/models-cache \
 # magika, PyMuPDF, pillow, pandas; pypandoc-binary bundles pandoc → no apt
 # pandoc needed) match the runtime ABI. `git` exists only here (SEC-05).
 # -----------------------------------------------------------------------------
-FROM python:3.12-slim AS mcp-python
+FROM python:3.12-slim-bookworm AS mcp-python
 ARG MARKITDOWN_MCP_VERSION=0.0.1a8
 # markdown-exporter-mcp-local has no PyPI release — pin the exact upstream
 # commit (main @ 2026-04-07) for a hermetic build (git-source analogue of SEC-02).
@@ -143,7 +143,6 @@ RUN apt-get update \
 RUN python3 -m venv /opt/markitdown-venv \
  && /opt/markitdown-venv/bin/pip install --no-cache-dir \
       "markitdown-mcp==${MARKITDOWN_MCP_VERSION}" \
-      
  && test -x /opt/markitdown-venv/bin/markitdown-mcp \
  && /opt/markitdown-venv/bin/python -c "import markitdown_mcp" \
  && /opt/markitdown-venv/bin/pip install --no-cache-dir "setuptools==${SETUPTOOLS_VERSION}" \
@@ -238,24 +237,56 @@ COPY --from=build /app/models-cache ./models-cache
 ENV TRANSFORMERS_CACHE=/app/models-cache
 
 # --- Stdio MCP child servers (spawned by orchestration via bare command) ----
-# Python runtime only — pip/venv tooling and git stay out of the image (SEC-05).
-# The venv trees built in `mcp-python` are copied root-owned read-only
-# (world-executable: the non-root backend can execute but not modify its own
-# child servers). In-container `mcp_servers` DB rows can use bare commands:
+# Copy Python 3.12 runtime from `mcp-python` (required by soupsieve >=3.0.2 and
+# matches the ABI of both compiled /opt venvs — avoids Debian 3.11 vs 3.12 drift).
+# Pip/venv tooling and git stay out of the image (SEC-05).
+# In-container `mcp_servers` DB rows MUST use bare commands (NOT `uvx` or host paths):
 #   { "command": "markitdown-mcp", "args": [] }
 #   { "command": "markdown-exporter-mcp-local", "args": [] }
 # SA4E-479: install postgresql-client so the Admin Migrations Console `Create backup`
 # button can invoke `pg_dump -Fc` inside the production container.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends python3 postgresql-client \
+ && apt-get install -y --no-install-recommends postgresql-client ca-certificates curl libffi8 libsqlite3-0 libbz2-1.0 liblzma5 libexpat1 libssl3 zlib1g \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/*
+COPY --from=mcp-python /usr/local/bin/python3.12 /usr/local/bin/python3.12
+COPY --from=mcp-python /usr/local/lib/python3.12 /usr/local/lib/python3.12
+COPY --from=mcp-python /usr/local/lib/libpython3.12* /usr/local/lib/
 COPY --from=mcp-python /opt/markitdown-venv /opt/markitdown-venv
 COPY --from=mcp-python /opt/markdown-exporter-venv /opt/markdown-exporter-venv
 # Console scripts resolve on the PATH inherited by the backend process and its
 # stdio children; PYTHONUNBUFFERED keeps stderr logs streaming (no MCP breakage).
 ENV PATH="/opt/markitdown-venv/bin:/opt/markdown-exporter-venv/bin:${PATH}"
 ENV PYTHONUNBUFFERED=1
+# Explicit allowlist for the two bundled stdio MCP servers (keeps SEC-02 default tight in code).
+ENV SDLC_MCP_ALLOWED_COMMANDS="npx,uvx,node,python,markitdown-mcp,markdown-exporter-mcp-local"
+RUN ln -sf /usr/local/bin/python3.12 /usr/local/bin/python3 \
+ && ldconfig \
+ && /opt/markitdown-venv/bin/python -c "import markitdown_mcp; print('markitdown-mcp OK')" \
+ && /opt/markdown-exporter-venv/bin/python -c "import markdown_exporter_mcp.server, md_exporter; print('markdown-exporter-mcp-local OK')" \
+ && command -v markitdown-mcp \
+ && command -v markdown-exporter-mcp-local
+
+# --- draw.io Desktop CLI + xvfb (headless diagram export) -------------------
+# Enabled by default so the final production image ships drawio alongside both
+# MCP Python servers. Override with --build-arg ENABLE_DRAWIO=false for slim builds.
+ARG ENABLE_DRAWIO=true
+ARG DRAWIO_VERSION=24.7.8
+RUN if [ "$ENABLE_DRAWIO" = "true" ]; then \
+      ARCH="$(dpkg --print-architecture)"; \
+      apt-get update && apt-get install -y --no-install-recommends \
+        xvfb xauth libgtk-3-0 libnss3 libxss1 libasound2 libgbm1 libatk1.0-0 \
+        libatk-bridge2.0-0 libcups2 libdrm2 libxcomposite1 libxdamage1 libxrandr2 \
+        libpango-1.0-0 libcairo2 libxshmfence1 \
+      && curl -fsSL -o /tmp/drawio.deb \
+        "https://github.com/jgraph/drawio-desktop/releases/download/v${DRAWIO_VERSION}/drawio-${ARCH}-${DRAWIO_VERSION}.deb" \
+      && apt-get install -y --no-install-recommends /tmp/drawio.deb \
+      && rm -f /tmp/drawio.deb \
+      && apt-get clean \
+      && rm -rf /var/lib/apt/lists/* \
+      && command -v drawio \
+      && command -v xvfb-run; \
+    fi
 
 # Non-root runtime user (BR-05). Debian uses groupadd/useradd (not alpine addgroup).
 # `-r` = system account, `nologin` shell = no interactive login.
@@ -310,6 +341,7 @@ COPY --from=mcp-python /opt/markitdown-venv /opt/markitdown-venv
 COPY --from=mcp-python /opt/markdown-exporter-venv /opt/markdown-exporter-venv
 ENV PATH="/opt/markitdown-venv/bin:/opt/markdown-exporter-venv/bin:${PATH}"
 ENV PYTHONUNBUFFERED=1
+ENV SDLC_MCP_ALLOWED_COMMANDS="npx,uvx,node,python,markitdown-mcp,markdown-exporter-mcp-local"
 RUN groupadd -g 1001 sa4e \
  && useradd -u 1001 -g sa4e -r -s /usr/sbin/nologin sa4e \
  && chown -R sa4e:sa4e /app

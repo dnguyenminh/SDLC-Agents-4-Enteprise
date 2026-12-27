@@ -1514,3 +1514,11 @@ After each sub-agent completes:
 - When verifying Phase 5 (Implementation) / Phase 6 (Testing) completion reports: REQUIRE gate evidence (tool="design_gate_run", runId, score, pass/fail) for every design artifact touched (`.html` `.htm` `.css` `.scss` `.sass` `.less` `.vue` `.svelte` `.tsx` `.jsx`).
 - Missing/incomplete evidence → BLOCK phase completion; dispatch the owning agent back to run `design_gate_run` (fix or justify per `.claude/rules/ui-design-gate.md`).
 - NEVER write gate evidence yourself — the owning agent must produce it (role boundary).
+
+## Mandatory Draw.io Auto-Layout & Visual Check
+
+When creating or updating any `.drawio` diagram:
+1. Author bare `<mxGraphModel>` (no `<mxfile>`, no self-closing edges), 10px grid, orthogonal edges with distributed ports and `labelBackgroundColor=#ffffff`.
+2. Run `drawio_auto_layout` for flow/state/graph diagrams. For container/swimlane, wireframe, matrix (0-edge), or UML sequence diagrams, preserve structure/lifelines (current ELK schema lacks `relayout: false`) and route connectors cleanly through orthogonal gutters using `<Array as="points">`, `exitX/Y`, `entryX/Y`.
+3. Export PNG via draw.io CLI (`--width 2000 -b 10`).
+4. Open **every** exported `.png` with `read_file` to visually verify zero connector-on-shape/label overlaps; fix and re-export if needed.

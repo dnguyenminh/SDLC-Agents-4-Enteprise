@@ -9,7 +9,7 @@
  * Split out of ./adapter-session-turns.ts so the adapter class stays inside
  * the repo standard (200 lines/file, 20 logical SLOC/function).
  */
-import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol';
+import type { ChatExtToWebviewMessage, TurnCompletionReason } from '../../chat-panel/message-protocol';
 import type { PipelineState } from '../types/pi-workflow-state.js';
 import type { TurnImage } from '../session-host/types.js';
 import type { UserTurnToken } from '../peer/turn-busy.js';
@@ -28,6 +28,8 @@ export interface TurnRunnerCtx {
   streamHandler: { setOriginTabId(tabId?: string): void };
   onEvent: (msg: ChatExtToWebviewMessage) => void;
   runTurnOnce(state: PipelineState, chatInput: string, ticketKey: string, originTabId: string, abortSignal?: AbortSignal): Promise<void>;
+  /** SA4E-482: invoked when a turn settles with its completion reason (normal / user_stop / fatal_error). */
+  onTurnSettled?: (originTabId: string, reason: TurnCompletionReason) => void;
 }
 
 /** The arguments of ONE queued turn. */
@@ -102,7 +104,7 @@ function startTurnExecution(ctx: TurnRunnerCtx, args: TurnArgs): Promise<void> {
 }
 
 /** Clear the per-turn state when the turn settles. */
-function clearTurnState(ctx: TurnRunnerCtx, originTabId: string, tracked: Promise<void>): void {
+function clearTurnState(ctx: TurnRunnerCtx, originTabId: string, tracked: Promise<void>, reason: TurnCompletionReason): void {
   // Clear the signal reference only if it still belongs to this turn — a newer
   // turn may have replaced it (queued message starting).
   ctx.turnCancelReject = undefined;
@@ -112,24 +114,25 @@ function clearTurnState(ctx: TurnRunnerCtx, originTabId: string, tracked: Promis
   // turns is not stamped with the finished turn's tab.
   try { ctx.streamHandler.setOriginTabId(undefined); } catch { /* non-fatal */ }
   if (ctx.turnInFlight === tracked) ctx.turnInFlight = undefined;
+  try { ctx.onTurnSettled?.(originTabId, reason); } catch { /* non-fatal */ }
 }
 
 /** Run the turn (FIFO-serialized, cancellable). */
 export async function runTurn(ctx: TurnRunnerCtx, args: TurnArgs): Promise<void> {
-  // S-01(3)/BR-9: any user msg resets the anti-loop chains of the tab.
   notifyPeerUserActivity(args.originTabId);
-  // SA4E-445: auto-delegation is once per USER turn — clear the tab's flag.
   ctx.autoDelegatedTabs.delete(args.originTabId);
-  // SA4E-454 M2 (H2): the checker's per-turn skip flag follows the same cycle.
   clearTurnAutoDelegated(args.originTabId);
   if (ctx.turnInFlight) emitQueuedNotice(ctx, args.originTabId);
   const prev = ctx.turnInFlight ?? Promise.resolve();
-  // `.catch(() => {})` here is intentional: a failed prior turn must not block
-  // the next one from starting — the failure was already reported to the user.
-  const exec = prev.catch(() => {}).then(() => startTurnExecution(ctx, args));
-  // BUGFIX: the `.finally` must compare against the SAME promise we store in
-  // turnInFlight — capture the composed promise in `tracked` and self-compare.
-  const tracked: Promise<void> = exec.finally(() => clearTurnState(ctx, args.originTabId, tracked));
+  let reason: TurnCompletionReason = 'normal';
+  const exec = prev.catch(() => {}).then(() => startTurnExecution(ctx, args)).catch((err) => {
+    reason = 'fatal_error';
+    throw err;
+  });
+  const tracked: Promise<void> = exec.finally(() => {
+    if (args.abortSignal?.aborted) reason = 'user_stop';
+    clearTurnState(ctx, args.originTabId, tracked, reason);
+  });
   ctx.turnInFlight = tracked;
   return ctx.turnInFlight;
 }

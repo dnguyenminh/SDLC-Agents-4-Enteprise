@@ -76,8 +76,10 @@ export function normalizeUsageToFraction(percent: number | undefined | null): nu
   return percent > 100 ? 1 : percent / 100;
 }
 
+import { deriveBudgetSnapshot, type BudgetPolicy } from './parametric-budget';
+
 export class SessionMonitor {
-  static shouldCompact(usage: number): CompactionAction {
+  static shouldCompact(usage: number, compactThreshold: number = COMPACT_USAGE_THRESHOLD): CompactionAction {
     if (typeof usage !== 'number' || !Number.isFinite(usage) || usage < 0) {
       return 'none';
     }
@@ -86,10 +88,25 @@ export class SessionMonitor {
       logger.warn('shouldCompact: usage > 1 — percent-scale misuse? (contract: fraction in [0,1])', { usage });
       return 'warn';
     }
-    if (usage >= COMPACT_USAGE_THRESHOLD) {
+    if (usage >= compactThreshold) {
       return 'compact';
     }
-    return usage >= WARN_USAGE_THRESHOLD ? 'warn' : 'none';
+    const warnThreshold = Math.min(WARN_USAGE_THRESHOLD, compactThreshold * 0.9);
+    return usage >= warnThreshold ? 'warn' : 'none';
+  }
+
+  /** Resolve parametric compaction trigger ratio from window geometry. */
+  static resolveCompactRatio(
+    contextWindow: number,
+    opts?: { maxTokens?: number; p95DeltaT?: number; policy?: Partial<BudgetPolicy> },
+  ): number {
+    if (!Number.isFinite(contextWindow) || contextWindow <= 0) return COMPACT_USAGE_THRESHOLD;
+    return deriveBudgetSnapshot({
+      nCtx: contextWindow,
+      maxTokens: opts?.maxTokens,
+      p95DeltaT: opts?.p95DeltaT,
+      policy: opts?.policy,
+    }).compactRatio;
   }
 }
 

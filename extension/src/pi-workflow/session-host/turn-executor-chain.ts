@@ -9,7 +9,8 @@
  * and for a peer turn.
  */
 import { runOwnTurn } from './turn-executor-run.js';
-import { recoverTruncatedEmptyTurn } from './turn-truncated-empty-recovery.js';
+import { recoverTruncatedEmptyTurn, retryEmptyWithDisableThinking } from './turn-truncated-empty-recovery.js';
+import { isOutputTruncatedEmptyError } from './prompt-error.js';
 import type { SessionTurnOptions, SessionTurnResult } from './types.js';
 import type { ToolLiveEvent } from '../pi-event-mapper.js';
 import type { TurnState } from './turn-executor-state.js';
@@ -36,6 +37,16 @@ export async function runTurnInChain(
   try {
     return await runOwnTurn(state, text, onToken, onToolEvent, onThinking, opts);
   } catch (err) {
+    if (isOutputTruncatedEmptyError(err)) {
+      try {
+        const retried = await retryEmptyWithDisableThinking(
+          state,
+          opts,
+          () => runOwnTurn(state, text, onToken, onToolEvent, onThinking, { ...opts, disableThinking: true }),
+        );
+        if (retried) return retried;
+      } catch { /* fall through to deterministic recovery */ }
+    }
     // SA4E-445: the model was cut off BEFORE any visible text ⇒ the
     // deterministic coordinator report answers (when there is one).
     const recovered = await recoverTruncatedEmptyTurn(err, state, opts);

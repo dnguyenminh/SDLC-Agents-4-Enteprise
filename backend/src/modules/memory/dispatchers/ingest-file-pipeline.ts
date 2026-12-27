@@ -19,6 +19,7 @@ import type { GovernedAuditOperation } from '../security/GovernedAuditWriter.js'
 import { createMaskedVectorTask, markEnrichmentPending } from './ingest-entry-support.js';
 import { resolveIngestFilePath } from './ingest-file-path.js';
 import { isIngestFileUnchanged } from './ingest-file-unchanged.js';
+import { extractInlineBase64Images } from './inline-image-extract.js';
 import type { MultiWorktreePathResolver } from '../../../shared/multi-worktree-path-resolver.js';
 import { normalizeRefName } from '../../../shared/git-ref-normalizer.js';
 import { isDirectSharedScope, REF_ERROR_CODES, resolveIngestScope } from '../refs/ref-models.js';
@@ -67,11 +68,13 @@ export async function runIngestFile(
   if (path.error) return path.error;
   const content = await readFileContent(a, path.filePath, path.effectiveRoot, opts.resolver);
   if (!content.ok) return content.response;
-  if (a.force !== true && await isIngestFileUnchanged(engine, scopeCtx, path.filePath, content.text)) {
+  const img = await extractInlineBase64Images(content.text, path.filePath, opts.resolver);
+  if (img.imagesFound > 0) logger.info({ file: path.filePath, ...img, text: undefined }, '[ingest-file] processed inline base64 images');
+  if (a.force !== true && await isIngestFileUnchanged(engine, scopeCtx, path.filePath, img.text)) {
     return JSON.stringify({ status: 'skipped', entries: 0, file: path.filePath, reason: 'unchanged' } satisfies IngestFileResponse);
   }
   const provenance = content.provenance ? toProvenanceRecord(content.provenance) : undefined;
-  const done = await ingestResolvedContent(engine, scopeCtx, workspace, a, { source: path.filePath, text: content.text, provenance }, opts);
+  const done = await ingestResolvedContent(engine, scopeCtx, workspace, a, { source: path.filePath, text: img.text, provenance }, opts);
   const chunkWarning = chunkDegradedMessage(done.chunks);
   const response: IngestFileResponse = { status: 'ingested', entries: 1, file: path.filePath };
   if (chunkWarning) { response.chunk_status = 'degraded'; response.chunk_error = chunkWarning; }

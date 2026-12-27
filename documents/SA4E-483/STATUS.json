@@ -1,0 +1,27 @@
+{
+  "ticket": "SA4E-483",
+  "epic": "SA4E-411",
+  "title": "[Security/UX] Centralized Backend Tool Policy (Show/Hide, Output Masking, Approval) & Full Tool Catalog in Tools & Approvals Manager",
+  "autonomyLevel": "L3",
+  "jiraStatus": "In Review",
+  "currentPhase": "awaiting_uat_and_external_sync",
+  "branch": "SA4E-445",
+  "baseHead": "82414c2a",
+  "version": "1.56.0",
+  "note": "SA4E-454 returned HTTP 404 in Jira; matched confirmed epic SA4E-411 from SA4E-445 & SA4E-466.",
+  "phases": {
+    "requirements": { "status": "done", "file": "BRD.md", "version": 1, "completedAt": "2026-12-27T04:36:11Z", "diagrams": ["use-case.drawio", "business-flow.drawio"], "kbIngested": true },
+    "specification": { "status": "done", "file": "FSD.md", "version": 1.1, "completedAt": "2026-12-27T04:42:23Z", "diagrams": ["system-context.drawio", "sequence-tool-call.drawio", "state-policy.drawio"], "pngStatus": "blocked_in_sandbox", "kbIngested": true },
+    "ui_design": { "status": "done", "file": "UI-SPEC.md", "version": 1, "completedAt": "2026-12-27T04:41:42Z", "diagrams": ["ui-tools-approvals-panel.drawio", "ui-admin-mcp-policy.drawio"], "pngStatus": "blocked_in_sandbox", "kbIngested": true },
+    "design": { "status": "done", "file": "TDD.md", "version": 1, "completedAt": "2026-12-27T04:44:58Z", "diagrams": ["architecture.drawio", "component.drawio"], "pngStatus": "blocked_in_sandbox", "kbIngested": true },
+    "security_review": { "status": "done", "file": "SECURITY-REVIEW.md", "verdict": "PASS_WITH_CONDITIONS", "completedAt": "2026-12-27T04:46:14Z" },
+    "test_planning": { "status": "done", "files": ["STP.md", "STC.md"], "version": 1, "testCount": 59, "rtmCoverage": "100%", "completedAt": "2026-12-27T04:47:52Z", "diagrams": ["test-coverage.drawio", "test-execution-flow.drawio"], "pngStatus": "blocked_in_sandbox", "kbIngested": true },
+    "implementation": { "status": "done", "completedAt": "2026-12-27T04:56:53Z", "backendTests": "324/324 PASS", "extensionTests": "PASS", "tscBackend": 0, "tscExtension": 0, "extensionBundleSha256": "4FC8713DF00D9A39DEFC8DB7FAC199B622852866080BE564BA0F321879645339", "ideSync": "synced_all_3_ides" },
+    "user_guide": { "status": "done", "file": "UG.md", "version": 1, "completedAt": "2026-12-27T04:54:25Z", "screenshots": "pending_outside_sandbox" },
+    "security_assessment": { "status": "done", "file": "SECURITY-ASSESSMENT.md", "initialVerdict": "FAIL", "reverifiedBy": "SECURITY-DEPLOY-REVIEW.md", "completedAt": "2026-12-27T04:55:18Z" },
+    "testing": { "status": "done", "file": "TEST-REPORT-SA4E-483.md", "verdict": "CONDITIONAL PASS", "automatedPass": "35/35", "designGateAdmin": { "runId": "run_1798347224829_pmk1ckat", "score": 0.5, "pass": false, "newFindings": 0 }, "designGateSidebar": { "runId": "run_1798347228948_12visify", "score": 1, "pass": true }, "completedAt": "2026-12-27T04:55:27Z" },
+    "deployment": { "status": "done_docs_only", "files": ["DPG.md", "RLN.md"], "diagrams": ["deployment-flow.drawio", "rollback-flow.drawio"], "completedAt": "2026-12-27T04:57:36Z" },
+    "security_deploy_review": { "status": "done", "file": "SECURITY-DEPLOY-REVIEW.md", "verdict": "PASS", "fixed": "12/12", "residual": [], "completedAt": "2026-12-27T04:58:17Z" }
+  },
+  "lastUpdated": "2026-12-27T16:46:00Z"
+}

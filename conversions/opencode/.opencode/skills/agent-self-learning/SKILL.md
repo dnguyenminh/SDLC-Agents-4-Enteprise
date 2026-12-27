@@ -3,15 +3,20 @@ name: agent-self-learning
 description: Agent self-learning rules — KB search before tasks, ingest experience after completion
 ---
 
-## Rule 1: Search Existing Solutions BEFORE Acting
+## Rule 1: Search Existing Solutions BEFORE Acting (FIRST tool turn)
 
-Before solving any problem, MUST perform 3 steps:
+On your **very first tool turn** — **BEFORE** calling `get_workspace_info`, `ls`, `read`, `grep`, `find`, or `sandbox_exec` — MUST perform:
 
-1. **Search Memory** — `mem_search("<problem description>")` — if proven pattern found, use immediately
+1. **Search KB Lessons Learned & Related Context** —
+   - `mem_search("<problem description>", type="LESSON_LEARNED", detail=true)`
+   - `mem_search("<problem description>", detail=true)` (`PROCEDURE`, `DECISION`, `ERROR_PATTERN`, related docs)
+   — if a proven pattern/lesson exists, apply it immediately instead of exploring or writing ad-hoc scripts.
 2. **Search Documents** — `grep_search("<keyword>", includePattern="documents/**/*.md")` — if design exists, follow it
 3. **Search Code** — `code_search("<class/pattern>")` — if implementation exists, reuse
 
 **ONLY when all 3 steps find nothing**, propose a new solution.
+
+**Anti-ramble guard (especially on 32K context):** after **> 5 exploration/read calls** or a thinking-budget overflow warning, **STOP** calling `read`/`grep`/`find`/`read_code_block`/`search_symbols` — execute the action tool or report findings concisely.
 
 ## Rule 2: Tool Discovery — NO hardcoding
 

@@ -11,6 +11,7 @@
  * setting `sdlcAgents.harness.thinkingCapChars` overrides it at EVERY tier.
  */
 import { getThinkingCapChars } from '../../config/harness-settings.js';
+import type { BudgetPolicy } from '../../pi-agent/parametric-budget.js';
 import {
   thinkingCapCharsForWindow,
   windowTierLabelForWindow,
@@ -30,6 +31,10 @@ export interface ThinkingCapOptions {
   maxThinkingChars?: number;
   /** SA4E-454: the user override of the ceiling (0 = auto by the window tier). */
   thinkingCapChars?: number;
+  /** Runtime output ceiling & tokenizer density for parametric cap derivation. */
+  modelMaxTokens?: number;
+  cEff?: number;
+  budgetPolicy?: Partial<BudgetPolicy>;
 }
 
 /**
@@ -41,8 +46,12 @@ export function harnessThinkingCapOverride(): number {
 }
 
 /** The thinking ceiling (in characters) of the window — `undefined` = no cap. */
-export function resolveThinkingCapChars(nCtx: number | undefined, override?: number): number | undefined {
-  return thinkingCapCharsForWindow(nCtx, override);
+export function resolveThinkingCapChars(
+  nCtx: number | undefined,
+  override?: number,
+  runtime?: { maxTokens?: number; cEff?: number; policy?: Partial<BudgetPolicy> },
+): number | undefined {
+  return thinkingCapCharsForWindow(nCtx, override, runtime);
 }
 
 /** The tier label of the real window — re-exported from the single policy source. */

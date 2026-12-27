@@ -3,8 +3,13 @@
  */
 import * as crypto from 'node:crypto';
 
+export const DIGEST_SCHEMA_VERSION = 2;
+
 export interface AgentPersonaDigest {
+  schemaVersion?: number;
   sha256: string;
+  promptHash?: string;
+  sourcePath?: string;
   sourceBytes: number;
   digest: string;
   hardConstraints: string[];

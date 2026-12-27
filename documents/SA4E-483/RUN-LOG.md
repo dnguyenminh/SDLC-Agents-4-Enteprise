@@ -1,0 +1,29 @@
+# RUN-LOG — SA4E-483 (SM Autonomy L3)
+
+- **Ticket:** SA4E-483 (Epic: SA4E-411 — `[EPIC] Code Agent 16K — Deterministic Code Intelligence + Agent UX`)
+- **Note:** `SA4E-454` returned HTTP 404 on Jira lookup; created under confirmed sister epic `SA4E-411` (`SA4E-445`, `SA4E-466`).
+- **Branch:** `SA4E-445` (base HEAD `82414c2a`, extension version `1.56.0` unchanged).
+
+| # | Timestamp | Agent | Phase | Action | Result | Duration |
+|---|-----------|-------|-------|--------|--------|----------|
+| 1 | 2026-12-27T04:31:00Z | SM | 0 (Init) | Created Jira Story `SA4E-483` under Epic `SA4E-411`, transitioned `To Do` → `In Progress`, initialized `STATUS.json` & `RUN-LOG.md` | ✅ DONE | — |
+| 2 | 2026-12-27T04:36:11Z | ba-agent | 1 (Requirements) | Created `BRD.md` (40.5KB, 6 US, 10 BR), `use-case.drawio/png`, `business-flow.drawio/png`; ingested into KB | ✅ DONE | ~5m |
+| 3 | 2026-12-27T04:37:30Z | SM | 1 (Gate) | Verified BRD + 2 draw.io diagrams + PNGs + 29 markers. Note: `embed_image` timed out on permission prompt so DOCX export skipped. Starting Phase 2 (BA FSD + UI UI-SPEC) | ✅ PASS | — |
+| 4 | 2026-12-27T04:40:52Z | ba-agent | 2a (Specification) | Created `FSD.md` (UC-01..UC-06, BR-01..BR-10, fail-closed masking, `mcp_tool_policies` DDL), `system-context.drawio`, `sequence-tool-call.drawio`, `state-policy.drawio`; ingested into KB. Note: PNG export blocked by sandbox (`-2147483645`) / BypassSandbox timeout | ✅ DONE (PNG pending) | ~3m |
+| 5 | 2026-12-27T04:41:42Z | ui-agent | 2.5 (UI Design) | Created `UI-SPEC.md` (Extension Tools & Approvals + Admin Portal MCP Tool Policy), `ui-tools-approvals-panel.drawio`, `ui-admin-mcp-policy.drawio`; ingested into KB. Note: PNG export blocked by sandbox (`-2147483645`) / BypassSandbox timeout | ✅ DONE (PNG pending) | ~4m |
+| 6 | 2026-12-27T04:42:23Z | ta-agent | 2b (FSD Enrichment) | Enriched `FSD.md` to v1.1 (+405/-41 lines): `toolAccess[serverId]`, fail-closed `getGovernedMasker()`, API contracts, pseudocode, NFRs, Open Issues `OI-01..OI-06`; re-ingested into KB | ✅ DONE | ~2m |
+| 7 | 2026-12-27T04:42:40Z | SM | 2 (Gate) | Verified FSD v1.1 + UI-SPEC v1 + 5 `.drawio` files (PNG export blocked in sandbox). Starting Phase 3 (SA → TDD) | ✅ PASS | — |
+| 8 | 2026-12-27T04:44:58Z | sa-agent | 3 (Design) | Created `TDD.md` v1.0 (resolved OI-01..OI-06, `<=200L` line budgets, `strict` mode catches fenced code blocks), `architecture.drawio`, `component.drawio`; ingested into KB | ✅ DONE | ~2.5m |
+| 9 | 2026-12-27T04:45:15Z | SM | 3 (Gate) | Verified TDD v1.0 + 2 `.drawio` files. Starting Phase 3.7 (`security-agent` → `SECURITY-REVIEW.md`) and Phase 4 (`qa-agent` → `STP.md`, `STC.md`) in parallel | ✅ PASS | — |
+| 10 | 2026-12-27T04:46:14Z | security-agent | 3.7 (Security Review) | Created `SECURITY-REVIEW.md` — Verdict `PASS_WITH_CONDITIONS` (1 Critical `SEC-483-01` `execute_dynamic_tool` bypass, 2 High `SEC-483-02`/`03`, 4 Medium, 3 Low). All mitigations queued for Phase 5 DEV | ✅ DONE | ~1m |
+| 11 | 2026-12-27T04:47:52Z | qa-agent | 4 (Test Planning) | Created `STP.md` & `STC.md` (59 TCs across 6 levels, 93.2% auto, 100% RTM), `test-coverage.drawio`, `test-execution-flow.drawio`; ingested into KB | ✅ DONE | ~2.5m |
+| 12 | 2026-12-27T04:48:10Z | SM | 4 (Gate) | Verified STP/STC (59 TCs, 6 levels, 100% RTM, 2 `.drawio`). Starting Phase 5 (Implementation — `dev-agent`, including all `SECURITY-REVIEW.md` mitigations) | ✅ PASS | — |
+| 13 | 2026-12-27T04:53:31Z | dev-agent | 5 (Implementation) | Implemented Backend Tool Policy core (4 files), Routes/Orchestration (10 files + Admin UI), Extension Tools & Approvals split (4 files) — all `<= 194L`; Backend 23/23 PASS, Extension 7/7 PASS, `tsc` 0/0 | ✅ DONE | ~5.3m |
+| 14 | 2026-12-27T04:54:00Z | SM | 5 (Gate) | Verified line counts, tests, tsc. Launching Phase 5.5 (`dev-agent` → `UG.md`), Phase 5.7 (`security-agent` → `SECURITY-ASSESSMENT.md`), Phase 6 (`qa-agent` → `TEST-REPORT-SA4E-483.md`) + `design_gate_run` | ✅ PASS | — |
+| 15 | 2026-12-27T04:54:25Z | dev-agent | 5.5 (User Guide) | Created end-user `UG.md` (Extension `Tools & Approvals` + Admin Portal MCP Tool Policy + Troubleshooting/FAQ; 4 `[SCREENSHOT REQUIRED]` placeholders). KB ingest skipped (MCP unreachable in subagent sandbox) | ✅ DONE | ~0.5m |
+| 16 | 2026-12-27T04:55:18Z | security-agent | 5.7 (Security Assessment) | Created `SECURITY-ASSESSMENT.md` — 8/10 FIXED, 2/10 PARTIAL, 2 NEW findings (`NEW-483-01` High singleton adapter init order bug, `NEW-483-02` Medium missing `getOwningServer` wiring). Verdict: `FAIL` → dispatching targeted DEV fix | ❌ FAIL (fix queued) | ~1.3m |
+| 17 | 2026-12-27T04:55:27Z | qa-agent | 6 (Testing) | Created `TEST-REPORT-SA4E-483.md` — **34/34 automated tests PASS** (27 backend + 7 extension), `tsc` 0/0, 26/26 files `<= 200L`. Verdict: `CONDITIONAL PASS` (deferred live E2E/SIT & real SQLite IT tracked) | ✅ DONE | ~1.5m |
+| 18 | 2026-12-27T04:56:53Z | dev-agent | 5.7-Fix (Security) | Fixed `NEW-483-01` (`attachAdapter` + route wiring, 194L/161L), `NEW-483-02` (lazy `getOwningServer`), `SEC-483-10` (auth before `404`/`503`, 198L) + new UT. Backend 28/28 PASS, `tsc` 0 errors | ✅ DONE | ~1.5m |
+| 19 | 2026-12-27T04:57:36Z | devops-agent | 7 (Deployment Docs) | Created `DPG.md`, `RLN.md`, `deployment-flow.drawio`, `rollback-flow.drawio` (version `1.56.0` unchanged, 0 canonical migration edits). Note: `DPG.md`/`RLN.md` were written concurrently with the `NEW-483-01/02` fix — noted in `SECURITY-DEPLOY-REVIEW.md` | ✅ DONE | ~2m |
+| 20 | 2026-12-27T04:58:17Z | security-agent | 6.7 (Security Deploy Review) | Re-verified `NEW-483-01`, `NEW-483-02`, `SEC-483-10` → ALL `FIXED` (**11/12 FIXED**, residual `SEC-483-03` runtime wiring). Verdict: `PASS_WITH_CONDITIONS` | ✅ DONE | ~0.7m |
+| 21 | 2026-12-27T04:58:30Z | SM | Finalize | Transitioned Jira `SA4E-483` → `In Review`; stopped at L3 human UAT gate (no commit/tag/merge/push; version `1.56.0` unchanged) | ✅ DONE | — |

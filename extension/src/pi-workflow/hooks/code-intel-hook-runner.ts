@@ -33,15 +33,20 @@ let hookCache: HookCache | null = null;
 export function loadCodeIntelHooks(workspaceRoot: string): KiroHook[] {
   const hooksDir = path.join(workspaceRoot, '.code-intel', 'hooks');
   
-  // Check cache validity
+  // Check cache validity (detects added, removed, or modified hook files).
   if (hookCache && hookCache.workspaceRoot === workspaceRoot) {
     let cacheValid = true;
-    if (fs.existsSync(hooksDir)) {
-      for (const [file, stat] of hookCache.fileStats) {
-        const fullPath = path.join(hooksDir, file);
-        if (!fs.existsSync(fullPath)) { cacheValid = false; break; }
-        const currentStat = fs.statSync(fullPath);
-        if (currentStat.mtimeMs !== stat.mtime || currentStat.size !== stat.size) {
+    const currentFiles = fs.existsSync(hooksDir)
+      ? fs.readdirSync(hooksDir).filter((f) => f.endsWith('.json') || f.endsWith('.kiro.hook'))
+      : [];
+    if (currentFiles.length !== hookCache.fileStats.size) {
+      cacheValid = false;
+    } else {
+      for (const file of currentFiles) {
+        const cached = hookCache.fileStats.get(file);
+        if (!cached) { cacheValid = false; break; }
+        const currentStat = fs.statSync(path.join(hooksDir, file));
+        if (currentStat.mtimeMs !== cached.mtime || currentStat.size !== cached.size) {
           cacheValid = false; break;
         }
       }
@@ -73,11 +78,7 @@ export function loadCodeIntelHooks(workspaceRoot: string): KiroHook[] {
     }
   }
 
-  if (hookCache) {
-    hookCache.workspaceRoot = workspaceRoot;
-    hookCache.hooks = hooks;
-    hookCache.fileStats = fileStats;
-  }
+  hookCache = { workspaceRoot, hooks, fileStats };
 
   return hooks;
 }

@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('vscode', () => ({}));
 vi.mock('../../../debug-logger.js', () => ({ debugLog: vi.fn(), debugError: vi.fn() }));
 import {
-  onSandboxApprovalPending, requestSandboxApproval, resetSandboxApprovalBroker, resolveSandboxApproval, setSandboxApprovalStore,
+  onSandboxApprovalPending, requestSandboxApproval, resetSandboxApprovalBroker, resolveSandboxApproval, setSandboxApprovalStore, setToolPolicyOverrideChecker,
 } from '../sandbox-approval-broker.js';
 import { createMementoApprovalStore } from '../../../chat-panel/sandbox-approval-store.js';
 import { toApprovalScope } from '../sandbox-approval-types.js';
@@ -74,5 +74,37 @@ describe('sandbox approval broker', () => {
     expect(toApprovalScope('everything', 'approve')).toBe('once');
     expect(toApprovalScope(undefined, 'reject')).toBe('deny');
     expect(toApprovalScope('session', 'approve')).toBe('session');
+  });
+
+  it('SEC-483-03: server policy override ignores persisted grant and prompts again without re-persisting', async () => {
+    const ws = memento();
+    const store = createMementoApprovalStore(ws, memento());
+    await store.remember('tool:mem_search', 'workspace');
+    setSandboxApprovalStore(store);
+    setToolPolicyOverrideChecker((key) => key === 'tool:mem_search');
+    const cards = vi.fn();
+    onSandboxApprovalPending(cards);
+    answerWith('once');
+    expect(await requestSandboxApproval(info, 'tool:mem_search', 'tab-1')).toBe('once');
+    expect(cards).toHaveBeenCalledTimes(1);
+    // Global/workspace grant for another key is unaffected.
+    await store.remember('tool:code_search', 'workspace');
+    expect(await requestSandboxApproval(info, 'tool:code_search', 'tab-1')).toBe('workspace');
+    expect(cards).toHaveBeenCalledTimes(1);
+  });
+
+  it('explicit rememberDeny blocks immediately without showing a card and clears allow', async () => {
+    const ws = memento();
+    const store = createMementoApprovalStore(ws, memento());
+    await store.remember('tool:mem_ingest', 'workspace');
+    expect(store.allowedScope('tool:mem_ingest')).toBe('workspace');
+    await store.rememberDeny?.('tool:mem_ingest', 'workspace');
+    expect(store.allowedScope('tool:mem_ingest')).toBeUndefined();
+    expect(store.deniedScope?.('tool:mem_ingest')).toBe('workspace');
+    setSandboxApprovalStore(store);
+    const cards = vi.fn();
+    onSandboxApprovalPending(cards);
+    expect(await requestSandboxApproval(info, 'tool:mem_ingest', 'tab-1')).toBe('deny');
+    expect(cards).toHaveBeenCalledTimes(0);
   });
 });

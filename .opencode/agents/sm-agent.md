@@ -1714,3 +1714,11 @@ Add these checks to the UG quality gate and do NOT mark `user_guide.status = "do
 | 10 | UI deliverable has actual screenshots | UG Section 5 references existing files under `diagrams/`, not placeholders |
 | 11 | Screenshots come from the current build | Spot-check the running app or build/commit info; reject wireframes/mockups |
 | 12 | Running app was reused and freshness-checked | DEV report states whether an instance was reused or restarted and why |
+
+## Mandatory Draw.io Auto-Layout & Visual Check
+
+When creating or updating any `.drawio` diagram:
+1. Author bare `<mxGraphModel>` (no `<mxfile>`, no self-closing edges), 10px grid, orthogonal edges with distributed ports and `labelBackgroundColor=#ffffff`.
+2. Run `drawio_auto_layout` for flow/state/graph diagrams. For container/swimlane, wireframe, matrix (0-edge), or UML sequence diagrams, preserve structure/lifelines (current ELK schema lacks `relayout: false`) and route connectors cleanly through orthogonal gutters using `<Array as="points">`, `exitX/Y`, `entryX/Y`.
+3. Export PNG via draw.io CLI (`--width 2000 -b 10`).
+4. Open **every** exported `.png` with `read_file` to visually verify zero connector-on-shape/label overlaps; fix and re-export if needed.

@@ -16,19 +16,21 @@
  * floor(usable × 0.70)` (SA4E-355 contract) stays in context-budget-resolver.
  */
 
+import { deriveBudgetSnapshot, clampRange, type BudgetPolicy } from './parametric-budget.js';
+
 /** Pure clamp: `val` bounded into `[lo, hi]` (inclusive). */
 export function clamp(lo: number, val: number, hi: number): number {
-  return Math.min(hi, Math.max(lo, val));
+  return clampRange(lo, val, hi);
 }
 
 /**
- * `usable` derived from a BARE nCtx (the BR-02 formula of the resolver:
- * nCtx − reserveOutput 2000 − safetyMargin ceil(nCtx × 8%)). Callers that
- * already hold a `ContextBudget` use `usableTokensOf(budget)` instead.
+ * `usable` derived from a BARE nCtx via the parametric budget SSOT
+ * (`deriveBudgetSnapshot`: `nCtx − rOut − ceil(safetyMarginRatio × nCtx)`).
+ * Callers that already hold a `ContextBudget` use `usableTokensOf(budget)`.
  */
-export function usableFromNCtx(nCtx: number): number {
+export function usableFromNCtx(nCtx: number, policy?: Partial<BudgetPolicy>, maxTokens?: number): number {
   if (!Number.isFinite(nCtx) || nCtx <= 0) return 0;
-  return Math.max(1, Math.floor(nCtx) - 2000 - Math.ceil(nCtx * 0.08));
+  return Math.max(1, deriveBudgetSnapshot({ nCtx, maxTokens, policy }).usable);
 }
 
 /**

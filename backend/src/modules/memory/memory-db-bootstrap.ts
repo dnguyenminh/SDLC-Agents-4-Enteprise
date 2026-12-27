@@ -16,6 +16,7 @@ import { migrate006PendingTasksProjectId } from './migrations/006-pending-tasks-
 import { ChunkSchemaReconciler } from './migrations/chunk/ChunkSchemaReconciler.js';
 import { createAdapterSchemaReader } from './migrations/chunk/ChunkSchemaReader.js';
 import { resolveEngineAdapter } from '../../database/factory/resolveEngineAdapter.js';
+import { ensureActionPatternSeeds } from './seed-action-patterns.js';
 import type { BuilderConfig } from './MemoryModuleBuilder.js';
 import type { MemoryModule } from './MemoryModule.js';
 
@@ -42,6 +43,7 @@ export async function openMemoryDatabase(
   await runVersionedMigrations(memAdapter, logger);
   await reconcileChunkSchemaReadOnly(memAdapter, logger);
   await ensurePostgresFts(memAdapter, logger);
+  await ensureActionPatternSeeds(memAdapter, logger);
   return memAdapter;
 }
 

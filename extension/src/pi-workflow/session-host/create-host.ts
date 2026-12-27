@@ -27,6 +27,7 @@ import type { PeerSessionWiring } from './peer-approval.js';
 import type { SessionHost, SessionHostOptions } from './types.js';
 import { createToolLockState } from './session-tool-lock.js';
 import { createCoordinatorGateState } from './coordinator-tool-gate.js';
+import { startKbLessonPrewarm } from './kb-lesson-prewarm.js';
 
 /** The engine SSE client of ONE host (the durable engine run stream). */
 function startHostEngineSse(opts: SessionHostOptions, runId: string | undefined): EngineSseClient | undefined {
@@ -82,7 +83,10 @@ function activeToolsOf(
     parts.loadout.loadout.smallTierProtected,
   );
   const customTools = buildTools(input);
-  const activeTools = withMountedTools(allowlist, customTools);
+  const activeTools = withMountedTools(allowlist, customTools, {
+    chatInput: parts.opts.chatInput,
+    nCtx: parts.governance.budget.nCtx,
+  });
   logAllowlist(activeTools);
   return { allowlist: activeTools, customTools };
 }
@@ -102,6 +106,18 @@ export async function createHost(opts: SessionHostOptions): Promise<SessionHost>
   await reloadResourceLoader(opts, resourceLoader);
   const session = await createAgentSession(input, resourceLoader, customTools, allowlist);
   const sseClient = startHostEngineSse(opts, parts.runtime.engineCtx.pin?.runId);
+  const memSearchTool = parts.loadout.bridgeTools.find((t) => t.name === 'mem_search');
+  if (memSearchTool) {
+    const key = opts.tabId ?? opts.workspaceRoot;
+    void startKbLessonPrewarm(
+      key,
+      async (query, signal) => {
+        const res = await memSearchTool.execute(`prewarm-${Date.now()}`, { query, detail: true }, signal);
+        return (res?.content ?? []).map((c) => ('text' in c ? String(c.text ?? '') : '')).join('\n');
+      },
+      { nCtx: parts.governance.budget.nCtx, maxTokens: input.modelMaxTokens },
+    );
+  }
   return createHostSurface({
     session, getFile: sessionFileAccessor(parts.governance.sessionManager), sseClient,
     enginePin: parts.runtime.engineCtx.pin, opts, allowlist, peer,

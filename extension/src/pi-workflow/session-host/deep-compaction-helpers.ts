@@ -46,13 +46,13 @@ export function buildRoleBoundariesSection(role: string | undefined, workspaceRo
   return ['## Role Boundaries (HARD CONSTRAINTS — MUST SURVIVE COMPACTION)', ...lines, ''].join('\n');
 }
 
-/** Extract the original user goal from the conversation (first user message). */
+/** Extract the original user goal from the conversation (first user message, bounded). */
 export function extractOriginalUserGoal(text: string): string {
   const lines = text.split('\n');
   for (const line of lines) {
     const trimmed = line.trim();
     if (trimmed.startsWith('USER:') || trimmed.startsWith('User:')) {
-      return trimmed.replace(/^USER:\s*/i, '').trim();
+      return trimmed.replace(/^USER:\s*/i, '').trim().slice(0, 300);
     }
   }
   return '';
@@ -98,25 +98,39 @@ export function renderSections(s: CompactionSections): string {
   ].join('\n');
 }
 
-/** Append the REAL file ops to `## Relevant Files` when the summary lacks them. */
+const MAX_APPENDED_FILE_OPS = 15;
+const DEFAULT_MAX_SUMMARY_CHARS = 4_000;
+
+/** Append compact, deduplicated file ops (prevents ballooning across compaction cycles). */
 export function appendFileOps(summary: string, prep: { fileOps?: { read?: Set<string>; edited?: Set<string> } }): string {
-  const reads = [...(prep.fileOps?.read ?? [])];
-  const edits = [...(prep.fileOps?.edited ?? [])];
-  const missing = [...reads, ...edits].filter((f) => f && !summary.includes(f));
-  if (missing.length === 0) return summary;
+  const reads = [...(prep.fileOps?.read ?? [])].filter((f) => f && !summary.includes(f)).slice(-MAX_APPENDED_FILE_OPS);
+  const edits = [...(prep.fileOps?.edited ?? [])].filter((f) => f && !summary.includes(f)).slice(-MAX_APPENDED_FILE_OPS);
+  if (reads.length === 0 && edits.length === 0) return summary;
   const lines = [
-    ...(reads.length ? [`- read (from this conversation): ${reads.join(', ')}`] : []),
+    ...(reads.length ? [`- read (already inspected — do not re-read): ${reads.join(', ')}`] : []),
     ...(edits.length ? [`- edited: ${edits.join(', ')}`] : []),
-    ...missing.map((f) => `- ${f}`),
   ];
   return `${summary}\n${lines.join('\n')}`;
 }
 
-/** Post-check: drop every echoed placeholder line, keep the 7 sections real. */
-export function postCheckSummary(raw: string, prep: { fileOps?: { read?: Set<string>; edited?: Set<string> } }): string {
+/** Cap summary size so repeated compactions never eat the entire context window. */
+export function capSummaryLength(summary: string, maxChars = DEFAULT_MAX_SUMMARY_CHARS): string {
+  if (!(maxChars > 0) || summary.length <= maxChars) return summary;
+  const tailBudget = Math.min(600, Math.floor(maxChars * 0.25));
+  const headBudget = Math.max(0, maxChars - tailBudget - 32);
+  return `${summary.slice(0, headBudget)}\n...[summary truncated]...\n${summary.slice(-tailBudget)}`;
+}
+
+/** Post-check: drop echoed placeholders, deduplicate file ops, and cap total length. */
+export function postCheckSummary(
+  raw: string,
+  prep: { fileOps?: { read?: Set<string>; edited?: Set<string> } },
+  maxChars = DEFAULT_MAX_SUMMARY_CHARS,
+): string {
   const cleaned = (raw ?? '').split('\n').filter((l) => !isPlaceholderBullet(l)).join('\n');
   const parsed = parseCompactionSummary(cleaned);
   const hasContent = Object.values(parsed.sections).some((b) => b.length > 0);
   const body = hasContent ? renderSections(parsed.sections) : cleaned.trim();
-  return appendFileOps(body, prep);
+  const cappedBody = capSummaryLength(body, Math.max(800, maxChars - 600));
+  return capSummaryLength(appendFileOps(cappedBody, prep), maxChars);
 }

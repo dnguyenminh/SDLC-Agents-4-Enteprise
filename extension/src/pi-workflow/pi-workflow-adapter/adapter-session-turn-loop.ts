@@ -77,6 +77,7 @@ function turnLoopInput(ctx: SessionTurnCtx, args: SessionTurnArgs, host: Session
     thinkingCapChars: harnessThinkingCapOverride(),
     originalTask: args.chatInput,
     compactionLlm: ctx.llmProvider,
+    ...(ctx.drainPendingSteers ? { drainPendingSteers: ctx.drainPendingSteers } : {}),
   };
 }
 

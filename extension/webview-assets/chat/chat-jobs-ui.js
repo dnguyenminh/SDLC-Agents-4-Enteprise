@@ -37,20 +37,41 @@
     return j.status;
   }
 
+  function friendlyReason(raw) {
+    var s = String(raw || "");
+    var m = s.match(/"text"\s*:\s*"([^"]+)"/);
+    if (m) s = m[1];
+    s = s.replace(/\s*\u2014\s*the MCP bridge call failed[\s\S]*$/i, "").replace(/^Error invoking '[^']+':\s*(Tool failed:\s*)?/i, "").replace(/^Error:\s*/i, "").trim();
+    if (/string is too long for tsvector/i.test(s)) return "Chunk vượt giới hạn tsvector (> 1 MB, thường do ảnh base64 nhúng trong markdown)";
+    if (/aborted due to timeout|timed out/i.test(s)) return "Timeout chờ backend xử lý";
+    if (/tool is not connected/i.test(s)) return "Chưa kết nối MCP server (code-intel)";
+    if (/FORBIDDEN:\s*Access denied/i.test(s)) return "Bị từ chối quyền truy cập (" + (s.match(/\(([A-Z_]+)\)/) || [, "FORBIDDEN"])[1] + ")";
+    return s.length > 140 ? s.slice(0, 140) + "\u2026" : s;
+  }
+
   function renderErrorGroups(j) {
     var groups = Array.isArray(j.errorGroups) ? j.errorGroups : [];
     if (!groups.length) return "";
+    var merged = {};
+    var order = [];
+    for (var i = 0; i < groups.length; i++) {
+      var key = friendlyReason(groups[i].reason);
+      if (merged[key] == null) { merged[key] = 0; order.push(key); }
+      merged[key] += Number(groups[i].count) || 0;
+    }
     return '<div class="oc-harness-hint" style="color:#f87171;margin-top:4px;">' +
-      groups.map(function (g) { return '<div><strong>' + g.count + '\u00d7</strong> ' + esc(g.reason) + '</div>'; }).join("") + '</div>';
+      order.map(function (k) { return '<div><strong>' + merged[k] + '\u00d7</strong> ' + esc(k) + '</div>'; }).join("") + '</div>';
   }
 
   function renderRecentErrors(j) {
     var recent = Array.isArray(j.recentErrors) ? j.recentErrors : [];
     if (!recent.length) return "";
-    return '<div class="oc-harness-hint" style="color:#f87171;margin-top:4px;max-height:110px;overflow:auto;">' +
-      recent.map(function (e) {
-        return '<div>' + (e.label ? '<strong>' + esc(e.label) + '</strong>: ' : '') + esc(e.reason) + '</div>';
-      }).join("") + '</div>';
+    var rows = recent.map(function (e) {
+      return '<div style="padding:1px 0;"><code>' + esc(e.label || "(unknown)") + '</code> \u2014 ' + esc(friendlyReason(e.reason)) + '</div>';
+    }).join("");
+    return '<details open style="margin-top:5px;font-size:11px;color:#fca5a5;">' +
+      '<summary style="cursor:pointer;user-select:none;">Failed files (' + recent.length + ')</summary>' +
+      '<div style="max-height:110px;overflow:auto;margin-top:3px;">' + rows + '</div></details>';
   }
 
   function summaryText() {
@@ -84,6 +105,9 @@
       actions += '<button type="button" class="oc-harness-btn" data-job-action="cancel" data-job-id="' + esc(j.id) + '">Cancel</button>';
     } else if (canResume && j.cursor < j.total) {
       actions += '<button type="button" class="oc-harness-btn primary" data-job-action="resume" data-job-id="' + esc(j.id) + '">Resume</button>';
+      if (j.status === "paused") {
+        actions += '<button type="button" class="oc-harness-btn" data-job-action="cancel" data-job-id="' + esc(j.id) + '">Cancel</button>';
+      }
     }
     var errHtml = renderErrorGroups(j) + renderRecentErrors(j);
     if (!errHtml && j.lastError) {

@@ -52,6 +52,18 @@ describe('DurableJobRunner — full batch', () => {
     expect(record.errors).toEqual([{ index: 1, item: 'bad', reason: 'boom' }]);
     expect(record.cursor).toBe(3); // the failed item is consumed — resume never re-runs it
   });
+
+  it('auto-pauses when maxConsecutiveFailures is reached and resets on success', async () => {
+    const runner = new DurableJobRunner(store, { maxConsecutiveFailures: 3 });
+    const record = await runner.start(
+      { id: 'job-cb', kind: 'kb-index', items: ['bad', 'bad', 'a', 'bad', 'bad', 'bad', 'a', 'a'] },
+      handler,
+    );
+    expect(record.status).toBe('paused');
+    expect(record.cursor).toBe(6); // paused right after 3 consecutive failures (indices 3, 4, 5)
+    expect(record.succeeded).toBe(1);
+    expect(record.failed).toBe(5);
+  });
 });
 
 describe('DurableJobRunner — pause/cancel + resume', () => {

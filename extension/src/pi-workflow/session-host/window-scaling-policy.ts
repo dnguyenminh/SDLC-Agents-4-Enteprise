@@ -111,14 +111,31 @@ export function scopeSplitThresholdForWindow(nCtx: number | undefined): number {
   return 80;
 }
 
+import { deriveBudgetSnapshot, type BudgetPolicy } from '../../pi-agent/parametric-budget.js';
+
 /**
  * The thinking ceiling (in characters) of ONE turn.
  * A positive `override` (the user setting) wins at EVERY tier; `0`/undefined
- * means "auto" ⇒ the tier value. The top tier (≥65537) is NOT capped.
+ * means "auto". When runtime `maxTokens` or `policy` is supplied, the ceiling
+ * comes from `deriveBudgetSnapshot` (`floor(cEff * (1 - emitReserveRatio) * rOut)`),
+ * eliminating hardcoded tier cliffs. Without runtime output ceiling, the tier
+ * table stays backward-compatible for legacy callers.
  */
-export function thinkingCapCharsForWindow(nCtx: number | undefined, override?: number): number | undefined {
+export function thinkingCapCharsForWindow(
+  nCtx: number | undefined,
+  override?: number,
+  runtime?: { maxTokens?: number; cEff?: number; policy?: Partial<BudgetPolicy> },
+): number | undefined {
   if (typeof override === 'number' && Number.isFinite(override) && override > 0) return override;
   const n = usableWindow(nCtx);
+  if (n !== undefined && runtime && (runtime.maxTokens || runtime.cEff || runtime.policy)) {
+    return deriveBudgetSnapshot({
+      nCtx: n,
+      maxTokens: runtime.maxTokens,
+      cEff: runtime.cEff,
+      policy: runtime.policy,
+    }).thinkingCapChars;
+  }
   if (n === undefined || n <= TIER_16K) return 4000;
   if (n <= TIER_32K) return 8000;
   if (n <= TIER_64K) return 14000;

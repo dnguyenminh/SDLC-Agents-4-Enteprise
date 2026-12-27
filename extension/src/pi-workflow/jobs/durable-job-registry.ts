@@ -13,7 +13,7 @@ export interface DurableJobErrorItem { label: string; reason: string; }
 export interface DurableJobErrorGroup { reason: string; count: number; }
 /** Compact UI/tool summary of a durable job (omits full payload list). */
 export interface DurableJobSummary {
-  id: string; kind: string; ownerTabId?: string; status: DurableJobStatus;
+  id: string; kind: string; ownerTabId?: string; scope?: Record<string, string>; status: DurableJobStatus;
   total: number; cursor: number; succeeded: number; skipped: number; failed: number;
   errorCount: number; lastError?: string; lastErrorItem?: string;
   recentErrors?: DurableJobErrorItem[]; errorGroups?: DurableJobErrorGroup[];
@@ -62,7 +62,7 @@ export function summarizeDurableJob(r: DurableJobRecord<unknown>): DurableJobSum
   const recentErrors = r.errors.slice(-10).reverse().map((e) => ({ label: errorItemLabel(e.item), reason: e.reason }));
   const errorGroups = groupErrors(r.errors);
   const lastLabel = lastErr ? errorItemLabel(lastErr.item) : '';
-  return { id: r.id, kind: r.kind, ...(r.ownerTabId ? { ownerTabId: r.ownerTabId } : {}), status: r.status, total: r.total, cursor: r.cursor,
+  return { id: r.id, kind: r.kind, ...(r.ownerTabId ? { ownerTabId: r.ownerTabId } : {}), ...(r.scope ? { scope: r.scope } : {}), status: r.status, total: r.total, cursor: r.cursor,
     succeeded: r.succeeded, skipped: r.skipped, failed: r.failed, errorCount: r.errors.length,
     ...(lastErr ? { lastError: lastErr.reason } : {}),
     ...(lastLabel ? { lastErrorItem: lastLabel } : {}),

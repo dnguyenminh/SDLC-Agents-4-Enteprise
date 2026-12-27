@@ -33,10 +33,25 @@ type PendingListener = (req: SandboxApprovalRequest) => void;
 const listeners = new Set<PendingListener>();
 const pending = new Map<string, (scope: SandboxApprovalScope) => void>();
 let store: SandboxApprovalStore | undefined;
+let policyOverrideChecker: ((key: string) => boolean) | undefined;
 
 /** Install the persistent store (the chat panel owns the VS Code Mementos). */
 export function setSandboxApprovalStore(next: SandboxApprovalStore | undefined): void {
   store = next;
+}
+
+/** True when `key` (e.g. `tool:grep` or `python -c`) is explicitly denied by the user. */
+export function isToolDeniedByUser(key: string): boolean {
+  return Boolean(store?.deniedScope?.(key));
+}
+
+/**
+ * SEC-483-03: Install a server-policy override check. When it returns true for
+ * a key (e.g. backend mandates `requireApproval === 'always'`), any saved
+ * workspace/global Memento grant is ignored and the user is prompted again.
+ */
+export function setToolPolicyOverrideChecker(checker: ((key: string) => boolean) | undefined): void {
+  policyOverrideChecker = checker;
 }
 
 /** Subscribe the chat panel to pending requests. @returns the unsubscribe function */
@@ -57,14 +72,16 @@ export async function requestSandboxApproval(
   info: DangerousArgInfo, key: string, tabId?: string, signal?: AbortSignal,
   displayToolName?: string,
 ): Promise<SandboxApprovalScope> {
+  if (store?.deniedScope?.(key)) return 'deny';
+  const overridden = policyOverrideChecker?.(key) === true;
   const persisted = store?.allowedScope(key);
-  if (persisted) return persisted;
+  if (persisted && !overridden) return persisted;
   if (listeners.size === 0 || signal?.aborted) return 'deny';
   const scope = await waitForAnswer(
     { toolId: `sandbox-${randomUUID()}`, tabId, key, info, ...(displayToolName ? { displayToolName } : {}) },
     signal,
   );
-  if (scope === 'workspace' || scope === 'global') await rememberSafely(key, scope);
+  if (!overridden && (scope === 'workspace' || scope === 'global')) await rememberSafely(key, scope);
   return scope;
 }
 
@@ -102,9 +119,10 @@ export function resolveSandboxApproval(toolId: string, scope: SandboxApprovalSco
   return true;
 }
 
-/** Test hook: drop every listener + the store and deny every pending request. */
+/** Test hook: drop every listener + the store + override checker and deny every pending request. */
 export function resetSandboxApprovalBroker(): void {
   listeners.clear();
   store = undefined;
+  policyOverrideChecker = undefined;
   for (const settle of [...pending.values()]) settle('deny');
 }

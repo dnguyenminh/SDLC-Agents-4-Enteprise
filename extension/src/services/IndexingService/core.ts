@@ -80,14 +80,10 @@ export class IndexingService extends IndexingServiceDelegates {
             }
         }
         if (options.documents) {
-            this.showProgress("Discovering documents...");
-            report.report({ message: "Discovering documents..." });
-            const { DocumentIndexer } = await import("../DocumentIndexer");
-            const docIndexer = new DocumentIndexer(this.httpClient);
-            // Notification only — same dedup rationale as source upload above.
-            results.push(await docIndexer.run(root,
-                { report: (v) => { report.report(v); } },
-                token));
+            this.showProgress("Starting KB document indexing job...");
+            report.report({ message: "Starting KB document indexing job (mem_ingest_file)..." });
+            const { runDocumentsViaKbBatchJob } = await import("./document-job-bridge");
+            results.push(await runDocumentsViaKbBatchJob(root, report, token, (line) => this.log(line)));
         }
         if (options.sync) {
             await this.runSyncIndexing(report, token, results, isPegaProject);

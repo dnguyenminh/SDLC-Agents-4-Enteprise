@@ -17,6 +17,8 @@ import type { SessionHost, SessionHostOptions } from './types.js';
 import type { EngineSessionPin } from './types.js';
 import type { SessionTier } from './types-tier.js';
 import { createPreTurnRetrievalGate } from '../../chat/engine/rag-grader/pre-turn-gate.js';
+import { clearPrewarmedLessons } from './kb-lesson-prewarm.js';
+import { clearSessionTelemetry } from './session-parametric-telemetry.js';
 
 /** The budget of the session (the token budget of the turn). */
 type HostBudget = Parameters<typeof createSessionPromptTurn>[2];
@@ -161,6 +163,9 @@ function surfaceBaseOf(input: HostSurfaceInput): Omit<SessionHost, "promptTurn" 
     // SA4E-445 PHẦN 9 (CC4): the fail-open LLM of the compaction digest.
     compactLlm: peer.compactLlm,
     dispose: () => {
+      const key = input.opts.tabId ?? input.opts.workspaceRoot;
+      clearPrewarmedLessons(key);
+      clearSessionTelemetry(key);
       try { sseClient?.dispose?.(); } catch { /* best-effort */ }
       try { (session as { dispose?: () => void }).dispose?.(); } catch { /* best-effort */ }
     },

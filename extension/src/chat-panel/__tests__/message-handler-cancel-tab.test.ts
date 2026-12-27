@@ -15,16 +15,16 @@ function makeHandler() {
 }
 
 describe('MessageHandler — cancel is tab-scoped', () => {
-  it('forwards the tabId from chat:cancelStream to engine.cancel', async () => {
+  it('forwards the tabId from chat:cancelStream to engine.cancel with current_only scope', async () => {
     const { h, cancel } = makeHandler();
     await h.handle({ type: 'chat:cancelStream', tabId: 'tab-7' } as any);
-    expect(cancel).toHaveBeenCalledWith('tab-7');
+    expect(cancel).toHaveBeenCalledWith('tab-7', 'current_only');
   });
 
-  it('defaults to undefined (active tab) when no tabId is supplied', async () => {
+  it('does not call cancelAll(undefined) when no tabId or activeTabId exists (SEC-04)', async () => {
     const { h, cancel } = makeHandler();
     await h.handle({ type: 'chat:cancelStream' } as any);
-    expect(cancel).toHaveBeenCalledWith(undefined);
+    expect(cancel).not.toHaveBeenCalled();
   });
 
   it('emits workingStatus(false) with the same tabId so the right bar clears', async () => {

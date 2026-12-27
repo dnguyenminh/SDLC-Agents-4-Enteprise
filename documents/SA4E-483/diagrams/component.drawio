@@ -1,0 +1,139 @@
+<mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1220" pageHeight="760" background="#ffffff" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+
+    <mxCell id="title" value="SA4E-483 — Component Diagram &amp; File-Level Module Breakdown (&lt;= 200 lines/file)" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;fontColor=#0f172a;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+      <mxGeometry x="60" y="20" width="1100" height="36" as="geometry" />
+    </mxCell>
+
+    <mxCell id="pkg_policy" value="backend/src/server/tool-policy/ (NEW)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fefce8;strokeColor=#ca8a04;strokeWidth=1.5;verticalAlign=top;fontStyle=1;fontColor=#713f12;fontSize=12;spacingTop=6;" vertex="1" parent="1">
+      <mxGeometry x="40" y="80" width="540" height="300" as="geometry" />
+    </mxCell>
+
+    <mxCell id="m_types" value="tool-policy-types.ts (&lt;= 60L)&#10;ToolPolicy, ToolPolicyPatch&#10;DEFAULT_READ_DATA_TOOLS Set" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ca8a04;strokeWidth=1.2;fontColor=#0f172a;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="60" y="120" width="230" height="70" as="geometry" />
+    </mxCell>
+
+    <mxCell id="m_store" value="ToolPolicyStore.ts (&lt;= 160L)&#10;bootstrapToolPolicyTable()&#10;getEffectivePolicy() + 30s TTL cache&#10;upsertPolicy() + invalidate()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;strokeWidth=1.5;fontColor=#78350f;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="320" y="120" width="240" height="80" as="geometry" />
+    </mxCell>
+
+    <mxCell id="m_enforcer" value="ToolPolicyEnforcer.ts (&lt;= 140L)&#10;resolveServerId(toolName)&#10;enforceToolAccessAndPolicy()&#10;filterVisibleTools()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=1.5;fontColor=#7f1d1d;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="60" y="230" width="230" height="90" as="geometry" />
+    </mxCell>
+
+    <mxCell id="m_masker" value="ToolOutputMasker.ts (&lt;= 150L)&#10;applyOutputMasking(payload, level)&#10;none | pii-secrets | strict&#10;maskStrictText() (no code-block skip)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#9333ea;strokeWidth=1.5;fontColor=#581c87;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="320" y="230" width="240" height="90" as="geometry" />
+    </mxCell>
+
+    <mxCell id="pkg_routes" value="backend/src/server/routes/ (MODIFIED + NEW)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=1.5;verticalAlign=top;fontStyle=1;fontColor=#1e3a8a;fontSize=12;spacingTop=6;" vertex="1" parent="1">
+      <mxGeometry x="40" y="420" width="540" height="270" as="geometry" />
+    </mxCell>
+
+    <mxCell id="r_tools" value="tools.ts (&lt;= 195L)&#10;GET /mcp/tools/list&#10;POST /mcp/tools/call" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.5;fontColor=#1e3a8a;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="60" y="460" width="220" height="70" as="geometry" />
+    </mxCell>
+
+    <mxCell id="r_policy_h" value="admin/mcp-policy-handlers.ts (&lt;= 130L)&#10;PUT .../tools/:toolName/policy&#10;recordAudit() + Zod schema" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.5;fontColor=#1e3a8a;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="320" y="460" width="240" height="70" as="geometry" />
+    </mxCell>
+
+    <mxCell id="r_admin" value="admin/mcp.ts (&lt;= 45L)&#10;admin/mcp-admin-handlers.ts (&lt;= 185L)&#10;admin/mcp-admin-view.ts (&lt;= 135L)&#10;admin/context.ts (&lt;= 185L)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.2;fontColor=#0f172a;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="60" y="560" width="260" height="100" as="geometry" />
+    </mxCell>
+
+    <mxCell id="r_html" value="viewer/admin/index.html&#10;MCPServersPage inline controls:&#10;Show/Hide | Masking | Approval" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#2563eb;strokeWidth=1.2;fontColor=#0f172a;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="350" y="560" width="210" height="100" as="geometry" />
+    </mxCell>
+
+    <mxCell id="pkg_reused" value="Reused Backend Primitives (NO EDIT)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#64748b;strokeWidth=1.5;dashed=1;verticalAlign=top;fontStyle=1;fontColor=#334155;fontSize=12;spacingTop=6;" vertex="1" parent="1">
+      <mxGeometry x="640" y="80" width="540" height="190" as="geometry" />
+    </mxCell>
+
+    <mxCell id="u_mask" value="GovernedMasker.ts&#10;PiiDetector + CredentialDetector&#10;ContentMasker (reveal=false)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#9333ea;strokeWidth=1.2;fontColor=#581c87;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="660" y="120" width="230" height="70" as="geometry" />
+    </mxCell>
+
+    <mxCell id="u_db" value="admin/db/audit.ts (recordAudit)&#10;admin/db/core.ts (getDbAdapter)&#10;mcp/mcp-server-scope.ts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e2e8f0;strokeColor=#475569;strokeWidth=1.2;fontColor=#0f172a;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="920" y="120" width="240" height="70" as="geometry" />
+    </mxCell>
+
+    <mxCell id="u_orch" value="OrchestrationModule.ts (find_tools)&#10;ProxiedToolRegistry.ts (getOwningServer)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ccfbf1;strokeColor=#0d9488;strokeWidth=1.2;fontColor=#134e4a;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="660" y="205" width="500" height="45" as="geometry" />
+    </mxCell>
+
+    <mxCell id="pkg_ext" value="extension/src/sidebar/ (SPLIT &lt;= 200 lines/file)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=1.5;verticalAlign=top;fontStyle=1;fontColor=#14532d;fontSize=12;spacingTop=6;" vertex="1" parent="1">
+      <mxGeometry x="640" y="320" width="540" height="370" as="geometry" />
+    </mxCell>
+
+    <mxCell id="x_panel" value="tool-approvals-panel.ts (&lt;= 120L)&#10;Webview lifecycle &amp; message controller&#10;(refresh / remove / clearAll modal)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontColor=#14532d;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="660" y="365" width="500" height="70" as="geometry" />
+    </mxCell>
+
+    <mxCell id="x_fetch" value="tool-catalog-fetcher.ts (&lt;= 90L)&#10;GET /mcp/tools/list?includeHidden=true&#10;AbortController 5s timeout&#10;Unwrap { tools } or ToolDefinition[]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;strokeWidth=1.2;fontColor=#0f172a;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="660" y="465" width="240" height="90" as="geometry" />
+    </mxCell>
+
+    <mxCell id="x_merge" value="tool-catalog-merge.ts (&lt;= 120L)&#10;Merge TOOLS + live MCP + Memento&#10;Strip 'tool:' prefix for lookup&#10;Keep rawKey for removeOne()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;strokeWidth=1.2;fontColor=#0f172a;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="920" y="465" width="240" height="90" as="geometry" />
+    </mxCell>
+
+    <mxCell id="x_html" value="tool-approvals-html.ts (&lt;= 160L)&#10;Strict nonce CSP + esc() XSS guard&#10;Pills: All | Saved | Workspace | Global | Hidden&#10;var(--vscode-*) theme tokens" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;strokeWidth=1.2;fontColor=#0f172a;fontSize=10;" vertex="1" parent="1">
+      <mxGeometry x="660" y="585" width="500" height="80" as="geometry" />
+    </mxCell>
+
+    <mxCell id="c1" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#ca8a04;strokeWidth=1.2;labelBackgroundColor=#ffffff;fontSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.45;" edge="1" parent="1" source="m_types" target="m_store">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="c2" value="queries" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#dc2626;strokeWidth=1.2;labelBackgroundColor=#ffffff;fontSize=9;exitX=1;exitY=0.35;entryX=0;entryY=0.8;" edge="1" parent="1" source="m_enforcer" target="m_store">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="c3" value="enforces" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#dc2626;strokeWidth=1.3;labelBackgroundColor=#ffffff;fontSize=9;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="r_tools" target="m_enforcer">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="c4" value="masks" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#9333ea;strokeWidth=1.3;labelBackgroundColor=#ffffff;fontSize=9;exitX=0.8;exitY=0;entryX=0.2;entryY=1;" edge="1" parent="1" source="r_tools" target="m_masker">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="236" y="400" />
+          <mxPoint x="368" y="400" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="c5" value="upserts" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d97706;strokeWidth=1.3;labelBackgroundColor=#ffffff;fontSize=9;exitX=0.85;exitY=0;entryX=0.85;entryY=1;" edge="1" parent="1" source="r_policy_h" target="m_store">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="524" y="395" />
+          <mxPoint x="605" y="395" />
+          <mxPoint x="605" y="215" />
+          <mxPoint x="524" y="215" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="c6" value="delegates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#9333ea;strokeWidth=1.2;labelBackgroundColor=#ffffff;fontSize=9;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="m_masker" target="u_mask">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="615" y="257" />
+          <mxPoint x="615" y="155" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="c7" value="calls" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;strokeWidth=1.2;labelBackgroundColor=#ffffff;fontSize=9;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="x_panel" target="x_fetch">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="c8" value="calls" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;strokeWidth=1.2;labelBackgroundColor=#ffffff;fontSize=9;exitX=0.75;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="x_panel" target="x_merge">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="c9" value="renders" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;strokeWidth=1.2;labelBackgroundColor=#ffffff;fontSize=9;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="x_merge" target="x_html">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

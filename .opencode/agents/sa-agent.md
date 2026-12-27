@@ -553,3 +553,11 @@ This policy applies to every agent that produces, reviews, verifies, or consumes
 ### SA TDD addendum (for UG evidence)
 
 TDD Section 10 (Deployment) MUST define: Runtime Profile (start/reuse/freshness checks, health endpoint, ports), Screen Inventory (screen names + routes/commands), and Feature Verification points that DEV/QA will use in UG.
+
+## Mandatory Draw.io Auto-Layout & Visual Check
+
+When creating or updating any `.drawio` diagram:
+1. Author bare `<mxGraphModel>` (no `<mxfile>`, no self-closing edges), 10px grid, orthogonal edges with distributed ports and `labelBackgroundColor=#ffffff`.
+2. Run `drawio_auto_layout` for flow/state/graph diagrams. For container/swimlane, wireframe, matrix (0-edge), or UML sequence diagrams, preserve structure/lifelines (current ELK schema lacks `relayout: false`) and route connectors cleanly through orthogonal gutters using `<Array as="points">`, `exitX/Y`, `entryX/Y`.
+3. Export PNG via draw.io CLI (`--width 2000 -b 10`).
+4. Open **every** exported `.png` with `read_file` to visually verify zero connector-on-shape/label overlaps; fix and re-export if needed.

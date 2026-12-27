@@ -1,18 +1,18 @@
-# Review D — SA4E-459 wave D (branch SA4E-445, up to 544393fd)
-Verdict: CHANGES_REQUESTED. Recorded results were read from wave-D-report.md, d-tsc.log, d-vt4-by-ticket.json and commit messages. No suite was re-run.
+# Review D (pass 2) - SA4E-459 wave D, branch SA4E-445 @ 4ffb7c27
+Verdict: APPROVED. Recorded results read from commit messages, wave-D-report.md, d-tsc.log, d-vt4-by-ticket.json, verify-attach.txt. No suite re-run.
 
-## Verified
-- Recorded: backend and extension `tsc --noEmit` 0 errors; vitest for touched modules 2,941 tests / 0 failed / 1 skipped (deliberate, DATABASE_URL unset); PG parity on isolated UAT schemas; per-ticket results all 0 failed.
-- `KB_HYBRID_SEARCH_ENABLED` is in `kb-rag-schema.ts:33`, shown in Configuration -> kbRag, with `admin.config-kbrag*.test.ts` / `kb-rag-resolver.test.ts` and real screenshots in `documents/SA4E-461/diagrams/`. Default off is justified in AC report 7.3.
-- AC report section 7 exists: 13 stories, 0 FAIL, every PARTIAL carries a named blocker (no non-production LLM, production/UAT writes, labelled query set). These are reported honestly in user-actions.md.
-- No Jira transitions, git status matches the baseline (460/461 RUN-LOG and 461 STATUS were left alone because they were already dirty).
-- Wave D commit touched BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/DPG/STATUS/RUN-LOG for all 13 tickets. DOCX/XLSX attach and KB ingest recorded with 0 remaining failures.
+## Prior blockers re-checked
+1. SA4E-462 UG: rewritten (84 lines). No "pre-implementation / not implemented" text. Steps use Buoc/Thao tac/Ket qua tables with real transcripts. Only one `[EVIDENCE REQUIRED]` remains (line 57), for the real-LLM answer (AC3.9), which is recorded as blocked in user-actions.md U-C1.
+2. SA4E-468 UG: rewritten (80 lines). Config / error-class / endpoint / error-code sections are gone. Four User Actions tables, symptom-based troubleshooting, links to TDD.
+3. SA4E-467 UG: re-verified. Commit message records real runs of kb:vector:verify (V-1 fails only on a stale total-row count; safety checks pass). The caveat is in user-actions.md section 6. The DOCX was re-attached and KB re-ingested.
+4. AC report 7.4: 468 rows B.2/B.3/B.9/B.13 now cite P-5..P-7 and user-actions sections 1 and 4. B.12 cites the labelled query set in section 4. P-8 is only cited for 471.
+
+## Requirements
+- tsc --noEmit is 0 errors (d-tsc.log; no code changed since d4ea1cef). Vitest on touched modules: 2,941 tests, 0 failed, 1 skipped (SA4E-413, needs DATABASE_URL, deliberately unset). Per-ticket results all 0 failed. PG parity ran on isolated UAT schemas.
+- KB_HYBRID_SEARCH_ENABLED is in Configuration -> kbRag, editable, with tests and real screenshots. The default-off decision is recorded in 7.3.
+- AC report section 7 covers 460-463, 467-474, 478. It has 0 FAIL. Every PARTIAL names an environment blocker (no non-production LLM, production/UAT writes, labelled query set) and points to user-actions.md. The FAIL at line 405 sits in the historical pre-fix section 2, which sections 6 and 7 supersede.
+- Docs were exported, attached and ingested with 0 remaining failures. No Jira transition, no push.
+- git status shows only baseline entries. The extension peer files and UG.md for 461 from the baseline are now committed or clean, so nothing new is dirty.
 
 ## Blockers
-1. SA4E-462 UG still says the feature is unimplemented. `documents/SA4E-462/UG.md:6,65,222,234-238` read "DRAFT - pre-implementation ... Feature chua duoc implement" and the examples are design text from the TDD. Wave D added only a 4-line section 8 (`## 8. Cap nhat 2026-12-24`). The feature is implemented (89 passing tests, `POST /api/v1/generate`). Only AC3.9 (real LLM) is blocked. A reader gets contradictory instructions. Fix: rewrite the UG body in end-user format. Capture real transcripts from the isolated build for what runs without an LLM (health, validation errors, `MIGRATION_V022_NOT_APPLIED`). Keep `[EVIDENCE REQUIRED]` only for the LLM-dependent step, and remove the "not implemented" claims.
-2. SA4E-468 UG is not end-user format and was not touched by wave D. `documents/SA4E-468/UG.md` has no User Actions tables (0 hits). It has "3.1 Configuration Variables", "3.3 Error Classes (Section 4.2 of TDD)", "3.4 HTTP Endpoints" and "6. Error Codes", which `ug-writing-standard.md` forbids. It was last changed 2026-12-23 (9ddd1a29). Backlog and task-queue code changed on 2026-12-24 (d4f9b00d, 701063da, fda87202), including 009 fail-closed behaviour. The task requires every touched ticket's UG to match the standard and reality. Fix: rewrite per the standard (Step / Action / Expected result tables from real CLI transcripts, symptom-based troubleshooting). Move config/error/endpoint tables to a TDD link.
-3. SA4E-467 UG was not refreshed. `documents/SA4E-467/UG.md` was last changed 2026-12-18. Commit 54533576 (2026-12-24) changed the drain path ("single drain") and wired entry-level ANN. Wave D only appended BRD/FSD/TDD/etc. sections. Fix: re-run the section 3 and 4 commands on the current build and refresh the transcripts or add a verified statement that nothing user-visible changed.
-4. Wrong cross-references in the AC report send the user to the wrong production action. AC report 7.4 for 468 says B.2/B.3/B.9 blockers are "U-C3, P-8..P-10", and B.13 says "P-10". In `user-actions.md`, P-8 is the 471 doc-graph backfill (needs prod flags), P-9 is the reranker download and P-10 is OCR install. The 468 steps are P-5..P-7 and a "U-C3" heading that does not exist (it only appears in the P-6 text). B.12 says "P-11", which is the optional 460 re-ingest. Fix: point 468 rows at P-5..P-7 and section 4, and define or drop U-C3.
-
-## Not blocking
-Remaining PARTIAL rows (462 AC3.9, 472 F.8, 467 A.2, 468 B.2/3/9/12/13) are environment-bound and honestly recorded.
+None.

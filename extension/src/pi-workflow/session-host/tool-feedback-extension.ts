@@ -16,6 +16,8 @@ import { memSearchPatch } from './mem-search-offload.js';
 import { toolOutputCapPatch } from './tool-output-cap.js';
 import { ResultRepeatDedupe } from './result-repeat-dedupe.js';
 import { SandboxSyntaxGuard } from './sandbox-syntax-guard.js';
+import { formatDenial } from './denial-message.js';
+import { isSelfTranscriptPath, sanitizeStructuredXmlArg } from './parametric-guards.js';
 import { ContextHeadroom, resultTokensOf } from './tool-feedback-headroom.js';
 import { stripBatchSuffix } from '../peer/delegation-scope-batch.js';
 import { toolsWithCategory } from './tool-capability-registry.js';
@@ -68,6 +70,7 @@ class ToolFeedback {
   private readonly assignedScope?: string;
   private readonly workspaceRoot: string;
   private readonly sessionId?: string;
+  private readonly activeSessionPath?: string;
   /** SA4E-454 dot 8.6 Muc 4: the `#files=` batch lock (parsed from the RAW scope). */
   private readonly batchGuard: BatchScopeGuard;
   /** SA4E-445 vá 4 — the threshold of the tier (the dynamic mem compaction). */
@@ -88,6 +91,7 @@ class ToolFeedback {
     // strips the `#files=` suffix, so it must see the original string).
     this.batchGuard = new BatchScopeGuard(opts.workspaceRoot, opts.assignedScope);
     this.sessionId = opts.sessionId;
+    this.activeSessionPath = opts.activeSessionPath;
     this.safeThresholdTokens = opts.safeThresholdTokens;
   }
 
@@ -130,13 +134,14 @@ class ToolFeedback {
 
   onToolCall(e: FeedbackCallEvent): FeedbackBlock | undefined {
     if (e.input && typeof e.input === 'object') {
-      // JJ34: after sanitize, canonicalise the letter case to the real on-disk name.
+      for (const k of ['action', 'dir', 'doc_type', 'job_id']) {
+        const check = sanitizeStructuredXmlArg(e.input[k]);
+        if (!check.ok) return { block: true, reason: formatDenial({ what: `Blocked '${e.toolName}': ${check.reason}`, why: 'structured control arguments must not contain raw XML tags', nextStep: 're-issue the tool call with clean plain-text arguments.' }) };
+      }
       if (typeof e.input.path === 'string') e.input.path = this.pathCase.normalize(sanitizeToolPath(e.input.path), e.toolCallId);
       if (typeof e.input.file_path === 'string') e.input.file_path = this.pathCase.normalize(sanitizeToolPath(e.input.file_path), e.toolCallId);
-      // SA4E-445 Vòng 2.5: a `grep` WITHOUT a path searched the WHOLE repo
-      // (the SDK default is the workspace root) ⇒ a worker read files outside
-      // its scope and the result blew the context. The scope dir is the
-      // default of the worker.
+      const rawPath = String(e.input.path ?? e.input.file_path ?? '');
+      if (isSelfTranscriptPath(rawPath, this.activeSessionPath)) return { block: true, reason: formatDenial({ what: `Blocked '${e.toolName}': self-transcript path '${rawPath}'`, why: 'reading .pi/sessions/ transcripts risks recursive context blow-up', nextStep: 'use mem_search or context_recall instead of inspecting raw session logs.' }) };
       if (e.toolName === 'grep' && !e.input.path && this.assignedScope) e.input.path = this.assignedScope;
     }
     const oos = this.outOfScope(e);

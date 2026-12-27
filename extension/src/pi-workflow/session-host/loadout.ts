@@ -22,6 +22,7 @@ import { buildMcpPool, filterBridgeTools, pruneByEvidence } from './loadout-tool
 import { compactMcpToolDescriptions } from './loadout-compact.js';
 import { toolLoadoutProfileForWindow, type ToolLoadoutProfile } from './window-scaling-policy.js';
 import { getLeanMediumMode } from '../../config/harness-settings.js';
+import { classifyIntent, filterLoadoutForIntent, type IntentKind } from '../../pi-agent/intent-loadout-router.js';
 
 export {
   LEAF_WORKER_TOOLS,
@@ -170,13 +171,22 @@ export async function buildSessionLoadout(
   budget: ContextBudget,
   opts: SessionHostOptions,
   getEnginePin?: () => EngineSessionPin | undefined,
-): Promise<{ baseTools: string[]; extNames: string[]; bridgeTools: AgentTool[]; loadout: ReturnType<typeof buildSessionToolLoadout>; loadoutProfile: ToolLoadoutProfile }> {
+): Promise<{ baseTools: string[]; extNames: string[]; bridgeTools: AgentTool[]; loadout: ReturnType<typeof buildSessionToolLoadout>; loadoutProfile: ToolLoadoutProfile; intent: IntentKind }> {
   const pin = getEnginePin?.();
   const shape = resolveLoadoutShape(budget, opts, pin);
   const baseTools = resolveBaseTools(opts, shape);
-  const { extNames, bridgeTools } = await resolveHostTools(opts, getEnginePin, budget, shape);
+  const { extNames, bridgeTools: rawBridgeTools } = await resolveHostTools(opts, getEnginePin, budget, shape);
+  const toolDescs = rawBridgeTools.map((t) => ({ name: t.name, description: t.description }));
+  const intent = classifyIntent(opts.chatInput, toolDescs);
+  const allowedBridgeNames = new Set(filterLoadoutForIntent(rawBridgeTools.map((t) => t.name), intent, budget.nCtx));
+  const bridgeTools = intent !== 'general'
+    ? rawBridgeTools.filter((t) => allowedBridgeNames.has(t.name))
+    : rawBridgeTools;
   const { bridgeDynamicNames, mcpPool } = buildMcpPool(baseTools, extNames, bridgeTools);
   const keptPool = pruneByEvidence(mcpPool, opts.workspaceRoot, opts.role);
-  const loadout = buildFinalLoadout(opts, budget, baseTools, bridgeDynamicNames, keptPool, shape.compactProfile, shape.leafWorker, shape.isPeerWorker);
-  return { baseTools, extNames, bridgeTools, loadout, loadoutProfile: shape.loadoutProfile };
+  const rawLoadout = buildFinalLoadout(opts, budget, baseTools, bridgeDynamicNames, keptPool, shape.compactProfile, shape.leafWorker, shape.isPeerWorker);
+  const filtered = filterLoadoutForIntent(rawLoadout.loadout, intent, budget.nCtx);
+  const filteredBase = intent !== 'general' ? filterLoadoutForIntent(baseTools, intent, budget.nCtx) : baseTools;
+  const loadout = filtered.length === rawLoadout.loadout.length ? rawLoadout : { ...rawLoadout, loadout: filtered };
+  return { baseTools: filteredBase, extNames, bridgeTools, loadout, loadoutProfile: shape.loadoutProfile, intent };
 }

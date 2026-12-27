@@ -12,6 +12,7 @@ import pino from 'pino';
 import type { ColumnDef, DatabaseEngine, TableDef } from './types.js';
 import { getDbAdapter, getActiveEngine } from '../../admin/db/core.js';
 import { SA4E_215_TABLES } from './sa4e-215.js';
+import { seedBundledMcpServers } from './seed-bundled-mcp-servers.js';
 
 const logger = pino({ name: 'sa4e-215-schema' });
 
@@ -86,7 +87,10 @@ export async function ensureSa4e215Tables(): Promise<void> {
     const ddl = buildCreateTable(table);
     try {
       await adapter.execAsync(ddl);
-      if (table.name === 'mcp_servers') await dropMcpServersProjectId(adapter);
+      if (table.name === 'mcp_servers') {
+        await dropMcpServersProjectId(adapter);
+        await seedBundledMcpServers(adapter);
+      }
       logger.info({ table: table.name }, '[sa4e-215] table ensured');
     } catch (err) {
       logger.error({ err, table: table.name }, '[sa4e-215] failed to ensure table');

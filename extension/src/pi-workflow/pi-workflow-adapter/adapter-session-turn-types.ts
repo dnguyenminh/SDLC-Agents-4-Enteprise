@@ -14,7 +14,7 @@ import type { StreamHandler } from '../../mcp/stream-handler';
 import type { McpBridge } from '../../mcp/mcp-bridge.js';
 import type { EngineRunLifecycleTracker, TurnStepHandle } from './engine-lifecycle.js';
 import type { ContextProbeState } from '../pi-adapter-context-probe.js';
-import type { StreamLoopOutcome } from './session-turn-types.js';
+import type { DrainedSteersBatch, StreamLoopOutcome } from './session-turn-types.js';
 import type { LlmProvider } from '../../mcp/llm-provider';
 import type * as vscode from 'vscode';
 
@@ -53,6 +53,8 @@ export interface SessionTurnCtx {
   llmProvider?: LlmProvider;
   postToolLiveEvent: (e: ToolLiveEvent) => void;
   retryTurn: (retry?: SessionTurnRetry) => Promise<boolean>;
+  /** SA4E-482: optional safe-boundary steer drain callback for this tab. */
+  drainPendingSteers?: () => DrainedSteersBatch | undefined;
 }
 
 /** The per-retry overrides of ONE session turn (SA4E-454 1D-2). */

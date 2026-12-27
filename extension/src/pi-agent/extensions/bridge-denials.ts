@@ -84,15 +84,43 @@ export function approvalDenied(toolName: string) {
   };
 }
 
+const TRANSPORT_ERROR_RE = /fetch failed|ECONNREFUSED|ECONNRESET|ETIMEDOUT|socket hang up|network error/i;
+const TOOL_NOT_FOUND_RE = /HTTP 404\b|Tool .+ not found/i;
+const MODULE_NOT_READY_RE = /HTTP 503\b|MODULE_NOT_READY|unavailable: module/i;
+
 /** The result of a thrown bridge/MCP error (was a SILENT denial — no isError). */
 export function bridgeErrorResult(toolName: string, errorMessage: string) {
+  const isTransport = TRANSPORT_ERROR_RE.test(errorMessage);
+  const isModuleNotReady = !isTransport && MODULE_NOT_READY_RE.test(errorMessage);
+  const isMissingTool = !isTransport && !isModuleNotReady && TOOL_NOT_FOUND_RE.test(errorMessage);
+  const why = isTransport
+    ? 'the HTTP connection to the code-intel MCP server dropped or the server is unreachable'
+    : isModuleNotReady
+      ? `the backend module owning '${toolName}' is not ready (initializing, stopped, or errored)`
+      : isMissingTool
+        ? `the MCP server does not have a registered handler for '${toolName}' (possible startup/reload race or version mismatch)`
+        : 'the MCP bridge call failed (error from the tool or transport)';
+  const nextStep = isTransport
+    ? 'do NOT retry in a loop or tweak tool parameters — report that the MCP server connection is down and check server health.'
+    : isModuleNotReady
+      ? 'do NOT tweak tool parameters or spam retries — wait for the backend module to finish initializing or check backend logs for module errors.'
+      : isMissingTool
+        ? 'do NOT tweak tool parameters or retry in a loop — check that the backend server has registered this tool and restart/reload if needed.'
+        : 'check the tool name/parameters and retry once; if the error persists, report it instead of looping.';
+  const code = isTransport
+    ? 'mcp_transport_error'
+    : isModuleNotReady
+      ? 'mcp_module_not_ready'
+      : isMissingTool
+        ? 'mcp_tool_not_found'
+        : 'mcp_error';
   return {
     isError: true,
     content: [{ type: 'text' as const, text: formatDenial({
       what: `Error invoking '${toolName}': ${errorMessage}`,
-      why: 'the MCP bridge call failed (error from the tool or transport)',
-      nextStep: 'check the tool name/parameters and retry once; if the error persists, report it instead of looping.',
+      why,
+      nextStep,
     }) }],
-    details: { error: 'mcp_error', toolName, cause: errorMessage },
+    details: { error: code, toolName, cause: errorMessage },
   };
 }

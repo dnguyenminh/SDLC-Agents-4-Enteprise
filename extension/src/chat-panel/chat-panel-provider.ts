@@ -133,9 +133,9 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider, vscode.Dis
     }, opts);
   }
 
-  /** SA4E-445: cancel is tab-scoped — adapter.cancel(tabId) aborts THAT tab only. */
+  /** SA4E-445: cancel is tab-scoped — abort only the active turn on timeout (OI-04). */
   private cancelEngineTurn(tabId: string): void {
-    try { this.getEngine().cancel(tabId); } catch { /* best-effort cancel on timeout */ }
+    try { this.getEngine().cancel(tabId, "current_only"); } catch { /* best-effort cancel on timeout */ }
   }
 
   /** Read-only diagnostics of live backend/LLM config and engine pin (never secret values). */

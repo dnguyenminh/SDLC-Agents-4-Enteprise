@@ -24,6 +24,7 @@ import {
   KB_DOC_INDEX_JOB_KIND,
   type KbDocIngestFn,
 } from '../jobs/kb-doc-index-job.js';
+import { formatKbBatchStatus, makeKbJobKey, validateControlArgs, type StatusFormatOptions } from './kb-batch-status-format.js';
 
 export const KB_BATCH_INDEX_TOOL_NAME = 'kb_batch_index';
 
@@ -37,7 +38,10 @@ const kbBatchIndexSchema = Type.Object({
   ], { description: 'Batch job action: start | status | pause | resume | cancel' }),
   dir: Type.Optional(Type.String({ description: 'Workspace-relative directory to index (default "documents")' })),
   doc_type: Type.Optional(Type.String({ description: 'KB document type (default "REQUIREMENT")' })),
-  extensions: Type.Optional(Type.Array(Type.String(), { description: 'Optional file extensions filter (default md/txt/rst/adoc/json/yaml)' })),
+  extensions: Type.Optional(Type.Union([
+    Type.Array(Type.String()),
+    Type.String(),
+  ], { description: 'Optional file extensions filter: array or comma-separated string (default md/txt/rst/adoc/json/yaml)' })),
   job_id: Type.Optional(Type.String({ description: 'Target durable job ID (for status/pause/resume/cancel)' })),
 });
 
@@ -110,81 +114,73 @@ export function resolveKbDocIngestFn(bridgeTools: readonly AgentTool[]): KbDocIn
       return isSkippedResult(res) ? 'skipped' : 'succeeded';
     }
     if (dynamic) {
-      const res = await dynamic.execute(
-        `kb-batch-${Date.now()}`,
-        { toolName: 'mem_ingest_file', arguments: args },
-        signal,
-      );
+      const props = (dynamic.parameters as { properties?: Record<string, unknown> } | undefined)?.properties;
+      const key = props && 'tool_name' in props && !('toolName' in props) ? 'tool_name' : 'toolName';
+      const res = await dynamic.execute(`kb-batch-${Date.now()}`, { [key]: 'mem_ingest_file', arguments: args }, signal);
       const err = extractToolFailure(res);
       if (err) throw new Error(err);
       return isSkippedResult(res) ? 'skipped' : 'succeeded';
     }
-    throw new Error('mem_ingest_file tool is not connected — connect the code-intel MCP server first');
+    const available = bridgeTools.map((t) => t.name).sort().join(', ') || '(none)';
+    throw new Error(`mem_ingest_file tool is not connected (bridgeTools snapshot: [${available}]) — connect the code-intel MCP server first`);
   };
-}
-
-function makeJobId(): string {
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  return `kb-index-${stamp}`;
 }
 
 export function createKbBatchIndexTool(
   workspaceRoot: string,
   ingestFile: KbDocIngestFn,
   ownerTabId?: string,
+  getStatusOpts?: () => StatusFormatOptions | undefined,
 ): ToolDefinition<typeof kbBatchIndexSchema, unknown> {
   // Register handler so the Chat Panel Resume button works for this workspace.
   registerDurableJobHandler(KB_DOC_INDEX_JOB_KIND, (root) => createKbDocIndexHandler(root, ingestFile));
+  const statusOpts = () => getStatusOpts?.();
   const tool: ToolDefinition<typeof kbBatchIndexSchema, unknown> = {
-    name: KB_BATCH_INDEX_TOOL_NAME,
-    label: 'KB Batch Index',
-    description:
-      'Run a durable, resumable background batch job to index documents (e.g. "documents/") into the KB via mem_ingest_file. ' +
-      'Checkpoints every file to .pi/jobs/<jobId>.json so pause, resume, and cancel never re-index finished files.',
+    name: KB_BATCH_INDEX_TOOL_NAME, label: 'KB Batch Index',
+    description: 'Run a durable, resumable background batch job to index documents (e.g. "documents/") into the KB via mem_ingest_file. Checkpoints every file to .pi/jobs/<jobId>.json so pause, resume, and cancel never re-index finished files.',
     promptSnippet: 'Start/pause/resume/cancel a durable background KB document indexing job',
     parameters: kbBatchIndexSchema,
     execute: async (_id, params) => {
       try {
+        const argError = validateControlArgs(params as unknown as Record<string, unknown>);
+        if (argError) return { content: [{ type: 'text' as const, text: `KB_BATCH_INDEX_ERROR: ${argError}` }], isError: true, details: {} };
         if (params.action === 'start') {
-          const items = collectKbDocItems(workspaceRoot, params.dir, params.doc_type, params.extensions);
-          if (items.length === 0) {
-            return { content: [{ type: 'text' as const, text: `KB_BATCH_INDEX: no matching document files found in "${params.dir ?? 'documents'}".` }], details: {} };
+          const jobKey = makeKbJobKey(KB_DOC_INDEX_JOB_KIND, params.dir, params.doc_type, params.extensions);
+          const jobId = `kb-index-${jobKey}`;
+          const existing = await getDurableJob(workspaceRoot, jobId);
+          const active = (existing && (existing.status === 'running' || existing.status === 'queued'))
+            ? summarizeDurableJob(existing)
+            : (await listDurableJobs(workspaceRoot)).find((j) => j.kind === KB_DOC_INDEX_JOB_KIND && (j.status === 'running' || j.status === 'queued'));
+          if (active) {
+            return { content: [{ type: 'text' as const, text: `STATUS: ALREADY_RUNNING | job_key=${jobKey} | job_id=${active.id}\n${formatKbBatchStatus([active], true, statusOpts())}\nNEXT_ACTION: STOP — do NOT call start again and do NOT loop. Wait for this job to finish and report its current progress to the user.` }], details: { reused: true, jobKey, jobId: active.id } };
           }
-          const jobId = makeJobId();
-          const handler = createKbDocIndexHandler(workspaceRoot, ingestFile);
-          const summary = await startDurableJobBackground(
-            workspaceRoot,
-            { id: jobId, kind: KB_DOC_INDEX_JOB_KIND, ownerTabId, items },
-            handler,
-          );
-          return {
-            content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, job: summary, hint: 'Track progress or Pause/Resume from the Chat right sidebar → Jobs.' }, null, 2) }],
-            details: {},
-          };
+          if (existing && existing.status === 'paused' && existing.cursor < existing.total) {
+            const pSum = summarizeDurableJob(existing);
+            return { content: [{ type: 'text' as const, text: `STATUS: PAUSED_EXISTING | job_key=${jobKey} | job_id=${pSum.id}\n${formatKbBatchStatus([pSum], true, statusOpts())}\nNEXT_ACTION: Call kb_batch_index(action="resume", job_id="${pSum.id}") instead of starting a duplicate job.` }], details: { reused: true, paused: true, jobKey, jobId: pSum.id } };
+          }
+          const items = collectKbDocItems(workspaceRoot, params.dir, params.doc_type, params.extensions);
+          if (items.length === 0) return { content: [{ type: 'text' as const, text: `KB_BATCH_INDEX: no matching document files found in "${params.dir ?? 'documents'}".` }], details: {} };
+          const normExts = Array.isArray(params.extensions) ? params.extensions.join(',') : (params.extensions ?? 'default(md,txt,rst,adoc,json,yaml,yml)');
+          const scope = { jobKey, dir: (params.dir ?? 'documents').trim() || 'documents', docType: (params.doc_type ?? 'REQUIREMENT').trim().toUpperCase(), extensions: normExts };
+          const summary = await startDurableJobBackground(workspaceRoot, { id: jobId, kind: KB_DOC_INDEX_JOB_KIND, ownerTabId, scope, items }, createKbDocIndexHandler(workspaceRoot, ingestFile));
+          return { content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, job_key: jobKey, job: summary, next_action: 'Job started in background. STOP and report job_key + job_id to the user — do NOT call start again.' }, null, 2) }], details: { jobKey, jobId } };
         }
         if (params.action === 'status') {
           if (params.job_id) {
             const rec = await getDurableJob(workspaceRoot, params.job_id);
-            const payload = rec ? summarizeDurableJob(rec) : null;
-            return { content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, job: payload }, null, 2) }], details: {} };
+            const summary = rec ? summarizeDurableJob(rec) : null;
+            return { content: [{ type: 'text' as const, text: formatKbBatchStatus(summary ? [summary] : [], true, statusOpts()) }], details: {} };
           }
           const jobs = await listDurableJobs(workspaceRoot);
-          return { content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, jobs }, null, 2) }], details: {} };
+          return { content: [{ type: 'text' as const, text: formatKbBatchStatus(jobs, false, statusOpts()) }], details: {} };
         }
         if (!params.job_id) throw new Error(`job_id is required for action '${params.action}'`);
-        if (params.action === 'pause') {
-          pauseDurableJob(workspaceRoot, params.job_id);
-          return { content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, action: 'pause', jobId: params.job_id }) }], details: {} };
-        }
-        if (params.action === 'cancel') {
-          cancelDurableJob(workspaceRoot, params.job_id);
-          return { content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, action: 'cancel', jobId: params.job_id }) }], details: {} };
-        }
+        if (params.action === 'pause') { pauseDurableJob(workspaceRoot, params.job_id); return { content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, action: 'pause', jobId: params.job_id }) }], details: {} }; }
+        if (params.action === 'cancel') { cancelDurableJob(workspaceRoot, params.job_id); return { content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, action: 'cancel', jobId: params.job_id }) }], details: {} }; }
         const resumed = await resumeDurableJobBackground(workspaceRoot, params.job_id, createKbDocIndexHandler(workspaceRoot, ingestFile));
         return { content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, action: 'resume', job: resumed }, null, 2) }], details: {} };
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        return { content: [{ type: 'text' as const, text: `KB_BATCH_INDEX_ERROR: ${msg}` }], isError: true, details: {} };
+        return { content: [{ type: 'text' as const, text: `KB_BATCH_INDEX_ERROR: ${err instanceof Error ? err.message : String(err)}` }], isError: true, details: {} };
       }
     },
   };

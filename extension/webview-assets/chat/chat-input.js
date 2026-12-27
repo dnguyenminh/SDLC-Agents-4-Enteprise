@@ -70,6 +70,24 @@
       inputEl.setAttribute("data-placeholder", isSubagent ? "Subagent tab — read-only (use Stop to cancel)" : "");
     }
     if (sendBtn) sendBtn.disabled = isSubagent;
+    if (S.updateComposerMode) S.updateComposerMode();
+  };
+
+  /** SA4E-482: toggle Send (idle) vs Steer + Queue (running) on normal tabs. */
+  S.updateComposerMode = function () {
+    var running = !!(S.activeTabId && S.tabRunning && S.tabRunning[S.activeTabId]);
+    var showSplit = running && !S.isSubagentTab;
+    var steerBtn = document.getElementById("steer-btn");
+    var queueBtn = document.getElementById("queue-btn");
+    if (sendBtn) sendBtn.classList.toggle("hidden", showSplit);
+    if (steerBtn) { steerBtn.classList.toggle("hidden", !showSplit); steerBtn.disabled = !showSplit; }
+    if (queueBtn) { queueBtn.classList.toggle("hidden", !showSplit); queueBtn.disabled = !showSplit; }
+    if (inputEl && !S.isSubagentTab) {
+      inputEl.setAttribute("aria-placeholder", running
+        ? "Type to queue (Enter) or steer current turn (Ctrl+Enter)..."
+        : "Ask a question or describe a task...");
+    }
+    if (S.renderQueuePanel) S.renderQueuePanel(S.activeTabId);
   };
 
   S.insertSlashBadge = function (label, value, icon) {
@@ -136,10 +154,20 @@
   // so binding the reference directly would attach `undefined` (dead button).
   // The wrapper resolves S.sendMessage at click time, matching the Enter path.
   sendBtn.addEventListener("click", function () { S.sendMessage(); });
+  var steerBtnEl = document.getElementById("steer-btn");
+  var queueBtnEl = document.getElementById("queue-btn");
+  if (steerBtnEl) steerBtnEl.addEventListener("click", function () { if (S.sendSteerMessage) S.sendSteerMessage(); });
+  if (queueBtnEl) queueBtnEl.addEventListener("click", function () { if (S.queueAdd) S.queueAdd(); });
 
   inputEl.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
+      var isRunning = !!(S.activeTabId && S.tabRunning && S.tabRunning[S.activeTabId]);
+      if (isRunning && !S.isSubagentTab) {
+        if ((e.ctrlKey || e.metaKey || e.altKey) && S.sendSteerMessage) S.sendSteerMessage();
+        else if (S.queueAdd) S.queueAdd();
+        return;
+      }
       S.sendMessage();
     }
     if (e.key === "#" && S.isInputEmpty()) {

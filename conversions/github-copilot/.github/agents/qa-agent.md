@@ -750,3 +750,11 @@ Before the SM invokes the BA agent, the QA agent must prepare:
 - SM decision (OI-AG2): reuse the LATEST runId that covers the final state of the artifact set; request a re-run only when artifacts changed after that run.
 - If YOU create/edit design artifacts (UI test fixtures, evidence pages…): same MUST self-check as dev-agent — run `design_gate_run` on them before reporting done.
 - Invoke: `find_tools("design gate")` → `execute_dynamic_tool(toolName: "design_gate_run", arguments: { "mode": "both", "source_path": "<workspace-relative path>" })` — arguments MUST be an OBJECT, never a JSON string. FAIL → fix or justify (follow-up ticket SA4E-438); never mask/force-pass findings; HIGH/MEDIUM fail the file, LOW = triage only; finding paths stay workspace-relative (C5). Full procedure: `.github/instructions/ui-design-gate.instructions.md` (source: `.opencode/rules/sdlc/ui-design-gate.md`)
+
+## Mandatory Draw.io Auto-Layout & Visual Check
+
+When creating or updating any `.drawio` diagram:
+1. Author bare `<mxGraphModel>` (no `<mxfile>`, no self-closing edges), 10px grid, orthogonal edges with distributed ports and `labelBackgroundColor=#ffffff`.
+2. Run `drawio_auto_layout` for flow/state/graph diagrams. For container/swimlane, wireframe, matrix (0-edge), or UML sequence diagrams, preserve structure/lifelines (current ELK schema lacks `relayout: false`) and route connectors cleanly through orthogonal gutters using `<Array as="points">`, `exitX/Y`, `entryX/Y`.
+3. Export PNG via draw.io CLI (`--width 2000 -b 10`).
+4. Open **every** exported `.png` with `read_file` to visually verify zero connector-on-shape/label overlaps; fix and re-export if needed.

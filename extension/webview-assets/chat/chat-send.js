@@ -124,6 +124,7 @@
       // Fix J: no working bar = no approval prompt (timeout/auto-reject cleans up too).
       S.hideApprovalButtons();
     }
+    if (S.updateComposerMode) S.updateComposerMode();
   };
 
   // Called only by chat:workingStatus message — marks graph as truly done
@@ -136,6 +137,7 @@
       if (S.updateTabRunningBadge) S.updateTabRunningBadge(S.activeTabId);
     }
     S.setWorking(false);
+    if (S.updateComposerMode) S.updateComposerMode();
   };
 
   // SA4E-445 UI: the working bar reflects ONLY the viewed tab. Background tabs
@@ -156,6 +158,7 @@
       S.workingTabId = null;
       S.setWorking(false);
     }
+    if (S.updateComposerMode) S.updateComposerMode();
   };
 
   // Map a node status signal to a friendly working-bar label.

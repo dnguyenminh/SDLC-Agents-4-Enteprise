@@ -167,7 +167,7 @@ function onPumpEvent(
   // a tripped turn's summary block + gauge drop still surface).
   forwardCompactionEvents(event, ctx, hooks);
   // SA4E-454 m3 Bug #5: realtime live-context report on every assistant message_end.
-  forwardContextUsage(event, hooks, ctx.budget?.nCtx);
+  forwardContextUsage(event, hooks, ctx.budget?.nCtx, ctx.evidenceSessionId ?? ctx.workspaceRoot);
   guards.guard.observe(event);
   guards.repetitive.observe(event);
   try { guards.scratchpad.observe(event); } catch (err) { strict.error = err; }

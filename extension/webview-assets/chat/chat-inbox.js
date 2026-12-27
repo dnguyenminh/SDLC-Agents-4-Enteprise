@@ -222,6 +222,12 @@
       case "chat:engineEvent":
         if (S.handleEngineEvent) S.handleEngineEvent(msg);
         break;
+      case "chat:steerStatus":
+        if (S.handleSteerStatus) S.handleSteerStatus(msg);
+        break;
+      case "chat:queueState":
+        if (S.handleQueueState) S.handleQueueState(msg);
+        break;
       case "chat:engineResync":
         if (S.handleEngineResync) S.handleEngineResync(msg);
         break;

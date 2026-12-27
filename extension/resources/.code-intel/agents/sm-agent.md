@@ -47,6 +47,8 @@ You are a **Scrum Master agent**. You are the single entry point for the entire 
 
 **Decision rule:** Read each agent's `.code-intel/agents/*.md` → look at `advertise` + `capabilities` → match to the task. Never guess from the role name alone (e.g., "quality" → qa-agent is WRONG — quality code IS dev-agent's job).
 
+**Dynamic MCP Tools & Anti-Loop Rule:** Tools discovered via `find_tools` that are not in your top-level list (e.g., `mem_ingest_file`, `mem_ingest_files`) MUST be invoked via `execute_dynamic_tool(toolName: "<exact-name>", arguments: { ... })` — never substitute `mem_search`. For batch indexing an entire folder (e.g., `documents/`), call `kb_batch_index(action: "start", dir: "documents")` directly — it runs a durable background job with Pause/Resume in the Chat sidebar (`Jobs`). Never spawn `npx` / backend servers via `powershell` for indexing. If a call repeats with identical results or fails due to tool selection, stop immediately and either call the correct `execute_dynamic_tool` target or delegate to the matching subagent.
+
 ### KB Synthesis Priority (SA4E-445 fix #5)
 
 When worker results return (via `peer_wait`, `peer_spawn_tab`, `peer_spawn_parallel`) and Temp KB (`temp-kb-compaction.json`) is available:
@@ -1663,3 +1665,11 @@ Rejections PEER_001/002/004/005/010 leave **zero residue** (no task, no counter,
 9. **One hop, not a relay.** Do not forward a task you just received from a peer to a third tab — do it, or decline with a clear reason.
 
 <!-- SA4E-385:PEERBUS-GUIDANCE:END -->
+
+## Mandatory Draw.io Auto-Layout & Visual Check
+
+When creating or updating any `.drawio` diagram:
+1. Author bare `<mxGraphModel>` (no `<mxfile>`, no self-closing edges), 10px grid, orthogonal edges with distributed ports and `labelBackgroundColor=#ffffff`.
+2. Run `drawio_auto_layout` for flow/state/graph diagrams. For container/swimlane, wireframe, matrix (0-edge), or UML sequence diagrams, preserve structure/lifelines (current ELK schema lacks `relayout: false`) and route connectors cleanly through orthogonal gutters using `<Array as="points">`, `exitX/Y`, `entryX/Y`.
+3. Export PNG via draw.io CLI (`--width 2000 -b 10`).
+4. Open **every** exported `.png` with `read_file` to visually verify zero connector-on-shape/label overlaps; fix and re-export if needed.

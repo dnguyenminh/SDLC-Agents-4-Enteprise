@@ -21,6 +21,10 @@ export interface SandboxApprovalStore {
   allowedScope(key: string): PersistentApprovalScope | undefined;
   /** Persist `key` for `scope`. */
   remember(key: string, scope: PersistentApprovalScope): Promise<void>;
+  /** The persistent scope that explicitly denies `key`, if any. */
+  deniedScope?(key: string): PersistentApprovalScope | undefined;
+  /** Persist an explicit deny rule for `key` in `scope`. */
+  rememberDeny?(key: string, scope: PersistentApprovalScope): Promise<void>;
 }
 
 /** Narrow raw webview input to a scope (anything unknown ⇒ "deny", fail-closed). */

@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="chat.css">
     <link rel="stylesheet" href="chat-blocks.css">
     <link rel="stylesheet" href="export.css">
+    <link rel="stylesheet" href="chat-queue.css">
     <title>Chat Panel</title>
 </head>
 <body>
@@ -55,6 +56,21 @@
             <button class="context-notice-dismiss" id="context-notice-dismiss" title="Dismiss" aria-label="Dismiss context notice">&times;</button>
         </div>
 
+        <!-- SA4E-482: Per-tab FIFO Message Queue tray -->
+        <section id="queue-panel" class="queue-panel hidden" aria-label="Message queue">
+            <div class="queue-header">
+                <button type="button" id="queue-toggle" class="queue-toggle" aria-expanded="true" aria-controls="queue-list"><span class="queue-chevron" id="queue-chevron">&#x25BE;</span><span id="queue-count">Queue (0)</span></button>
+                <span id="queue-status-pill" class="queue-status-pill queue-status-active">Waiting</span>
+                <span id="queue-inline-notice" class="queue-inline-notice hidden" role="status" aria-live="polite"></span>
+                <div class="queue-header-actions">
+                    <button type="button" id="queue-resume-btn" class="queue-resume-btn hidden" title="Resume queued messages">Resume</button>
+                    <button type="button" id="queue-clear-btn" class="queue-clear-btn" title="Clear queued messages">Clear</button>
+                </div>
+            </div>
+            <div id="queue-paused-banner" class="queue-paused-banner hidden" role="status" aria-live="polite"></div>
+            <div id="queue-list" class="queue-list" role="list"></div>
+        </section>
+
         <!-- Input Area (Kiro-style) -->
         <div id="chat-input-area">
             <div id="input-context-chips"></div>
@@ -82,6 +98,8 @@
                             <span class="toggle-label">Autopilot</span>
                             <div class="toggle-track"><div class="toggle-thumb"></div></div>
                         </div>
+                        <button type="button" id="steer-btn" class="composer-steer-btn hidden" title="Steer current turn (Ctrl+Enter)" aria-label="Steer current turn (Ctrl+Enter)"><span>Steer</span><span class="composer-hint">Ctrl+&#x21B5;</span></button>
+                        <button type="button" id="queue-btn" class="composer-queue-btn hidden" title="Add to message queue (Enter)" aria-label="Add to message queue (Enter)"><span>Queue</span><span class="composer-hint">&#x21B5;</span></button>
                         <button id="send-btn" title="Send">&#x2191;</button>
                     </div>
                     <!-- Dropdowns (positioned absolute) -->
@@ -174,6 +192,8 @@
     <!-- SA4E-390 AC6: Model Picker popup loads before chat-model.js (see ChatHtmlBuilder.SCRIPTS) -->
     <script src="model-picker-popup.js"></script>
     <script src="chat-model.js"></script>
+    <script src="chat-turn-steer.js"></script>
+    <script src="chat-queue.js"></script>
     <script src="chat-inbox.js"></script>
     <script src="chat-send.js"></script>
     <script src="chat-messages.js"></script>

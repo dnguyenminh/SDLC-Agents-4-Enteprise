@@ -9,7 +9,7 @@
 import { eventText } from './tool-feedback-enoent.js';
 import type { FeedbackResultEvent, FeedbackResultPatch } from './models/tool-feedback.js';
 
-const SYNTAX_ERROR_RE = /\b(SyntaxError|IndentationError|Unexpected token|Unterminated string|Invalid or unexpected token)\b/;
+const SYNTAX_ERROR_RE = /\b(SyntaxError|IndentationError|Unexpected token|Unterminated string|Invalid or unexpected token|ParserError|StringMissingTerminator|MissingEndParenthesis|Missing terminator)\b|The string is missing the terminator/i;
 const ADVISORY_THRESHOLD = 2;
 
 function executableKey(e: FeedbackResultEvent): string {

@@ -61,7 +61,10 @@ export function resolveMaxThinkingChars(opts?: ThinkingCapOptions): number | und
   if (opts?.maxThinkingChars && opts.maxThinkingChars > 0) return opts.maxThinkingChars;
   if (opts?.maxThinkingTokens && opts.maxThinkingTokens > 0) return opts.maxThinkingTokens * 4;
   const override = opts?.thinkingCapChars ?? harnessThinkingCapOverride();
-  return resolveThinkingCapChars(opts?.nCtx, override);
+  const runtime = (opts?.modelMaxTokens || opts?.cEff || opts?.budgetPolicy)
+    ? { maxTokens: opts.modelMaxTokens, cEff: opts.cEff, policy: opts.budgetPolicy }
+    : undefined;
+  return resolveThinkingCapChars(opts?.nCtx, override, runtime);
 }
 
 /** Checks whether accumulated thinking characters exceed the budget ceiling. */
@@ -114,7 +117,7 @@ export function buildThinkingBudgetContinuationPrompt(
     ...(ctx?.isCoordinator === true
       ? coordinatorLines(ctx)
       : ['STOP prolonged internal monologue immediately. Do NOT summarize or repeat the reasoning.',
-        "Proceed directly by providing your final answer/report, or taking the next concrete diagnostic action on REAL source code via tools ('code_search', 'get_repo_map', 'read_code_block')."]),
+        "Proceed directly by providing your final answer/report, or taking the next concrete action using tools in your current allowlist (prefer 'mem_search' first for KB/prior facts, then 'code_search' / 'get_repo_map' only when needed)."]),
   ];
   const anchorLine = taskAnchorLine(originalTask);
   return (anchorLine ? [anchorLine, '', ...lines] : lines).join('\n');

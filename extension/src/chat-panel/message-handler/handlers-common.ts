@@ -8,6 +8,8 @@ import type { PiWorkflowAdapter } from "../../pi-workflow";
 import type { AutopilotMode, ChatExtToWebviewMessage } from "../message-protocol";
 import type { ContextUsageTracker } from "../context-usage-tracker";
 import type { CountedFlags } from "../chat-panel-provider/counted-flags";
+import type { TurnSteerBuffer } from "../turn-steer-buffer";
+import type { TurnQueueManager } from "../turn-queue-manager";
 import { tryResolvePeerApproval } from "../peer-approval-bridge";
 import { tryResolveSandboxApproval } from "../sandbox-approval-bridge";
 import { getThinkingCapChars } from "../../config/harness-settings";
@@ -37,6 +39,10 @@ export interface HandlerCtx {
   getGlobalState?: () => vscode.Memento | undefined;
   /** sendCombinedStatus + the model list refresh after a provider switch. */
   onAfterModelSwitch?: () => void;
+  /** SA4E-482: host-owned steer/queue stores + subagent tab guard. */
+  steerBuffer?: TurnSteerBuffer;
+  queueManager?: TurnQueueManager;
+  isSubagentTab?: (tabId: string | undefined) => boolean;
 }
 
 /** chat:chatHistory → the stored history. */

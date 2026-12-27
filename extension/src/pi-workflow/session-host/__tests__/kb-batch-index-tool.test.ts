@@ -103,8 +103,14 @@ describe('kb_batch_index & durable-job wiring', () => {
     const mergedStr = mergeLocalToolsIntoFindResult('index documents', JSON.stringify({ tools: [{ name: 'mem_search' }] })) as string;
     expect(JSON.parse(mergedStr).tools.map((t: { name: string }) => t.name)).toEqual([KB_BATCH_INDEX_TOOL_NAME, 'mem_search']);
     const res = await tool.execute('call-1', { action: 'status' }, undefined as any, undefined as any, undefined as any);
-    const parsed = JSON.parse((res.content[0] as { text: string }).text);
-    expect(parsed).toEqual({ ok: true, jobs: [] });
+    const text = (res.content[0] as { text: string }).text;
+    expect(text).toContain('STATUS:');
+    expect(text).toContain('INTERPRETATION:');
+    expect(text).toContain('ERRORS:');
+    expect(text).toContain('NEXT_ACTION:');
+    const xmlBad = await tool.execute('call-2', { action: 'status', doc_type: 'REQUIREMENT</function>' }, undefined as any, undefined as any, undefined as any);
+    expect(xmlBad.isError).toBe(true);
+    expect((xmlBad.content[0] as { text: string }).text).toContain('leaked XML tool tag');
   });
 
   it('sends content_base64 and rejects wrapped MCP envelope soft-errors', async () => {

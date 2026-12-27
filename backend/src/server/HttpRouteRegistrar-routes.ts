@@ -11,6 +11,7 @@ import type { ToolRouter } from '../tool-router/ToolRouter.js';
 import { LLMService } from '../modules/memory/llm/LLMService.js';
 import type { MemoryEngine } from '../modules/memory/engine/core.js';
 import { createHealthRoute } from './routes/health.js';
+import { createEmbeddingRoutes } from './routes/embedding-routes.js';
 import { createToolsRoute } from './routes/tools.js';
 import { createApiRoute } from './routes/api.js';
 import { createProjectTypeRoutes } from './routes/project-type-routes.js';
@@ -34,6 +35,7 @@ import { createPegaStreamRoutes } from './routes/pega-stream.js';
 import { createIngestRuleRoute } from './routes/pega-ingest-rule.js';
 import { createPegaSchemaRoutes } from './routes/pega-schema-routes.js';
 import { getDbAdapter } from '../admin/db/core.js';
+import { getSharedToolPolicyStore } from './tool-policy/ToolPolicyStore.js';
 import { createPegaSyncToKbRoutes } from './routes/pega-sync-to-kb.js';
 import { createPegaReferenceRoutes } from './routes/pega-references.js';
 import { createKnowledgeApiRoutes } from '../knowledge/routes.js';
@@ -45,7 +47,17 @@ import { registerMcpConfigRoutes } from './mcp-endpoint.js';
 /** Health/tools/api/admin/auth routes. */
 export function mountCoreRoutes(app: Hono, options: HttpServerOptions, toolRouter: ToolRouter): void {
   app.route('/', createHealthRoute(options.registry, options.version));
-  app.route('/', createToolsRoute(toolRouter, options.logger));
+  // NEW-483-01/02: wire shared DB-backed policy store and lazy proxied-server lookup upfront.
+  const getOwningServer = (toolName: string): string | undefined => {
+    const orch = options.registry.getModule('orchestration') as
+      | { getClientManager?: () => { getOwningServer?: (n: string) => string | undefined } }
+      | undefined;
+    return orch?.getClientManager?.().getOwningServer?.(toolName);
+  };
+  app.route('/', createToolsRoute(toolRouter, options.logger, {
+    policyStore: getSharedToolPolicyStore(getDbAdapter()),
+    getOwningServer,
+  }));
   app.route('/', createApiRoute(options.registry, options.logger));
   app.route('/', createAdminRoute(options.logger, options.registry));
   app.route('/', createEntraAuthRoutes());
@@ -123,6 +135,7 @@ function mountPegaDataApiRoutes(app: Hono, options: HttpServerOptions): void {
 /** Tools, project type configs, enrichment status and the Engine v6 API. */
 function mountAuxiliaryApiRoutes(app: Hono, options: HttpServerOptions): void {
   app.route('/api/tools', createToolsApiRoutes(options.registry, options.logger));
+  app.route('/api/embeddings', createEmbeddingRoutes(options.logger));
 
   // SA4E-108: Project type configs endpoint (extension fetches KB type definitions)
   app.route('/api/v1', createProjectTypeRoutes(options.registry, options.logger));

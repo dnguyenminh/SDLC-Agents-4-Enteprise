@@ -41,6 +41,17 @@ describe('TurnAbortRegistry', () => {
     expect(reg.cancel('tab-a')).toBe(true);
     expect(a.signal.aborted && b.signal.aborted).toBe(true);
   });
+  it('cancelCurrentOnly aborts ONLY the active (oldest) scope and keeps queued scopes alive (OI-04)', () => {
+    const reg = new TurnAbortRegistry();
+    const first = reg.begin('tab-a');
+    const second = reg.begin('tab-a');
+    expect(reg.cancelCurrentOnly('tab-a')).toBe(true);
+    expect(first.signal.aborted).toBe(true);
+    expect(second.signal.aborted).toBe(false);
+    expect(reg.cancelAll('tab-a')).toBe(true);
+    expect(second.signal.aborted).toBe(true);
+  });
+
   it('clearIf only clears the scope that still owns the controller', () => {
     const reg = new TurnAbortRegistry();
     const first = reg.begin('tab-a');

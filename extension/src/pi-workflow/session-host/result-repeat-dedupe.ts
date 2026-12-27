@@ -11,18 +11,28 @@
  */
 import { createHash } from 'node:crypto';
 import { eventText } from './tool-feedback-enoent.js';
-import { toolsWithCategory } from './tool-capability-registry.js';
+import { KNOWN_MUTATING_TOOLS, toolsWithCategory } from './tool-capability-registry.js';
+import { deriveDedupeMinChars, deriveLoopThresholds, type GuardPolicy } from './parametric-guards.js';
 import type { FeedbackResultEvent, FeedbackResultPatch } from './models/tool-feedback.js';
 
-/** Results shorter than this are cheap; collapsing them would only hide data. */
-const MIN_DEDUPE_CHARS = 500;
 /** Tools with their own dedupe (read ledger) or whose repeats are meaningful (polling). */
 const EXEMPT_TOOLS: ReadonlySet<string> = toolsWithCategory('dedupeExempt');
 
-/** Per-turn memory of the result hashes seen per tool. */
+function isLoopBreakExempt(e: FeedbackResultEvent): boolean {
+  // Only exempt submit_finding; byte-identical kb_batch_index(action="status") repeats
+  // within the same turn are a spin-loop (no progress between calls), not valid polling.
+  return e.toolName === 'submit_finding';
+}
+
+/** Per-turn memory of result hashes seen per tool (ROI dedupe + Bayesian loop break). */
 export class ResultRepeatDedupe {
-  private readonly seen = new Map<string, number>();
+  private readonly seen = new Map<string, { first: number; count: number }>();
   private calls = 0;
+  private readonly policy?: Partial<GuardPolicy>;
+
+  constructor(policy?: Partial<GuardPolicy>) {
+    this.policy = policy;
+  }
 
   /** Forget the previous turn. */
   reset(): void {
@@ -32,24 +42,39 @@ export class ResultRepeatDedupe {
 
   /**
    * Replace an identical repeat with a short note (non-error result only).
-   * @param e the tool result event
-   * @param prior the patch produced by the earlier rules (its text is the one hashed)
+   * Byte-dedupe uses `deriveDedupeMinChars(stubLength, roiRatio)`; once repeat
+   * count hits Bayesian `kWarn`, the 0-char loop-break applies (except polling
+   * `kb_batch_index(action="status")` and `submit_finding`). Mutating tools reset.
    */
   handle(e: FeedbackResultEvent, prior: FeedbackResultPatch | undefined): FeedbackResultPatch | undefined {
     this.calls++;
+    if (!e.isError && KNOWN_MUTATING_TOOLS.has(e.toolName)) {
+      this.seen.clear();
+      return prior;
+    }
     if (e.isError || EXEMPT_TOOLS.has(e.toolName)) return prior;
     const text = prior ? prior.content.map((c) => c.text).join('\n') : eventText(e);
-    if (text.length < MIN_DEDUPE_CHARS) return prior;
     const key = `${e.toolName}:${createHash('sha1').update(text).digest('hex')}`;
-    const first = this.seen.get(key);
-    if (first === undefined) { this.seen.set(key, this.calls); return prior; }
-    return { content: [{ type: 'text', text: repeatNote(e.toolName, first, text.length) }] };
+    const prev = this.seen.get(key);
+    if (!prev) {
+      this.seen.set(key, { first: this.calls, count: 1 });
+      return prior;
+    }
+    prev.count += 1;
+    const { kWarn } = deriveLoopThresholds(this.policy);
+    const note = repeatNote(e.toolName, prev.first, text.length, prev.count >= kWarn);
+    const minChars = prev.count >= kWarn && !isLoopBreakExempt(e)
+      ? 0
+      : deriveDedupeMinChars(note.length, this.policy?.dedupeRoiRatio);
+    if (text.length < minChars) return prior;
+    if (prev.count >= kWarn && isLoopBreakExempt(e)) return prior;
+    return { content: [{ type: 'text', text: note }] };
   }
 }
 
 /** The note that replaces an identical repeat. */
-function repeatNote(toolName: string, firstCall: number, chars: number): string {
-  return `[IDENTICAL RESULT] This ${toolName} output (${chars} chars) is byte-identical to tool call #${firstCall} of this turn — ` +
-    'the arguments you changed had NO effect (unknown flags are ignored). Do not repeat it: use the earlier result, ' +
-    'or change the approach (different command, a filter, or write the output to a file and read a slice).';
+function repeatNote(toolName: string, firstCall: number, chars: number, loopBreak: boolean): string {
+  const prefix = loopBreak ? '[IDENTICAL RESULT] [LOOP BREAK]' : '[IDENTICAL RESULT]';
+  return `${prefix} This ${toolName} output (${chars} chars) is byte-identical to tool call #${firstCall} of this turn — ` +
+    'repeating the call had NO effect. Do not repeat it: use the earlier result or change approach.';
 }

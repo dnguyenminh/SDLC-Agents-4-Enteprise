@@ -30,6 +30,7 @@ import {
   applyBatchContinuation, applyLoopContinuationAsync, MAX_COORDINATOR_THINKING_CAPS,
 } from './stream-loop-continuation.js';
 import { finishLoop } from './stream-loop-recovery.js';
+import { injectPendingSteers } from './stream-loop-steer.js';
 
 export type { LoopPromptTurnFn, StreamLoopTurnInput, StreamLoopOutcome };
 export { checkBatchBudgetOrHeadroomTrip } from './headroom-trip-detector.js';
@@ -173,7 +174,8 @@ export async function runStreamLoopTurn<T extends { text?: string }>(
   const makeGuard = makeGuardFactory(input);
   const state = createStreamLoopState(input, makeGuard);
   const cap: CapLatch = { abortOnCap: true };
-  for (;;) {
+  for (let iter = 0; ; iter++) {
+    if (iter > 0) injectPendingSteers(input, state);
     const outcome = await runOneTurn(input, state, makeGuard, cap);
     if (outcome.kind === 'timeout') return { kind: 'timeout', interruptedStreamId: state.streamId };
     if (outcome.kind === 'done') return outcome.result;

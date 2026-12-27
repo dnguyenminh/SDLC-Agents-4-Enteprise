@@ -24,10 +24,10 @@ async function handleApprovalStreamCase(msg: ChatWebviewToExtMessage, h: Handler
       await handleApproval(h, msg.decision, msg.feedback);
       return true;
     case "chat:cancelStream":
-      cancelStreamCase(h, (msg as any).tabId);
+      cancelStreamCase(h, (msg as any).tabId, (msg as any).scope);
       return true;
     case "chat:resumePipeline":
-      await resumePipelineCase(h, msg.threadId, msg.runId);
+      await resumePipelineCase(h, msg.threadId, msg.runId, (msg as any).tabId);
       return true;
     case "chat:clearHistory":
     case "chat:startFresh":
@@ -80,22 +80,29 @@ async function handleExportToolCase(msg: ChatWebviewToExtMessage, h: HandlerCtx)
   }
 }
 
-/** chat:cancelStream — peer-cancel marker + engine cancel + spinner off. */
-function cancelStreamCase(h: HandlerCtx, tabId: string | undefined): void {
-  if (tabId) markPeerCancelled(tabId); // so the coordinator sees CANCELLED, not UNKNOWN
-  h.getEngine().cancel(tabId);
-  h.sendToWebview({ type: "chat:workingStatus", working: false, tabId });
-  h.sendToWebview({ type: "chat:streamComplete", streamId: "cancelled", nodeId: "user", finalContent: "Cancelled by user", metadata: {}, ...(tabId ? { originTabId: tabId } : {}) } as any);
+/** chat:cancelStream — pause queue first, peer-cancel marker, abort active scope, spinner off. */
+function cancelStreamCase(h: HandlerCtx, tabId: string | undefined, scope?: "current_only" | "all"): void {
+  const targetTabId = tabId?.trim() || h.getEngine().getActiveTabId?.()?.trim();
+  const effectiveScope = scope ?? "current_only";
+  if (targetTabId) {
+    h.queueManager?.pause(targetTabId, "stopped");
+    markPeerCancelled(targetTabId); // so the coordinator sees CANCELLED, not UNKNOWN
+    h.getEngine().cancel(targetTabId, effectiveScope);
+  }
+  h.sendToWebview({ type: "chat:workingStatus", working: false, ...(targetTabId ? { tabId: targetTabId } : {}) });
+  h.sendToWebview({ type: "chat:streamComplete", streamId: "cancelled", nodeId: "user", finalContent: "Cancelled by user", metadata: {}, ...(targetTabId ? { originTabId: targetTabId } : {}) } as any);
 }
 
 /** chat:resumePipeline — spinner up, resume, spinner down (finally). */
-async function resumePipelineCase(h: HandlerCtx, threadId: string, runId?: string): Promise<void> {
-  h.sendToWebview({ type: "chat:workingStatus", working: true, label: "Resuming..." });
+async function resumePipelineCase(h: HandlerCtx, threadId: string, runId?: string, tabId?: string): Promise<void> {
+  const targetTabId = tabId?.trim() || h.getEngine().getActiveTabId?.()?.trim();
+  const tabTag = targetTabId ? { tabId: targetTabId } : {};
+  h.sendToWebview({ type: "chat:workingStatus", working: true, label: "Resuming...", ...tabTag });
   try {
     await h.getEngine().resume(threadId);
     await h.getEngine().resumeEngineRunForThread(threadId, runId);
   } finally {
-    h.sendToWebview({ type: "chat:workingStatus", working: false });
+    h.sendToWebview({ type: "chat:workingStatus", working: false, ...tabTag });
   }
 }
 
@@ -106,7 +113,11 @@ async function clearHistoryCase(h: HandlerCtx, tabId: string | undefined): Promi
     await (h.getEngine() as any).clearChat(id);
   }
   // SA4E-454 m3 review P1: Clear Chat resets the gauge to 0 (not 1,875).
-  if (id) resetTabContextUsage(h, id);
+  if (id) {
+    h.steerBuffer?.disposeTab(id);
+    h.queueManager?.disposeTab(id);
+    resetTabContextUsage(h, id);
+  }
 }
 
 /** Clear Chat: wipe tracker + flags for the tab, then tell the webview 0 tokens. */
@@ -124,15 +135,17 @@ function tabSwitchCase(h: HandlerCtx, tabId: string): void {
   if (h.onTurnComplete) h.onTurnComplete();
 }
 
-/** tab:close — S-01(2) I-8 single cleanup point (deregister + evidence purge). */
+/** tab:close — S-01(2) I-8 single cleanup point (deregister + evidence purge + steer/queue dispose). */
 function tabCloseCase(h: HandlerCtx, tabId: string | undefined): void {
-  handlePeerTabClosed(tabId as string);
-  if (tabId) {
-    void purgeSessionEvidence(tabId, h.workspaceRoot, (h.getEngine() as any)?.mcpBridge);
-    // SA4E-454 m3 review P1: drop the closed tab's usage + flags (no memory leak).
-    h.getTracker?.().clearTab(tabId);
-    h.getFlags?.().clearTab(tabId);
-  }
+  if (!tabId?.trim()) return;
+  h.queueManager?.disposeTab(tabId);
+  h.steerBuffer?.disposeTab(tabId);
+  h.getEngine().cancel(tabId, "all");
+  handlePeerTabClosed(tabId);
+  void purgeSessionEvidence(tabId, h.workspaceRoot, (h.getEngine() as any)?.mcpBridge);
+  // SA4E-454 m3 review P1: drop the closed tab's usage + flags (no memory leak).
+  h.getTracker?.().clearTab(tabId);
+  h.getFlags?.().clearTab(tabId);
 }
 
 /** chat:exportConversation — markdown/json of one tab. */

@@ -4,10 +4,17 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { debugLog } from '../../debug-logger.js';
-import type { AgentPersonaDigest } from './agent-persona-digest-types.js';
-import type { AgentPersonaInfo } from './agent-persona.js';
 import { loadCache, saveCache, getCachedDigest } from './agent-persona-digest-cache.js';
-import { computeSha256 } from './agent-persona-digest-types.js';
+import {
+  computeSha256,
+  DIGEST_SCHEMA_VERSION,
+  type AgentPersonaDigest,
+} from './agent-persona-digest-types.js';
+import {
+  deriveBudgetSnapshot,
+  resolveBudgetPolicy,
+  type BudgetPolicy,
+} from '../../pi-agent/parametric-budget.js';
 import { stripPeerbusGuidance, extractHardConstraints, buildDigestPrompt, callLlmForDigest } from './agent-persona-digest-llm.js';
 import { formatAgentCatalog, loadAgentCatalog } from './agent-catalog.js';
 
@@ -22,15 +29,38 @@ function appendCoordinatorCatalog(role: string, workspaceRoot: string, entry: Ag
   };
 }
 
-const __dirname = path.resolve();
+/** Parametric character ceiling for a persona digest body. */
+export function resolveDigestMaxChars(opts?: { nCtx?: number; maxTokens?: number; cEff?: number; policy?: Partial<BudgetPolicy> }): number {
+  const policy = resolveBudgetPolicy(opts?.policy);
+  const snap = deriveBudgetSnapshot({
+    nCtx: opts?.nCtx ?? policy.statusFallbackNCtx,
+    maxTokens: opts?.maxTokens,
+    cEff: opts?.cEff,
+    policy,
+  });
+  return Math.max(0, Math.floor(snap.cEff * policy.digestBudgetRatio * snap.usable));
+}
+
+/** Append curated hard constraints and cap the combined body parametrically. */
+function buildBoundedPersonaBody(entry: AgentPersonaDigest, opts?: { nCtx?: number; maxTokens?: number; cEff?: number; policy?: Partial<BudgetPolicy> }): string {
+  const maxChars = resolveDigestMaxChars(opts);
+  const base = entry.digest.trim();
+  const uniqueConstraints = [...new Set(entry.hardConstraints.map((c) => c.trim()).filter(Boolean))];
+  const constraintsBlock = uniqueConstraints.length > 0 && !base.includes('## Hard Constraints')
+    ? `\n\n## Hard Constraints\n${uniqueConstraints.map((c) => (c.startsWith('-') ? c : `- ${c}`)).join('\n')}`
+    : '';
+  const combined = `${base}${constraintsBlock}`;
+  if (maxChars <= 0 || combined.length <= maxChars) return combined;
+  return `${combined.slice(0, maxChars).trimEnd()}…`;
+}
 
 /** Generate and cache digest for an agent role. */
 export async function ensureAgentPersonaDigest(
   role: string,
   workspaceRoot: string,
-  provider?: (prompt: string) => Promise<string>
+  provider?: (prompt: string, signal?: AbortSignal) => Promise<string>,
+  budgetOpts?: { nCtx?: number; maxTokens?: number; cEff?: number; policy?: Partial<BudgetPolicy> },
 ): Promise<AgentPersonaDigest | null> {
-  // Find agent file
   const candidates = [
     path.join(workspaceRoot, '.code-intel', 'agents', `${role}.md`),
     path.join(workspaceRoot, '.kiro', 'agents', `${role}.md`),
@@ -47,30 +77,32 @@ export async function ensureAgentPersonaDigest(
   }
   if (!filePath || !fileContent) return null;
 
-  // Check cache
-  const cached = getCachedDigest(workspaceRoot, role, fileContent);
+  const stripped = stripPeerbusGuidance(fileContent);
+  const prompt = buildDigestPrompt(role, stripped);
+  const promptHash = computeSha256(prompt);
+
+  const cached = getCachedDigest(workspaceRoot, role, fileContent, { promptHash, sourcePath: filePath });
   if (cached) return appendCoordinatorCatalog(role, workspaceRoot, cached);
 
-  // Strip PEERBUS-GUIDANCE block
-  const stripped = stripPeerbusGuidance(fileContent);
-
-  // Call LLM for digest
-  const prompt = buildDigestPrompt(role, stripped);
   const digest = await callLlmForDigest(prompt, provider);
-
-  // Extract hard constraints from original (not stripped) content
   const hardConstraints = extractHardConstraints(fileContent);
+  const rawDigest = digest ?? stripped;
+  const maxChars = resolveDigestMaxChars(budgetOpts);
+  const boundedDigest = maxChars > 0 && rawDigest.length > maxChars
+    ? `${rawDigest.slice(0, maxChars).trimEnd()}…`
+    : rawDigest;
 
-  // Build entry
   const entry: AgentPersonaDigest = {
+    schemaVersion: DIGEST_SCHEMA_VERSION,
     sha256: computeSha256(fileContent),
+    promptHash,
+    sourcePath: filePath,
     sourceBytes: Buffer.byteLength(fileContent, 'utf8'),
-    digest: digest ?? stripped, // fail-open: use stripped content if LLM failed
+    digest: boundedDigest,
     hardConstraints,
     updatedAt: new Date().toISOString(),
   };
 
-  // Save raw digest to cache, return enriched view for coordinator
   const cache = loadCache(workspaceRoot);
   cache[role] = entry;
   saveCache(workspaceRoot, cache);
@@ -99,17 +131,16 @@ export function getAgentPersonaDigestSync(workspaceRoot: string, role: string): 
 export async function resolveAgentPersonaWithDigest(
   role: string,
   workspaceRoot: string,
-  provider?: (prompt: string) => Promise<string>
+  provider?: (prompt: string, signal?: AbortSignal) => Promise<string>,
+  budgetOpts?: { nCtx?: number; maxTokens?: number; cEff?: number; policy?: Partial<BudgetPolicy> },
 ): Promise<import('./agent-persona.js').AgentPersonaInfo> {
   const fallback: import('./agent-persona.js').AgentPersonaInfo = { id: role, name: role, role, capabilities: [role.replace(/-agent$/, '')] };
 
   if (!workspaceRoot) return fallback;
 
   try {
-    // Try to get cached digest first
-    const digest = await ensureAgentPersonaDigest(role, workspaceRoot, provider);
+    const digest = await ensureAgentPersonaDigest(role, workspaceRoot, provider, budgetOpts);
     if (digest) {
-      // Parse the original file for the base info
       const candidates = [
         path.join(workspaceRoot, '.code-intel', 'agents', `${role}.md`),
         path.join(workspaceRoot, '.kiro', 'agents', `${role}.md`),
@@ -122,7 +153,7 @@ export async function resolveAgentPersonaWithDigest(
           const base = parsePersonaFromContent(role, content);
           return {
             ...base,
-            personaBody: digest.digest, // use LLM digest as persona body
+            personaBody: buildBoundedPersonaBody(digest, budgetOpts),
           };
         }
       }
@@ -131,7 +162,6 @@ export async function resolveAgentPersonaWithDigest(
     debugLog(`[agent-persona-digest] resolveAgentPersonaWithDigest failed for ${role}: ${err instanceof Error ? err.message : String(err)}`);
   }
 
-  // Fallback to original sync resolution
   const { resolveAgentPersona } = await import('./agent-persona.js');
   return resolveAgentPersona(role, workspaceRoot);
 }

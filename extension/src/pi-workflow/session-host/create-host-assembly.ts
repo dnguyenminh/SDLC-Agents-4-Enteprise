@@ -11,6 +11,8 @@ import { debugLog } from '../../debug-logger';
 import { DEFAULT_AUTO_CHUNK_CONFIG } from '../../pi-agent/context-budget-auto-split.js';
 import { buildHostCustomTools, buildHostResourceLoader } from './host-resources.js';
 import { tokensOfNames } from './loadout.js';
+import { classifyIntent, filterLoadoutForIntent } from '../../pi-agent/intent-loadout-router.js';
+import { getSessionTelemetry } from './session-parametric-telemetry.js';
 import type { ToolLockState } from './session-tool-lock.js';
 import type { CoordinatorGateState } from './coordinator-tool-gate.js';
 import type { ContextBudget } from '../../pi-agent/models/ContextBudget';
@@ -75,10 +77,17 @@ export const HOST_OWNED_WORKER_TOOLS: readonly string[] = ['submit_finding', 'kb
  * @param allowlist - The loadout allowlist.
  * @param customTools - The mounted custom tools (the SDK registers them).
  */
-export function withMountedTools(allowlist: readonly string[], customTools: readonly unknown[]): string[] {
+export function withMountedTools(
+  allowlist: readonly string[],
+  customTools: readonly unknown[],
+  opts?: { chatInput?: string; nCtx?: number },
+): string[] {
   const mounted = new Set(customTools.map((t) => String((t as { name?: unknown })?.name ?? '')));
   const extra = HOST_OWNED_WORKER_TOOLS.filter((n) => mounted.has(n) && !allowlist.includes(n));
-  return [...allowlist, ...extra];
+  const combined = [...allowlist, ...extra];
+  if (!opts?.chatInput) return combined;
+  const descs = customTools.map((t) => ({ name: String((t as { name?: unknown })?.name ?? ''), description: (t as { description?: string })?.description }));
+  return filterLoadoutForIntent(combined, classifyIntent(opts.chatInput, descs), opts.nCtx);
 }
 
 /** The output ceiling of the model (the provider value, else a budget share). */
@@ -138,10 +147,12 @@ export function buildLoader(input: HostAssemblyInput): unknown {
 /** The custom tools of ONE host (the session's tool set). */
 export function buildTools(input: HostAssemblyInput): unknown[] {
   const { parts } = input;
+  const sessionKey = parts.opts.tabId ?? parts.opts.workspaceRoot;
   return buildHostCustomTools(parts.piCoding, {
     opts: parts.opts, skeletonRuntime: parts.runtime.skeletonRuntime,
     bridgeTools: parts.loadout.bridgeTools, peerToolDefs: input.peerToolDefs,
     getEnginePin: () => parts.runtime.engineCtx.pin,
+    getStatusOpts: () => ({ nCtx: parts.governance.budget.nCtx, maxTokens: input.modelMaxTokens, cEff: getSessionTelemetry(sessionKey).getCEff() }),
   });
 }
 

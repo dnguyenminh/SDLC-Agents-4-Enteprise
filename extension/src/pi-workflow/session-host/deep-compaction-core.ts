@@ -2,6 +2,7 @@
  * SA4E-454 dot 8.5 Muc 2 — the REAL DEEP COMPACTION of the Pi SDK — Core logic.
  */
 import { proportionalCompactionMaxOutputTokens, usableFromNCtx } from '../../pi-agent/proportional-budget.js';
+import { deriveBudgetSnapshot, resolveBudgetPolicy } from '../../pi-agent/parametric-budget.js';
 import { foldThinking } from '../peer/worker-compaction-rolling-fold.js';
 import type { CompactionSections } from '../peer/models/compaction-sections.js';
 
@@ -19,17 +20,22 @@ import {
   postCheckSummary,
 } from './deep-compaction-helpers.js';
 
-/** One bounded digest call (timeout + maxTokens + anti-rumination). */
+/** One bounded digest call (timeout + parametric summaryChars cap + anti-rumination). */
 async function deepSummary(text: string, prep: { fileOps?: { read?: Set<string>; edited?: Set<string> } }, llm: CompactionLlm, nCtx: number,
   dynamicBudget: number, signal: AbortSignal, originalUserGoal: string, roleBoundaries: string): Promise<string | undefined> {
+  const policy = resolveBudgetPolicy();
+  const snap = deriveBudgetSnapshot({ nCtx });
+  const maxTokens = proportionalCompactionMaxOutputTokens(usableFromNCtx(nCtx), dynamicBudget);
+  const parametricSummaryCap = Math.floor(snap.cEff * policy.summaryBudgetRatio * snap.usable);
+  const maxSummaryChars = Math.max(0, Math.min(parametricSummaryCap, Math.floor(maxTokens * snap.cEff)));
   const raw = await llm.chat(
     [
       { role: 'system', content: 'You compress coding-agent conversations. Output ONLY the 9 markdown sections.' },
       { role: 'user', content: deepPrompt(text, originalUserGoal, roleBoundaries) },
     ],
-    { maxTokens: proportionalCompactionMaxOutputTokens(usableFromNCtx(nCtx), dynamicBudget), signal, disableThinking: true },
+    { maxTokens, signal, disableThinking: true },
   );
-  const summary = postCheckSummary(raw ?? '', prep);
+  const summary = postCheckSummary(raw ?? '', prep, maxSummaryChars);
   return summary.trim().length >= 80 ? summary : undefined;
 }
 
@@ -57,7 +63,7 @@ export async function deepCompactionResult(
     const dynamicBudget = staticTokens > 0 ? Math.max(4_000, usable - staticTokens) : usable;
 
     // SA4E-445 FIX #8: extract original user goal and role boundaries
-    const originalUserGoal = opts.originalUserGoal ?? extractOriginalUserGoal(conversationText(prep));
+    const originalUserGoal = opts.originalUserGoal ?? extractOriginalUserGoal(text);
     const roleBoundaries = buildRoleBoundariesSection(opts.role, opts.workspaceRoot);
 
     return await withTimeout(deepSummary(text, prep, opts.llm, nCtx, dynamicBudget, signal, originalUserGoal, roleBoundaries), signal);

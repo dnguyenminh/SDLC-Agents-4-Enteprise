@@ -75,4 +75,33 @@ describe('/api/tools/execute — tenant scope stamping', () => {
     // spoofed value is stripped, so downstream scope filters remain fail-closed.
     expect(captured!.__projectId).toBeUndefined();
   });
+
+  it('returns 503 MODULE_NOT_READY instead of 404 when owning module is not ready', async () => {
+    const app = new Hono();
+    const reg = {
+      getToolHandlers: () => new Map(),
+      getAllToolDefinitions: () => [],
+      getUnavailableToolInfo: (name: string) =>
+        name === 'mem_ingest_file' ? { moduleName: 'memory', status: 'error' } : null,
+    } as never;
+    app.route('/api/tools', createToolsApiRoutes(reg, silentLogger));
+
+    const r503 = await app.request('/api/tools/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tool_name: 'mem_ingest_file', arguments: {} }),
+    });
+    expect(r503.status).toBe(503);
+    const body503 = await r503.json() as { error: { code: string; message: string } };
+    expect(body503.error.code).toBe('MODULE_NOT_READY');
+    expect(body503.error.message).toContain('memory');
+    expect(body503.error.message).toContain('error');
+
+    const r404 = await app.request('/api/tools/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tool_name: 'nonexistent_tool', arguments: {} }),
+    });
+    expect(r404.status).toBe(404);
+  });
 });

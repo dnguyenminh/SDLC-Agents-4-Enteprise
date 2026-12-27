@@ -13,6 +13,12 @@ import { handleChatHistory, handleReady, type HandlerCtx } from "./message-handl
 import { handleSimpleCase } from "./message-handler/handlers-simple";
 import { handleTabAndIoCase } from "./message-handler/handlers-tab-io";
 import { handleUserMessage, type UserMessageDeps } from "./message-handler/user-message";
+import {
+  handleSteerQueueCase, isSubagentTabHost, runDequeuedTurn, type SteerQueueDeps,
+} from "./message-handler/handlers-steer-queue";
+import { TurnSteerBuffer } from "./turn-steer-buffer";
+import { TurnQueueManager } from "./turn-queue-manager";
+import { extractFileContextRefs, extractTurnImages } from "./attachment-adapter";
 import type { ContextUsageTracker } from "./context-usage-tracker";
 import { wirePeerApprovalBridge } from "./peer-approval-bridge";
 import { wireSandboxApprovalBridge } from "./sandbox-approval-bridge";
@@ -21,6 +27,9 @@ import { wirePeerInboundBridge } from "./peer-inbound-bridge";
 export class MessageHandler {
   private currentModel: string = "auto";
   private currentMode: AutopilotMode = "autopilot";
+  private hookedEngine: PiWorkflowAdapter | undefined;
+  readonly steerBuffer: TurnSteerBuffer;
+  readonly queueManager: TurnQueueManager;
 
   constructor(
     private readonly getEngine: () => PiWorkflowAdapter,
@@ -49,13 +58,45 @@ export class MessageHandler {
     wireSandboxApprovalBridge(this.sendToWebview);
     // SA4E-369 AC4: receiving-tab visibility (badge + [Peer inbound] prefix + reply row).
     wirePeerInboundBridge(this.sendToWebview);
+    this.steerBuffer = new TurnSteerBuffer(this.sendToWebview);
+    this.queueManager = new TurnQueueManager(this.sendToWebview);
   }
 
   async handle(msg: ChatWebviewToExtMessage): Promise<void> {
     debugLog(` MessageHandler.handle: type="${msg.type}"`);
+    this.ensureEngineHooks();
     if (await this.handleCore(msg)) return;
+    if (await handleSteerQueueCase(msg, this.steerQueueDeps())) return;
     if (await handleSimpleCase(msg, this.ctx())) return;
     await handleTabAndIoCase(msg, this.ctx());
+  }
+
+  private ensureEngineHooks(): void {
+    const engine = this.getEngine() as PiWorkflowAdapter & { setSteerQueueHooks?: (h: unknown) => void };
+    if (!engine || this.hookedEngine === engine || typeof engine.setSteerQueueHooks !== "function") return;
+    this.hookedEngine = engine;
+    engine.setSteerQueueHooks({
+      drainPendingSteers: (tabId: string) => this.buildDrainedSteerBatch(tabId),
+      onTurnSettled: (tabId: string, reason: "normal" | "user_stop" | "fatal_error") => this.onEngineTurnSettled(tabId, reason),
+    });
+  }
+
+  private buildDrainedSteerBatch(tabId: string) {
+    const drained = this.steerBuffer.drainAtSafeBoundary(tabId);
+    if (!drained) return undefined;
+    const text = drained.steers.map((s) => {
+      const refs = extractFileContextRefs(s.attachments, this.workspaceRoot);
+      const refText = refs.map((r) => r.content ?? `[Attached file: ${r.label}]`).join("\n");
+      return refText ? `${s.text}\n${refText}` : s.text;
+    }).join("\n\n");
+    const images = drained.steers.flatMap((s) => extractTurnImages(s.attachments) ?? []);
+    return { text, ...(images.length > 0 ? { images } : {}), onInjected: drained.onInjected, onFailed: drained.onFailed };
+  }
+
+  private onEngineTurnSettled(tabId: string, reason: "normal" | "user_stop" | "fatal_error"): void {
+    this.steerBuffer.drainToQueueHead(tabId, (id, items) => this.queueManager.prependFallbackItems(id, items));
+    const next = this.queueManager.tryDequeueNext(tabId, reason);
+    if (next) void runDequeuedTurn(next, this.steerQueueDeps());
   }
 
   /** The cases that need the full class surface (history / ready / user message). */
@@ -68,9 +109,15 @@ export class MessageHandler {
       case "refresh":
         await handleReady(this.ctx());
         return true;
-      case "chat:userMessage":
-        await handleUserMessage((msg as any).text, (msg as any).context, (msg as any).tabId, this.userDeps());
+      case "chat:userMessage": {
+        const m = msg as any;
+        if (isSubagentTabHost(m.tabId)) {
+          this.sendToWebview({ type: "chat:error", code: "TAB_READONLY", message: "Subagent tab is read-only.", retryable: false });
+          return true;
+        }
+        await handleUserMessage(m.text, m.context, m.tabId, this.userDeps(), m.attachments);
         return true;
+      }
       default:
         return false;
     }
@@ -104,7 +151,20 @@ export class MessageHandler {
       onSetModel: this.onSetModel,
       onTurnComplete: this.onTurnComplete,
       onReady: this.onReady,
+      steerBuffer: this.steerBuffer,
+      queueManager: this.queueManager,
+      isSubagentTab: isSubagentTabHost,
       ...this.optionalCtx(),
+    };
+  }
+
+  private steerQueueDeps(): SteerQueueDeps {
+    return {
+      ...this.ctx(),
+      steerBuffer: this.steerBuffer,
+      queueManager: this.queueManager,
+      userDeps: () => this.userDeps(),
+      isSubagentTab: isSubagentTabHost,
     };
   }
 
