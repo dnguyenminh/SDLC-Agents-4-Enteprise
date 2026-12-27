@@ -1,0 +1,128 @@
+<mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="980" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+
+    <mxCell id="title" value="SA4E-445 — Component &amp; Module Layering Diagram" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+      <mxGeometry x="40" y="20" width="900" height="36" as="geometry" />
+    </mxCell>
+    <mxCell id="subtitle" value="Extension 5-rule module boundaries (module-boundaries.gate.test.ts) + Backend SA4E-445 / SA4E-479 / SA4E-481 modules" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#475569;" vertex="1" parent="1">
+      <mxGeometry x="40" y="54" width="960" height="22" as="geometry" />
+    </mxCell>
+
+    <!-- Left: Extension Layers -->
+    <mxCell id="grp_ext_layers" value="extension/src/ — Enforced Layer Boundaries (0 violations / 1,682 files)" style="swimlane;startSize=32;rounded=1;arcSize=6;fillColor=#f8fafc;strokeColor=#2563eb;strokeWidth=2;fontColor=#1e3a8a;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+      <mxGeometry x="40" y="100" width="700" height="740" as="geometry" />
+    </mxCell>
+
+    <mxCell id="l_ui" value="&lt;b&gt;UI / Presentation Layer&lt;/b&gt;&lt;br/&gt;chat-panel/ · webview-assets/chat/chat-jobs-ui.js" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="grp_ext_layers">
+      <mxGeometry x="40" y="60" width="620" height="64" as="geometry" />
+    </mxCell>
+    <mxCell id="l_peer" value="&lt;b&gt;pi-workflow/peer/&lt;/b&gt;&lt;br/&gt;Peer orchestration &amp;amp; runtime" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0e7ff;strokeColor=#4f46e5;fontColor=#312e81;fontSize=11;" vertex="1" parent="grp_ext_layers">
+      <mxGeometry x="40" y="170" width="290" height="74" as="geometry" />
+    </mxCell>
+    <mxCell id="l_adapter" value="&lt;b&gt;pi-workflow/session-host/ &amp;amp; adapter&lt;/b&gt;&lt;br/&gt;kb-batch-index-tool · bridge-tool-approval" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0e7ff;strokeColor=#4f46e5;fontColor=#312e81;fontSize=11;" vertex="1" parent="grp_ext_layers">
+      <mxGeometry x="370" y="170" width="290" height="74" as="geometry" />
+    </mxCell>
+    <mxCell id="l_bridge" value="&lt;b&gt;mcp/mcp-bridge.ts &amp;amp; pi-agent/extensions/&lt;/b&gt;&lt;br/&gt;bridge-target-policy · bridge-execute-handler · tool-definitions" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#cffafe;strokeColor=#0891b2;fontColor=#164e63;fontSize=11;" vertex="1" parent="grp_ext_layers">
+      <mxGeometry x="370" y="294" width="290" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="l_jobs" value="&lt;b&gt;pi-workflow/jobs/ (HEADLESS)&lt;/b&gt;&lt;br/&gt;Registry · Runner · Store · kb-doc-index-job&lt;br/&gt;&lt;font color='#b91c1c'&gt;No: chat-panel, webview, peer&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp_ext_layers">
+      <mxGeometry x="40" y="294" width="290" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="l_sandbox" value="&lt;b&gt;pi-workflow/sandbox/ (ISOLATED)&lt;/b&gt;&lt;br/&gt;Client sandbox &amp;amp; syntax guard&lt;br/&gt;&lt;font color='#b91c1c'&gt;No: chat-panel, webview, peer, adapter&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp_ext_layers">
+      <mxGeometry x="40" y="424" width="290" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="l_models" value="&lt;b&gt;Pure Schema / Models&lt;/b&gt;&lt;br/&gt;session-host/models · peer/models&lt;br/&gt;&lt;font color='#b91c1c'&gt;No: vscode, chat-panel, webview&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef9c3;strokeColor=#ca8a04;fontColor=#713f12;fontSize=11;" vertex="1" parent="grp_ext_layers">
+      <mxGeometry x="370" y="424" width="290" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="l_config" value="&lt;b&gt;config/ (FOUNDATION)&lt;/b&gt;&lt;br/&gt;harness-constants.ts (WORKSPACE_DIRS.jobs)&lt;br/&gt;&lt;font color='#b91c1c'&gt;No: pi-workflow, chat-panel, services, webview&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#475569;strokeWidth=2;fontColor=#0f172a;fontSize=11;" vertex="1" parent="grp_ext_layers">
+      <mxGeometry x="40" y="554" width="620" height="76" as="geometry" />
+    </mxCell>
+    <mxCell id="l_legend" value="Solid blue/green arrow = allowed dependency  |  Dashed red arrow (✕) = forbidden upward import (blocked by test:boundaries)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#cbd5e1;fontColor=#334155;fontSize=10;" vertex="1" parent="grp_ext_layers">
+      <mxGeometry x="40" y="660" width="620" height="44" as="geometry" />
+    </mxCell>
+
+    <!-- Right: Backend Modules -->
+    <mxCell id="grp_be_mods" value="backend/src/ — Core SA4E-445 / SA4E-479 / SA4E-481 Modules" style="swimlane;startSize=32;rounded=1;arcSize=6;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=2;fontColor=#14532d;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+      <mxGeometry x="800" y="100" width="750" height="740" as="geometry" />
+    </mxCell>
+
+    <mxCell id="b_routes" value="&lt;b&gt;server/routes/admin/migrations.ts&lt;/b&gt;&lt;br/&gt;migrations-auth.ts · migrations-handlers-backup.ts&lt;br/&gt;migrations-handlers-apply.ts · migrations-handlers-plan.ts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp_be_mods">
+      <mxGeometry x="40" y="60" width="670" height="76" as="geometry" />
+    </mxCell>
+    <mxCell id="b_backup" value="&lt;b&gt;migrations/console/backup/&lt;/b&gt;&lt;br/&gt;BackupService.ts&lt;br/&gt;BackupTrigger.ts (pg_dump -Fc)&lt;br/&gt;BackupRepository.ts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#bbf7d0;strokeColor=#15803d;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp_be_mods">
+      <mxGeometry x="40" y="180" width="210" height="100" as="geometry" />
+    </mxCell>
+    <mxCell id="b_audit" value="&lt;b&gt;migrations/console/audit/&lt;/b&gt;&lt;br/&gt;MigrationAudit.ts&lt;br/&gt;verifyAuditChain.ts&lt;br/&gt;BACKUP_DELETE action" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#bbf7d0;strokeColor=#15803d;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp_be_mods">
+      <mxGeometry x="270" y="180" width="210" height="100" as="geometry" />
+    </mxCell>
+    <mxCell id="b_drain" value="&lt;b&gt;migrations/console/executors/&lt;/b&gt;&lt;br/&gt;VectorDrainExecutor.ts&lt;br/&gt;v467-vector-drain&lt;br/&gt;remaining count reporting" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#bbf7d0;strokeColor=#15803d;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp_be_mods">
+      <mxGeometry x="500" y="180" width="210" height="100" as="geometry" />
+    </mxCell>
+
+    <mxCell id="b_mem" value="&lt;b&gt;modules/memory/dispatchers/&lt;/b&gt;&lt;br/&gt;ingest-file-path.ts (hasInlineIngestContent)&lt;br/&gt;ingest-file-unchanged.ts (SHA-256 skip)&lt;br/&gt;ingest-file-pipeline.ts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontColor=#0c4a6e;fontSize=11;" vertex="1" parent="grp_be_mods">
+      <mxGeometry x="40" y="340" width="325" height="96" as="geometry" />
+    </mxCell>
+    <mxCell id="b_scope" value="&lt;b&gt;modules/memory/engine/&lt;/b&gt;&lt;br/&gt;MemoryEngineScopeTools.ts&lt;br/&gt;promoteEntry (WORKSPACE→PROJECT)&lt;br/&gt;demoteEntry (PROJECT→WORKSPACE|USER)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontColor=#78350f;fontSize=11;" vertex="1" parent="grp_be_mods">
+      <mxGeometry x="385" y="340" width="325" height="96" as="geometry" />
+    </mxCell>
+
+    <mxCell id="b_boot" value="&lt;b&gt;bootstrap/auto-migrate-ddl.ts&lt;/b&gt;&lt;br/&gt;AUTO_MIGRATE_DDL (default OFF) · fail-closed DDL-only" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#9333ea;fontColor=#581c87;fontSize=11;" vertex="1" parent="grp_be_mods">
+      <mxGeometry x="40" y="490" width="670" height="64" as="geometry" />
+    </mxCell>
+
+    <mxCell id="b_v10" value="&lt;b&gt;engine/db/migration-v10-fk-indexes-pg.ts&lt;/b&gt;&lt;br/&gt;10 idempotent PG FK indexes" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef08a;strokeColor=#ca8a04;fontColor=#713f12;fontSize=11;" vertex="1" parent="grp_be_mods">
+      <mxGeometry x="40" y="596" width="215" height="96" as="geometry" />
+    </mxCell>
+    <mxCell id="b_215" value="&lt;b&gt;schema-registry/ensure-sa4e-215.ts&lt;/b&gt;&lt;br/&gt;dropMcpServersProjectId&lt;br/&gt;global mcp_servers" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef08a;strokeColor=#ca8a04;fontColor=#713f12;fontSize=11;" vertex="1" parent="grp_be_mods">
+      <mxGeometry x="270" y="596" width="215" height="96" as="geometry" />
+    </mxCell>
+    <mxCell id="b_010" value="&lt;b&gt;migrations/010-add-knowledge-chunk-ddl.ts&lt;/b&gt;&lt;br/&gt;canonical checksum restored&lt;br/&gt;ensureRefIsolationSchema (SA4E-481)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef08a;strokeColor=#ca8a04;fontColor=#713f12;fontSize=11;" vertex="1" parent="grp_be_mods">
+      <mxGeometry x="500" y="596" width="210" height="96" as="geometry" />
+    </mxCell>
+
+    <!-- Extension edges -->
+    <mxCell id="ee_ui_ad" value="IPC" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=9;exitX=0.75;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_ext_layers" source="l_ui" target="l_adapter">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="ee_ad_jobs" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16a34a;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=9;exitX=0;exitY=0.75;entryX=1;entryY=0.25;" edge="1" parent="grp_ext_layers" source="l_adapter" target="l_jobs">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="ee_ad_br" value="invokes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0891b2;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=9;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_ext_layers" source="l_adapter" target="l_bridge">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="ee_jobs_cfg" value="WORKSPACE_DIRS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#475569;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=9;exitX=0.1;exitY=1;entryX=0.1;entryY=0;" edge="1" parent="grp_ext_layers" source="l_jobs" target="l_config">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="20" y="374" />
+          <mxPoint x="20" y="540" />
+          <mxPoint x="102" y="540" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="ee_forbid_jobs_peer" value="✕" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#dc2626;strokeWidth=1.5;fontColor=#dc2626;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="grp_ext_layers" source="l_jobs" target="l_peer">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <!-- Backend edges -->
+    <mxCell id="be_r_bkp" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16a34a;strokeWidth=1.5;exitX=0.16;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_be_mods" source="b_routes" target="b_backup">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="be_r_aud" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16a34a;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_be_mods" source="b_routes" target="b_audit">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="be_r_drn" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16a34a;strokeWidth=1.5;exitX=0.84;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_be_mods" source="b_routes" target="b_drain">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="be_boot_v10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9333ea;strokeWidth=1.5;exitX=0.16;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_be_mods" source="b_boot" target="b_v10">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="be_boot_215" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9333ea;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_be_mods" source="b_boot" target="b_215">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="be_boot_010" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9333ea;strokeWidth=1.5;exitX=0.84;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_be_mods" source="b_boot" target="b_010">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

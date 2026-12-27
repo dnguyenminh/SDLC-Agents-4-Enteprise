@@ -1,0 +1,85 @@
+<mxGraphModel adaptiveColors="auto">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="title" value="SA4E-445 Test Execution Flow (6-Level Pipeline &amp; Defect Feedback Loop)" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;fillColor=#f1f5f9;strokeColor=#94a3b8;rounded=1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="20" width="1080" height="40" as="geometry"/>
+    </mxCell>
+    <!-- Swimlane boxes (horizontal pipeline) -->
+    <mxCell id="s-pbt" value="1. PBT&#10;(fast-check · 4 TCs)" style="swimlane;html=1;startSize=36;fillColor=#eff6ff;strokeColor=#2563eb;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="80" width="160" height="170" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-pbt" value="Job IDs, Tool Targets,&#10;Param Caps, displayStatus&#10;Exit: 100% pass" style="rounded=1;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontSize=11;" vertex="1" parent="s-pbt">
+      <mxGeometry x="10" y="50" width="140" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="s-ut" value="2. UT + CI Gates&#10;(vitest · 20 TCs)" style="swimlane;html=1;startSize=36;fillColor=#eff6ff;strokeColor=#2563eb;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="200" y="80" width="160" height="170" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-ut" value="Jobs, chat-jobs-ui (b7e0dffd),&#10;SSE, Ingest, test:gates&#10;Exit: 0 violations" style="rounded=1;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontSize=11;" vertex="1" parent="s-ut">
+      <mxGeometry x="10" y="50" width="140" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="s-it" value="3. IT&#10;(Hono/DB · 9 TCs)" style="swimlane;html=1;startSize=36;fillColor=#f0fdf4;strokeColor=#16a34a;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="380" y="80" width="160" height="170" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-it" value="Lifecycle, V10 Indexes,&#10;mcp_servers, m010, Audit&#10;Exit: real DB pass" style="rounded=1;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontSize=11;" vertex="1" parent="s-it">
+      <mxGeometry x="10" y="50" width="140" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="s-e2ea" value="4. E2E-API&#10;(fetch · 8 TCs)" style="swimlane;html=1;startSize=36;fillColor=#f0fdf4;strokeColor=#16a34a;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="560" y="80" width="160" height="170" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-e2ea" value="15 Admin Routes, Guards,&#10;pg_dump, Hash, NOT_FOUND&#10;Exit: 100% API pass" style="rounded=1;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontSize=11;" vertex="1" parent="s-e2ea">
+      <mxGeometry x="10" y="50" width="140" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="s-e2eu" value="5. E2E-UI&#10;(Playwright · 6 TCs)" style="swimlane;html=1;startSize=36;fillColor=#fefce8;strokeColor=#ca8a04;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="740" y="80" width="160" height="170" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-e2eu" value="Chat Jobs UI (b7e0dffd),&#10;Confirm/Backup Dialogs&#10;Exit: 100% UI pass" style="rounded=1;html=1;fillColor=#fef9c3;strokeColor=#ca8a04;fontSize=11;" vertex="1" parent="s-e2eu">
+      <mxGeometry x="10" y="50" width="140" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="s-sit" value="6. SIT (Manual)&#10;(Browser/Docker · 4 TCs)" style="swimlane;html=1;startSize=36;fillColor=#fff7ed;strokeColor=#ea580c;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="920" y="80" width="180" height="170" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-sit" value="Visual Contrast, Approval UX,&#10;Live pg_dump, ref_name&#10;Exit: Evidence + 0 Crit" style="rounded=1;html=1;fillColor=#ffedd5;strokeColor=#ea580c;fontSize=11;" vertex="1" parent="s-sit">
+      <mxGeometry x="10" y="50" width="160" height="90" as="geometry"/>
+    </mxCell>
+    <!-- Defect triage & fix feedback bar -->
+    <mxCell id="defect-box" value="Defect Triage &amp; Fix Loop (DEV / Security) — SA4E-481/SEC-11, DELTA-01..10, ConsoleError.ts NOT_FOUND-&gt;404" style="rounded=1;html=1;fillColor=#fee2e2;strokeColor=#dc2626;fontColor=#7f1d1d;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="180" y="300" width="760" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="release-box" value="Release Sign-Off (v1.56.0 · TEST-REPORT)" style="rounded=1;html=1;fillColor=#dcfce7;strokeColor=#15803d;fontColor=#14532d;fontStyle=1;" vertex="1" parent="1">
+      <mxGeometry x="920" y="380" width="180" height="50" as="geometry"/>
+    </mxCell>
+    <!-- Forward edges (expanded geometry, no self-closing) -->
+    <mxCell id="e1" edge="1" parent="1" source="b-pbt" target="b-ut" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2563eb;strokeWidth=2;labelBackgroundColor=#ffffff;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2" edge="1" parent="1" source="b-ut" target="b-it" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16a34a;strokeWidth=2;labelBackgroundColor=#ffffff;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e3" edge="1" parent="1" source="b-it" target="b-e2ea" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16a34a;strokeWidth=2;labelBackgroundColor=#ffffff;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e4" edge="1" parent="1" source="b-e2ea" target="b-e2eu" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#ca8a04;strokeWidth=2;labelBackgroundColor=#ffffff;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e5" edge="1" parent="1" source="b-e2eu" target="b-sit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#ea580c;strokeWidth=2;labelBackgroundColor=#ffffff;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-rel" value="PASS" edge="1" parent="1" source="b-sit" target="release-box" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#15803d;strokeWidth=2;labelBackgroundColor=#ffffff;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <!-- Defect feedback edges -->
+    <mxCell id="e-fail-it" value="FAIL" edge="1" parent="1" source="s-it" target="defect-box" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#dc2626;labelBackgroundColor=#ffffff;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-fail-e2ea" value="FAIL" edge="1" parent="1" source="s-e2ea" target="defect-box" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#dc2626;labelBackgroundColor=#ffffff;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-fail-e2eu" value="FAIL" edge="1" parent="1" source="s-e2eu" target="defect-box" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#dc2626;labelBackgroundColor=#ffffff;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e-retest" value="Retest" edge="1" parent="1" source="defect-box" target="s-pbt" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#dc2626;exitX=0;exitY=0.5;entryX=0.5;entryY=1;labelBackgroundColor=#ffffff;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

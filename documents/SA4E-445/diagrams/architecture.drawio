@@ -1,0 +1,155 @@
+<mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="980" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+
+    <mxCell id="title" value="SA4E-445 — System Architecture Overview (HEAD 6e558084)" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+      <mxGeometry x="40" y="20" width="900" height="36" as="geometry" />
+    </mxCell>
+    <mxCell id="subtitle" value="Durable Jobs · MCP Bridge &amp; Approval · KB Ingest &amp; RAG · Admin Migrations Console · DB Schema · CI Quality Gates" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#475569;" vertex="1" parent="1">
+      <mxGeometry x="40" y="54" width="900" height="22" as="geometry" />
+    </mxCell>
+
+    <!-- Group 1: VS Code Extension Host -->
+    <mxCell id="grp_ext" value="VS Code Extension Host (extension/)" style="swimlane;startSize=32;rounded=1;arcSize=6;fillColor=#eff6ff;strokeColor=#2563eb;strokeWidth=2;fontColor=#1e3a8a;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+      <mxGeometry x="40" y="100" width="440" height="580" as="geometry" />
+    </mxCell>
+
+    <mxCell id="ext_ui" value="&lt;b&gt;Chat Jobs UI&lt;/b&gt;&lt;br/&gt;chat-jobs-ui.js&lt;br/&gt;&lt;font color='#475569'&gt;Banner · Popup · Pause/Resume/Cancel&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#3b82f6;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="grp_ext">
+      <mxGeometry x="30" y="56" width="380" height="72" as="geometry" />
+    </mxCell>
+    <mxCell id="ext_jobs" value="&lt;b&gt;Durable Job Engine&lt;/b&gt;&lt;br/&gt;pi-workflow/jobs/* (headless)&lt;br/&gt;&lt;font color='#475569'&gt;Registry · Runner · Store · kb-doc-index-job&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#3b82f6;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="grp_ext">
+      <mxGeometry x="30" y="168" width="380" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="ext_host" value="&lt;b&gt;Session Host &amp;amp; Tools&lt;/b&gt;&lt;br/&gt;kb-batch-index-tool.ts · bridge-tool-approval.ts&lt;br/&gt;&lt;font color='#475569'&gt;Soft-error unwrap · In-chat Allow/Deny card&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#3b82f6;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="grp_ext">
+      <mxGeometry x="30" y="290" width="380" height="80" as="geometry" />
+    </mxCell>
+    <mxCell id="ext_bridge" value="&lt;b&gt;MCP Bridge &amp;amp; Policy&lt;/b&gt;&lt;br/&gt;mcp-bridge.ts · bridge-execute-handler.ts&lt;br/&gt;bridge-target-policy.ts · tool-definitions.ts&lt;br/&gt;&lt;font color='#475569'&gt;Accept: JSON+SSE · 20 MB b64 cap · meta-tool block&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#bfdbfe;strokeColor=#1d4ed8;fontColor=#1e3a8a;fontSize=11;" vertex="1" parent="grp_ext">
+      <mxGeometry x="30" y="420" width="380" height="100" as="geometry" />
+    </mxCell>
+
+    <!-- Group 2: Code-Intel Backend -->
+    <mxCell id="grp_be" value="Code-Intel Backend — Hono :48721 (backend/)" style="swimlane;startSize=32;rounded=1;arcSize=6;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=2;fontColor=#14532d;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+      <mxGeometry x="580" y="100" width="520" height="580" as="geometry" />
+    </mxCell>
+
+    <mxCell id="be_mcp" value="&lt;b&gt;MCP Endpoint (/mcp)&lt;/b&gt;&lt;br/&gt;JSON-RPC + Streamable HTTP SSE&lt;br/&gt;&lt;font color='#475569'&gt;tools/list · mem_ingest_file · mem_search&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#22c55e;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp_be">
+      <mxGeometry x="30" y="56" width="460" height="72" as="geometry" />
+    </mxCell>
+    <mxCell id="be_ingest" value="&lt;b&gt;KB Ingest &amp;amp; Scope Engine&lt;/b&gt;&lt;br/&gt;ingest-file-path.ts · ingest-file-unchanged.ts&lt;br/&gt;MemoryEngineScopeTools.ts&lt;br/&gt;&lt;font color='#475569'&gt;hasInlineIngestContent · SHA-256 skip · WORKSPACE↔PROJECT&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#22c55e;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp_be">
+      <mxGeometry x="30" y="168" width="460" height="90" as="geometry" />
+    </mxCell>
+    <mxCell id="be_admin" value="&lt;b&gt;Admin Migrations Console (/api/admin/migrations)&lt;/b&gt;&lt;br/&gt;15 routes (5 GET, 10 POST/DELETE) · Cache-Control: no-store&lt;br/&gt;&lt;font color='#475569'&gt;JWT + RBAC_MANAGE · CSRF/Origin · no impersonation · 30/min&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#bbf7d0;strokeColor=#15803d;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp_be">
+      <mxGeometry x="30" y="298" width="460" height="90" as="geometry" />
+    </mxCell>
+    <mxCell id="be_backup" value="&lt;b&gt;Backup &amp;amp; Audit Subsystem&lt;/b&gt;&lt;br/&gt;BackupService · BackupTrigger · BackupRepository&lt;br/&gt;MigrationAudit (hash chain, BACKUP_DELETE)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#22c55e;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp_be">
+      <mxGeometry x="30" y="428" width="220" height="100" as="geometry" />
+    </mxCell>
+    <mxCell id="be_drain" value="&lt;b&gt;VectorDrainExecutor&lt;/b&gt;&lt;br/&gt;v467-vector-drain&lt;br/&gt;&lt;font color='#475569'&gt;Bounded batch + advisory lock&lt;br/&gt;remaining pending count&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#22c55e;fontColor=#14532d;fontSize=11;" vertex="1" parent="grp_be">
+      <mxGeometry x="270" y="428" width="220" height="100" as="geometry" />
+    </mxCell>
+
+    <!-- Group 3: Persistence & Runtime -->
+    <mxCell id="grp_db" value="Persistence &amp; Runtime Dependencies" style="swimlane;startSize=32;rounded=1;arcSize=6;fillColor=#fefce8;strokeColor=#ca8a04;strokeWidth=2;fontColor=#713f12;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+      <mxGeometry x="1200" y="100" width="350" height="580" as="geometry" />
+    </mxCell>
+
+    <mxCell id="db_jobs" value="&lt;b&gt;Local Job Store&lt;/b&gt;&lt;br/&gt;.pi/jobs/&amp;lt;jobId&amp;gt;.json&lt;br/&gt;&lt;font color='#713f12'&gt;Atomic temp+rename&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=14;fillColor=#fef08a;strokeColor=#ca8a04;fontColor=#713f12;fontSize=11;" vertex="1" parent="grp_db">
+      <mxGeometry x="35" y="60" width="280" height="90" as="geometry" />
+    </mxCell>
+    <mxCell id="db_pg" value="&lt;b&gt;PostgreSQL / SQLite&lt;/b&gt;&lt;br/&gt;V10: 10 FK-covering indexes&lt;br/&gt;mcp_servers (global, no project_id)&lt;br/&gt;knowledge_entries · ref_name (SA4E-481)&lt;br/&gt;migration_backups · code_index_snapshot" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=14;fillColor=#fde047;strokeColor=#a16207;fontColor=#713f12;fontSize=11;" vertex="1" parent="grp_db">
+      <mxGeometry x="35" y="198" width="280" height="140" as="geometry" />
+    </mxCell>
+    <mxCell id="db_dump" value="&lt;b&gt;pg_dump CLI&lt;/b&gt;&lt;br/&gt;postgresql-client (Docker prod)&lt;br/&gt;&lt;font color='#713f12'&gt;PGPASSWORD in child env only&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef08a;strokeColor=#ca8a04;fontColor=#713f12;fontSize=11;" vertex="1" parent="grp_db">
+      <mxGeometry x="35" y="380" width="280" height="72" as="geometry" />
+    </mxCell>
+    <mxCell id="db_bkpdir" value="&lt;b&gt;Backup Directory&lt;/b&gt;&lt;br/&gt;MIGRATION_BACKUP_DIR (*.dump)&lt;br/&gt;&lt;font color='#713f12'&gt;Never served over HTTP&lt;/font&gt;" style="shape=folder;whiteSpace=wrap;html=1;tabWidth=90;tabHeight=18;tabPosition=left;fillColor=#fef08a;strokeColor=#ca8a04;fontColor=#713f12;fontSize=11;" vertex="1" parent="grp_db">
+      <mxGeometry x="35" y="476" width="280" height="76" as="geometry" />
+    </mxCell>
+
+    <!-- Group 4: CI/CD Quality Gates -->
+    <mxCell id="grp_ci" value="CI / Publish Quality Gates (.github/workflows/)" style="swimlane;startSize=32;rounded=1;arcSize=6;fillColor=#faf5ff;strokeColor=#9333ea;strokeWidth=2;fontColor=#581c87;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+      <mxGeometry x="40" y="720" width="1510" height="150" as="geometry" />
+    </mxCell>
+    <mxCell id="ci_wf" value="&lt;b&gt;ci.yml &amp;amp; publish.yml&lt;/b&gt;&lt;br/&gt;npm run test:gates" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#9333ea;fontColor=#581c87;fontSize=11;" vertex="1" parent="grp_ci">
+      <mxGeometry x="40" y="54" width="260" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="ci_replay" value="&lt;b&gt;Trajectory Replay Gate&lt;/b&gt;&lt;br/&gt;trajectory-replay.gate.test.ts&lt;br/&gt;5 sanitized .jsonl fixtures (100% pass)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9d5ff;strokeColor=#7e22ce;fontColor=#581c87;fontSize=11;" vertex="1" parent="grp_ci">
+      <mxGeometry x="420" y="54" width="380" height="70" as="geometry" />
+    </mxCell>
+    <mxCell id="ci_bound" value="&lt;b&gt;Module-Boundary Gate&lt;/b&gt;&lt;br/&gt;module-boundaries.gate.test.ts&lt;br/&gt;5 static rules · 1,682 files · 0 violations" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e9d5ff;strokeColor=#7e22ce;fontColor=#581c87;fontSize=11;" vertex="1" parent="grp_ci">
+      <mxGeometry x="920" y="54" width="380" height="70" as="geometry" />
+    </mxCell>
+
+    <!-- Edges -->
+    <mxCell id="e_ui_jobs" value="chat:jobAction / Refresh" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_ext" source="ext_ui" target="ext_jobs">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e_host_jobs" value="start / resume" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="grp_ext" source="ext_host" target="ext_jobs">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e_host_bridge" value="approvalHook + execute" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1d4ed8;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_ext" source="ext_host" target="ext_bridge">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="e_bridge_mcp" value="HTTP POST /mcp&#xa;(JSON / SSE)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0f172a;strokeWidth=2;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ext_bridge" target="be_mcp">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="530" y="570" />
+          <mxPoint x="530" y="192" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_be_mcp_ing" value="dispatch" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16a34a;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_be" source="be_mcp" target="be_ingest">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e_be_adm_bkp" value="JobRunner" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#15803d;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_be" source="be_admin" target="be_backup">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e_be_adm_drn" value="plan / apply" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#15803d;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.75;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_be" source="be_admin" target="be_drain">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="e_jobs_disk" value="checkpoint&#xa;per item" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ca8a04;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.25;entryX=0;entryY=0.5;" edge="1" parent="1" source="ext_jobs" target="db_jobs">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="510" y="288" />
+          <mxPoint x="510" y="80" />
+          <mxPoint x="1150" y="80" />
+          <mxPoint x="1150" y="205" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e_ing_pg" value="SQL / SHA-256" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#a16207;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.25;" edge="1" parent="1" source="be_ingest" target="db_pg">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e_drn_pg" value="VECTOR_EMBEDDING" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#a16207;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.25;entryX=0;entryY=0.75;" edge="1" parent="1" source="be_drain" target="db_pg">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="1140" y="553" />
+          <mxPoint x="1140" y="403" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e_bkp_dump" value="spawn pg_dump -Fc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ca8a04;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="be_backup" target="db_dump">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="720" y="655" />
+          <mxPoint x="1165" y="655" />
+          <mxPoint x="1165" y="516" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e_dump_dir" value="write .dump" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ca8a04;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="grp_db" source="db_dump" target="db_bkpdir">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="e_ci_1" value="runs" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9333ea;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="grp_ci" source="ci_wf" target="ci_replay">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e_ci_2" value="runs" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9333ea;strokeWidth=1.5;labelBackgroundColor=#ffffff;fontSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="grp_ci" source="ci_replay" target="ci_bound">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

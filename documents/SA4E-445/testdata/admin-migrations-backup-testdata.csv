@@ -1,0 +1,18 @@
+test_case_id,method_or_ui,endpoint_or_component,payload_or_state,expected_http_code,expected_error_or_result,description
+UT-17,unit,VectorDrainExecutor,"limit=50, skipped=120, candidates.all=120",n/a,"plan warns 50 of 120 (70 remain); apply logs 70 remaining",Bounded v467-vector-drain remaining counts
+IT-06,integration,snapshot-retention,"4 READY (1 active), 2 BUILDING (30h & 2h)",n/a,"keeps 2 newest READY + active; prunes 30h BUILDING",code_index_snapshot retention policy (BR-16)
+IT-07,DELETE,/api/admin/migrations/backup/bkp-stale-001,"audit throws AUDIT_FAILED",200/defect,"DELTA-03: row deleted before audit write; fix audit-first",BACKUP_DELETE ordering (BR-15 / DELTA-03)
+IT-08,integration,VectorDrainExecutor,"15 pending VECTOR_EMBEDDING, limit=10",n/a,"run1: 10 done / 5 left; run2: 5 done / 0 left",Real DB bounded vector drain
+IT-09,GET,/api/admin/migrations/audit/verify,"intact chain vs tampered entry #2",200,"ok:true then broken chain index/reason",Tamper-evident audit hash-chain verify
+E2E-API-01,GET/POST,/api/admin/migrations*,"no JWT / READER / bad CSRF / impersonated / 31st req",401/403/429,"Cache-Control: no-store on all; guards enforced",Admin auth/CSRF/Origin/rate-limit guards (BR-13)
+E2E-API-02,GET,/api/admin/migrations & /backup,"valid RBAC_MANAGE JWT",200,"target, setting, migrations[], backupDir, history[], availableFiles[]",Read routes contract
+E2E-API-03,POST,/api/admin/migrations/backup/trigger,"{} on PG (x2 concurrent) & SQLite",202/409,"202 backup-* SSE live progress; 409 JOB_RUNNING; SQLite 409 TRIGGER_UNAVAILABLE",Async pg_dump backup trigger
+E2E-API-04,POST,/api/admin/migrations/backup/hash,"test-backup.dump / empty fileName",200/400,"64-hex sha256 + sizeBytes / VALIDATION_FAILED",Backup SHA-256 hash endpoint
+E2E-API-05,POST,/api/admin/migrations/backup/record,"valid sha256 / 0x64 sha256",200/422,"backupId + BACKUP_RECORD / CHECKSUM_MISMATCH",Operator backup record verification
+E2E-API-06,DELETE,/api/admin/migrations/backup/:backupId,"bkp-stale-002 / nonexistent-id",200/403*,"200 deleted; BUG: nonexistent returns 403 instead of 404 (ConsoleError.ts)",Stale backup delete & NOT_FOUND bug
+E2E-API-07,POST,/api/admin/migrations/:id/{plan,verify,apply,rollback/*} & /cancel,"no backup prod / m010 rollback / active job",200/405/412,"412 BACKUP_REQUIRED; 405 ROLLBACK_NOT_SUPPORTED; 200 JOB_CANCEL",Full migration lifecycle & cancel API
+E2E-UI-03,Playwright,ConfirmDialog,"<select> database dropdown",n/a,"Confirm apply disabled until target.database selected",DB dropdown confirmation (66b89d5f)
+E2E-UI-04,Playwright,ConfirmDialog,"apply returns 412 BACKUP_REQUIRED",n/a,"Dialog stays open; inline [role=alert] ErrorBox shown",Keep dialog open on apply fail (3acd2db1)
+E2E-UI-05,Playwright,BackupPanel & BackupDialog,"missing file + available .dump",n/a,"yellow missing badge; Remove deletes stale; Compute SHA-256 fills hash",Missing badge, stale delete & hash UI (a523cb0f)
+E2E-UI-06,Playwright,JobPanel & PlanPanel,"v467-vector-drain + backup job",n/a,"warning shows remaining vector tasks; live Step/MB/elapsed logTail",Live pg_dump & vector drain UI (fcac64db)
+SIT-03,manual,Docker backend + pg_dump,"postgresql-client in container",manual,"Live PG version/MB/elapsed streamed; *.dump GET returns 404",Real container pg_dump streaming check

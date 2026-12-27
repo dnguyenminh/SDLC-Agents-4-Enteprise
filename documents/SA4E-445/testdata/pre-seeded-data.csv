@@ -1,0 +1,14 @@
+id,entity_type,name,role_or_status,scope_or_engine,key_value,description
+admin-001,user,admin@example.com,RBAC_MANAGE,active,non-impersonated,Primary platform admin actor for /api/admin/migrations tests
+admin-imp-001,user,impersonated@example.com,RBAC_MANAGE,impersonating,true,Impersonated admin session — must be rejected on mutating routes (403)
+reader-001,user,reader@example.com,READER,active,allowedServers=['*'],Standard reader — denied on admin migrations; tests DELTA-04 global MCP scope
+job-seed-001,durable_job,kb-index-orphaned-01,paused,kb-doc-index,cursor=4/10,Orphaned paused job persisted on disk for cancel/resume tests
+bkp-seed-001,migration_backup,sa4e_20261227.dump,on-disk,postgresql,sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,Valid recorded backup present in MIGRATION_BACKUP_DIR
+bkp-stale-001,migration_backup,missing_20261201.dump,missing,postgresql,size=1048576,Stale DB backup record with file absent from disk (IT-07 / E2E-UI-05)
+bkp-stale-002,migration_backup,missing_20261202.dump,missing,postgresql,size=2097152,Stale DB backup record for E2E-API-06 DELETE test
+mcp-seed-001,mcp_server,code-intel-global,connected,global,no_project_id,Global MCP server row without project_id (BR-17)
+mem-seed-001,knowledge_entry,doc-brd-445,WORKSPACE,proj-1,sha256=match,Unchanged BRD entry for SHA-256 skip test (UT-15 / IT-02)
+mem-seed-002,knowledge_entry,branch-secret-note,WORKSPACE,proj-1,sk-live-secret123,Branch-local entry containing secret token for SA4E-481/SEC-11 test (UT-18)
+snap-active-001,code_index_snapshot,snap-r-oldest,READY,proj-1,referenced_by=repository_ref_index_state,Oldest READY snapshot protected from retention pruning (IT-06)
+snap-build-old,code_index_snapshot,snap-b-30h,BUILDING,proj-1,age_hours=30,Stale BUILDING snapshot > 24h — must be pruned (IT-06)
+snap-build-new,code_index_snapshot,snap-b-2h,BUILDING,proj-1,age_hours=2,Recent BUILDING snapshot <= 24h — must be kept (IT-06)

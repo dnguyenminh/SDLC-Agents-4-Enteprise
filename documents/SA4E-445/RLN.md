@@ -8,15 +8,16 @@
 
 | Field | Value |
 |-------|-------|
-| Release Version | **1.55.21** |
-| Release Date | **2026-12-05** |
+| Release Version | **1.56.0** (RLN **v1.4** — prior `1.55.21` / v1.0–v1.3 history preserved intact below) |
+| Release Date | **2026-12-27** |
 | Jira Ticket | **SA4E-445** |
-| Release Round | Vòng 2.5 — sau UAT live thật của Vòng 2 (mốc `scorecard-r2.json`, `H = 38.34`, `ΔH = +5`, `recommendation = ROLLBACK`) |
-| Artifact | `extension/sdlc-agents-4-enterprise-1.55.21.vsix` |
-| Bundle | `out/extension.js` — repo **=** bản đã cài trong Kiro (byte-exact) |
-| Deploy State | VSIX **đã được cài tự động** (`kiro --install-extension … --force`) — cần `Developer: Reload Window` |
+| Branch / HEAD | `SA4E-445` (`HEAD = b7e0dffd`) |
+| Extension Version | `extension/package.json` = `"1.56.0"` (**unchanged** — no bump, no merge to main, no push, no tag) |
+| Related DPG | [DPG.md](DPG.md) (`v1.56.0`) |
+| Related TDD | [TDD.md](TDD.md) (`v1.56.1`) |
+| Security Report | [SECURITY-REPORT.md](SECURITY-REPORT.md) (Delta Review `DELTA-01`..`DELTA-10` + `SA4E-481/SEC-11`) |
 | Author | DevOps Agent |
-| Status | Released — chờ reload + đo lại `scorecard-r3.json` |
+| Status | Ready for Pre-Release Review (see `DPG.md` §7.5 Security Blockers) |
 
 ---
 
@@ -28,6 +29,7 @@
 | 1.1 | 2026-12-05 | DevOps Agent | Phát hành **Vòng 2.5** (5 mục): G2 measurement harness claim-aware · Coverage Scope Batch · pxVal false-rejection fix · coordinator/QA polish (dòng ngôn ngữ + claim citation + qa lens) · mem_search compaction 2 tầng · sửa regression ngân sách prompt leaf 16K |
 | 1.2 | 2026-12-05 | SM (vòng vá 4 do SM tự triển khai) | Phát hành **vá 4 + gói chốt cuối**: mem_search compaction 2 tầng (quyết định động theo ngân sách) · dòng ngôn ngữ chốt ở **cuối cùng** báo cáo + cấm đưa scope sạch vào GAPS · format scope batch gọn · finding-citations example-intro · 3 bug hạ tầng (citation false-negative · VERIFIED dán nhãm · role affinity giao nhầm production code cho qa-agent) |
 | 1.3 | 2026-12-06 | SM | **Pre-UAT Gate — vòng 2 (3 false-PASS mới, sửa đúng gốc + mutation proof + auto-gate)**: xem §11 |
+| 1.4 | 2026-12-27 | DevOps Agent | **Release `1.56.0` Post-Merge Delta (`HEAD b7e0dffd`)**: durable background jobs & Chat Jobs UI (`b7e0dffd`), `McpBridge` Accept + SSE (`53c235e9`/`c3907372`), inline KB ingest & SHA-256 skip, Admin Migrations Console (15 routes, `postgresql-client` `4061270e`, retention `8ddf70d2`, `v467-vector-drain` `fcac64db`), V10 PG FK indexes (`40fdd5bc`), `mcp_servers` global decoupling (`c78a31c3`), canonical `m010` checksum restored (`336d898d`), `test:gates` wired into CI/publish (`4b8811c7`), known defects & security blockers summary. |
 
 ---
 
@@ -901,3 +903,52 @@ Vòng 6 mở đầu bằng việc **soi thẳng 21 transcript worker + 2 transcr
 **Kết quả r4 (đã đo) — ngưỡng hard‑gate đã đạt, H vẫn dưới ngưỡng ship:** **19/19 tiêu chí gate PASS, 0 FAIL** (ANTI‑CHEAT 4/4 · HARD GATE 13/13 · REGRESSION 2/2 — xem §15.8) và `G4=89%` **≥ 85 % ⇒ vòng 6 ĐẠT được ngưỡng hard‑gate G4** (vòng 5 / r3 chỉ **78 %** ở mẫu A và **73 %** ở mẫu B ⇒ gate FAIL cả hai mẫu; vòng 6 = **8/9 worker sạch**). Nhưng **G2=0** (không trích đúng dòng vàng) · **G3=25** (metScopes 1/4, userMetScopes 0/4) · **G5=22,5 s** vẫn **dưới target** ⇒ **H(s)=38,51**, `ΔH=+0,17`, `penalty=0`, `recommendation=PROGRESS`, **`shipReady=false`** ⇒ **nguyên nhân vẫn là giới hạn của model 9.2B** (không trích đúng dòng vàng + worker tự kết `FINDINGS: 0`), **KHÔNG** phải hồi quy của vòng 6 ⇒ **cần model mạnh hơn** (và context rộng hơn) cho bước UAT đầy đủ. Ngoài ra **1 worker còn `[INCOMPLETE SYNTHESIS]`** (XML repair triggered=1, rescued=0 — worker `6ad5ec42`) ⇒ **G4=89 % (8/9)**; guard/ledger đã sạch tuyệt đối (`guardAbort=0`, `EPERM=0`, `dupRead` 17 → 6).
 
 **GHI CHÚ SỐ TIÊU CHÍ:** các câu **"16/16"** ở §10 của `RLN.md` là số **ĐÚNG của gate THỜI ĐÓ** (4 ANTI‑CHEAT + 11 HARD GATE + 1 REGRESSION **SKIP** = **16 tiêu chí**; lúc đó chưa có `G1B` / `G4` trong HARD GATE) — **KHÔNG được đổi thành 19/19**; gate hiện tại (vòng 6, tag `preuat-qwen16k-r4`) có **19 tiêu chí** (xem §15.8).
+
+---
+
+## v1.4 — Release 1.56.0 Post-Merge Delta (HEAD b7e0dffd, 2026-12-27)
+
+> **Preservation Note:** All prior release history (`v1.0`–`v1.3`, `§1`–`§15` covering `1.55.21` and Pre-UAT rounds 2–6) is preserved verbatim above. This section records the `v1.56.0` post-merge delta on branch `SA4E-445` through `HEAD = b7e0dffd` (`extension/package.json` remains `"1.56.0"` — no bump, no merge to `main`, no push, no tag).
+
+### What's New (User-Facing Changes)
+
+1. **Durable Background Jobs & Live Chat Jobs UI (`4b8811c7`, `6b078d64`, `c529fab3`, `6e558084`, `b7e0dffd`):**
+   - Long-running `kb_batch_index` operations persist atomic per-item checkpoints under `.pi/jobs/<jobId>.json` with cooperative **Pause / Resume / Cancel** (including cancelling paused or orphaned jobs at `6e558084`) and a **Clear finished** action (`654a0c71`).
+   - Chat Jobs Banner, sidebar summary, and popup (`b7e0dffd`) now display honest `displayStatus` (`failed` / `completed with errors`), grouped error counts (`errorGroups`), **and** failed file names (`recentErrors`) simultaneously.
+2. **Admin Migrations Console & Backup Management (`a523cb0f`, `3acd2db1`, `66b89d5f`, `fcac64db`, `8ddf70d2`):**
+   - Database selector dropdown in the migration apply confirmation dialog (`66b89d5f`), keeping the dialog open with inline errors on failure (`3acd2db1`).
+   - Production Docker image now bundles `postgresql-client` (`4061270e`) so the **Create backup** button runs live `pg_dump -Fc` with streaming progress.
+   - Missing backup files are marked in the UI with stale DB record removal (`BACKUP_DELETE` audit action, `a523cb0f`).
+   - Bounded `v467-vector-drain` reports the exact remaining pending `VECTOR_EMBEDDING` task count after both `plan` and `apply` (`fcac64db`).
+3. **Branch / Worktree RAG Isolation (`SA4E-481`, `06fd92c2`, `336d898d`):**
+   - Code and document RAG indexing isolated by git branch/worktree (`ref_name`) while preserving backward compatibility for legacy `ref_name IS NULL` entries. Cross-reference: [../SA4E-481/DPG.md](../SA4E-481/DPG.md).
+4. **Reliable KB Document Ingest & Incremental Indexing (`27855728`, `b8ea631b`, `ddf02141`, `be816514`):**
+   - Inline content ingest bypasses server allowlist for disk reads, lifts the `content_base64` parameter cap to `20 MB` (`~15 MB` raw) for full documents, skips unchanged files via SHA-256 (`ddf02141`), and unwraps soft MCP denials instead of faking success (`be816514`).
+
+### Technical Changes
+
+| Area | Commits | Summary |
+|------|---------|---------|
+| **Durable Jobs & UI** | `4b8811c7`, `6e558084`, `b7e0dffd` | Headless `durable-job-{store,runner,registry}.ts`, `kb-doc-index-job.ts`, `chat-jobs-ui.js` (`displayStatus`, `renderErrorGroups`, always-visible `recentErrors`). |
+| **MCP Bridge & Approval** | `53c235e9`, `c3907372`, `0f2681c3`, `3da00b89`, `9ba30037` | `McpBridge.listTools()` sends `Accept: application/json, text/event-stream` (prevents HTTP 406) and parses `text/event-stream` SSE responses; blocks recursive discovery meta-tools inside `execute_dynamic_tool`; fail-closed chained approval hook. |
+| **Database & Migrations** | `336d898d`, `40fdd5bc`, `c78a31c3`, `fcac64db` | Canonical `010-add-knowledge-chunk-ddl.ts` checksum restored (`ref_name` moved to `ensureRefIsolationSchema`); 10 idempotent V10 PostgreSQL FK-covering indexes in `migration-v10-fk-indexes-pg.ts`; `mcp_servers.project_id` dropped + `UNIQUE INDEX idx_mcp_servers_name`; bounded `v467-vector-drain`. |
+| **Backup & Retention** | `4061270e`, `8ddf70d2`, `a523cb0f` | `postgresql-client` installed in `backend/Dockerfile` (`production` stage); snapshot retention policy (`keepReady=2`, `staleBuildingHours=24`); `DELETE /api/admin/migrations/backup/:backupId` (DB row only, never deletes disk files). |
+| **CI / Quality Gates** | `4b8811c7` | `npm run test:gates` (`test:replay` + `test:boundaries`) wired into `.github/workflows/ci.yml` and `.github/workflows/publish.yml`. |
+
+### Known Issues & Pre-Release Security Blockers
+
+| Severity | ID / Area | Description | Status / Mitigation |
+|----------|-----------|-------------|---------------------|
+| 🟠 High | **`SA4E-481 / SEC-11`** | `promoteEntry` (`WORKSPACE → PROJECT`) lacks secret/PII scan or masking gate | **Pre-release blocker** — see [DPG.md](DPG.md) §7.5 |
+| 🟡 Medium | `DELTA-01`..`DELTA-05` | Inline `file_path` spoofing/eviction (`DELTA-01`), `20 MB` base64 amplification + nested bypass (`DELTA-02`), `BACKUP_DELETE` audit-after-delete ordering (`DELTA-03`), global `mcp_servers` `allowedServers: ['*']` blast radius (`DELTA-04`), optional `projectId` on `promoteEntry`/`demoteEntry` (`DELTA-05`) | Tracked in [SECURITY-REPORT.md](SECURITY-REPORT.md) |
+| 🔵 Low / ℹ️ Info | `DELTA-06`..`DELTA-10` | Degenerate base64 fallback, direct `checkApproval` fail-open, `mcp_servers` duplicate-name boot risk (`DELTA-08`), unawaited `cancelDurableJob` race, stale docstrings | Tracked in [SECURITY-REPORT.md](SECURITY-REPORT.md) |
+| 🔵 Defect | `ConsoleError.ts` | `NOT_FOUND` is missing from `CONSOLE_ERROR_STATUS`, so `DELETE /api/admin/migrations/backup/:backupId` returns HTTP **`403`** instead of `404` for unknown IDs | Follow-up fix (`NOT_FOUND: 404`) |
+| ℹ️ Ops | Docker `/dev/shm` | `backend/docker-compose.yml` does not set `shm_size` on `postgres` | **Operational recommendation:** configure `shm_size: 256m` or `512m` in deployment override |
+
+### Migration & Deployment Notes
+
+- **`AUTO_MIGRATE_DDL`** defaults **OFF** (fail-closed opt-in DDL-only boot hook).
+- **Mandatory pre-boot check (`DELTA-08`):** verify `mcp_servers` has zero duplicate `name` rows across legacy `project_id` values before startup creates `UNIQUE INDEX idx_mcp_servers_name`.
+- **Mandatory backup:** execute `pg_dump -Fc` before migration and keep the dump intact until verification completes.
+- **Step-by-step runbook & rollback:** see [DPG.md](DPG.md).
+- **Diagram status:** `diagrams/deployment-flow.drawio` and `diagrams/rollback-flow.drawio` created and XML-validated (bare `<mxGraphModel>`, 0 self-closing edges); PNG CLI export pending outside sandbox (`draw.io.exe` exited 1 inside sandbox).
