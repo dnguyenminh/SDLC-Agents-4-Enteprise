@@ -58,7 +58,9 @@ COPY package.json package-lock.json ./
 # `npm install` instead of `npm ci`: git dependencies (tree-sitter-jsp) are
 # not supported by `npm ci` in non-interactive Docker builds. `npm install`
 # still respects lockfile versions for non-git deps (BR-03 hermeticity).
-RUN npm install --omit=dev --no-audit --no-fund
+RUN npm install --omit=dev --no-audit --no-fund \
+ && npm install --no-save --omit=dev --no-audit --no-fund cross-spawn@7.1.1 \
+ && node -e "const v=require('./node_modules/cross-spawn/package.json').version; if(v!=='7.1.1')throw new Error('expected cross-spawn@7.1.1, got '+v);"
 
 # -----------------------------------------------------------------------------
 # build — compile TypeScript -> dist/. Full (dev) dependency set.

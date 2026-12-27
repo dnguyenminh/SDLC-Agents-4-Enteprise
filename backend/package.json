@@ -129,6 +129,7 @@
     "sqlite3": "^6.0.1",
     "tree-sitter": "^0.25.1",
     "undici": "6.29.1",
+    "cross-spawn": "7.1.1",
     "web-tree-sitter": "^0.26.9",
     "zod": "4.6.6"
   },
