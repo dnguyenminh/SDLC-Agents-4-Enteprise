@@ -2,7 +2,7 @@
 
 > **Dành cho:** Developer dùng extension **SDLC Agents 4 Enterprise** trong VS Code / Kiro và Admin dùng **Migrations Console**  
 > **Phiên bản:** 1.56.0 · **Branch:** `SA4E-445` (`HEAD = b7e0dffd`) · **Ticket:** SA4E-445  
-> **Trạng thái ảnh chụp:** Đã đính kèm **4 ảnh chụp thật** từ bản build 1.56.0 đang chạy (Chat Jobs banner/popup, Admin Migrations dropdown + inline error, Record verified backup dialog). Riêng thẻ In-Chat Approval (5 nút) chỉ xuất hiện khi có tool động cần phê duyệt trong phiên chat thật.
+> **Trạng thái ảnh chụp:** Đã đính kèm đầy đủ **5/5 ảnh chụp thật** từ bản build 1.56.0 đang chạy (Chat Jobs banner/popup, thẻ In-Chat Approval 5 nút, Admin Migrations dropdown + inline error, Record verified backup dialog).
 
 Bản **1.56.0** bổ sung khả năng chạy **Batch Index** bền vững ngay trong Chat Panel (có Pause/Resume/Cancel và báo lỗi chi tiết), tự bỏ qua tài liệu không đổi bằng **SHA-256**, thẻ phê duyệt **In-Chat Approval** cho dynamic tools, **Admin Migrations Console & Backup** an toàn hơn, quản lý **MCP Servers toàn cục**, và lưu ý phân tách dữ liệu RAG theo nhánh Git (`SA4E-481`).
 
@@ -79,7 +79,7 @@ Từ bản 1.56.0, hệ thống kiểm tra nội dung file bằng mã băm **SHA
 
 Trước đây, khi AI agent gọi một dynamic tool có khả năng thay đổi dữ liệu hoặc chưa có trong danh sách đọc an toàn, yêu cầu sẽ bị từ chối cứng. Nay extension hiển thị một **thẻ phê duyệt ngay trong khung chat** để bạn quyết định.
 
-`[SCREENSHOT REQUIRED: Chưa có instance Chat Panel đang chạy trong phiên subagent này; cần chụp thẻ In-Chat Approval với 5 nút Allow once / Allow in this chat session / Allow in this workspace / Allow in all workspaces / Deny trên bản build 1.56.0.]`
+![Thẻ In-Chat Approval với 5 nút phê duyệt](diagrams/ui-ug-in-chat-approval.png)
 
 ### Key Elements — Thẻ phê duyệt trong Chat
 
