@@ -1,17 +1,17 @@
 {
   "mode": "dry-run",
-  "scanned": 2591,
+  "scanned": 2592,
   "migrated": 2010,
-  "skipped": 581,
+  "skipped": 582,
   "mismatch": 0,
   "skippedByReason": {
-    "hash_backend_signature_not_comparable": 581
+    "hash_backend_signature_not_comparable": 582
   },
   "mismatchByReason": {},
   "byType": {
     "ARCHITECTURE": 249,
     "REQUIREMENT": 425,
-    "CONTEXT": 1205,
+    "CONTEXT": 1206,
     "PROCEDURE": 312,
     "DECISION": 23,
     "LESSON_LEARNED": 37,
@@ -25,8 +25,8 @@
   },
   "checksumBefore": "sha256:b93ac718113af5d9b8a767871f2a786296402e81765524d01d81b20cfc40b0d8",
   "checksumAfter": "sha256:b93ac718113af5d9b8a767871f2a786296402e81765524d01d81b20cfc40b0d8",
-  "durationMs": 2103,
-  "measuredAt": "2026-12-18T20:24:53.680Z",
+  "durationMs": 613,
+  "measuredAt": "2026-12-25T06:32:36.747Z",
   "engine": {
     "pgVersion": "PostgreSQL 16.13 (Debian 16.13-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
     "pgMajor": 16,

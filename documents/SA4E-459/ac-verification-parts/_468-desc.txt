@@ -1,0 +1,64 @@
+h3. Tóm tắt
+Drain backlog task của KB (9.405 pending + 15.372 failed) và audit tính nhìn thấy của corpus. Hiện 15.372 task CODE_ENRICHMENT failed nằm im không ai đọc; 28.562 / 34.564 entry (82,7%) là WORKER_FINDING bị ẩn khỏi search mặc định.
+
+h3. Số liệu thật (PostgreSQL sa4e_db, 2026-12-15)
+|| Chỉ số || Giá trị ||
+| pending_tasks | 9.405 |
+| pending — TAG_ENRICHMENT | 5.158 |
+| pending — CODE_ENRICHMENT | 4.003 |
+| pending — VECTOR_EMBEDDING | 244 |
+| failed — CODE_ENRICHMENT | 15.372 |
+| knowledge_entries | 34.564 |
+| trong đó WORKER_FINDING | 28.562 (82,7%) |
+| citations / quality_scores / kb_promotion_queue | 0 / 0 / 0 |
+
+h3. Vấn đề (file:line)
+* {code}backend/src/modules/memory/engine/search-filter-sql.ts:78{code} — WORKER_FINDING bị loại khỏi search khi không chỉ định type
+* {code}backend/src/modules/memory/engine/core.ts:56{code} — comment xác nhận hành vi trên
+* {code}backend/src/modules/memory/__tests__/WorkerFindingFilters.it.test.ts:37-78{code} — test đang bảo vệ hành vi ẩn
+* {code}backend/src/modules/memory/engine/edge-on-ingest.ts:152-205{code} — backfill theo lô đã có sẵn, dùng lại được
+* {code}backend/src/admin/services/kb-admin.service.ts:31-44{code} — luồng duyệt promotion queue đã có code
+
+h3. Scope
+h1. Phân loại nguyên nhân 15.372 failed CODE_ENRICHMENT theo error signature, đưa ra báo cáo trước khi xử lý; sửa *root cause*, không retry mù.
+h1. Drain 9.405 pending task theo lô, kiểm soát concurrency để không giật DB; ưu tiên VECTOR_EMBEDDING vì đang chặn Hybrid RAG.
+h1. Dedupe task trùng theo (entry_id, task_type, content_hash) để không làm lại việc đã xong.
+h1. Backoff + dead-letter + metric cho task fail; mọi task fail sau này phải có lý do và số lần retry.
+h1. Audit corpus visibility: xác minh WORKER_FINDING ẩn mặc định là chủ ý (session-scoped), bảo đảm có đường truy cập _có chủ đích_ (type filter + source prefix) và tài liệu hóa trong mô tả tool, không rò rỉ session khác.
+h1. Metric CLI hoặc endpoint: pending / failed theo task_type, tổng entry theo type, tỷ lệ corpus searchable, số entry có vector.
+h1. Chạy drain thử trên test stack {code}sa4e-test{code}; nếu đụng DB prod thì {code}npm run db:backup{code} trước.
+
+h3. Quyết định đã chốt (SM/user — 2026-12-16)
+* _R9: ĐỒNG Ý_ — được phép thay đổi chính sách hiển thị {code}WORKER_FINDING{code} trong KB search. Rủi ro R9 trong plan được đóng.
+* Ràng buộc đi kèm (do SM chốt, không tự ý nới):
+h1. _Mặc định hành vi cũ giữ nguyên_ cho tới khi có số đo impact — thay đổi phải qua cờ/tùy chọn tường minh, không bật đại trà.
+h1. *Session isolation không được nới*: WORKER_FINDING mở ra phải vẫn scoped theo session, không lẫn session khác.
+h1. Phải đo impact (recall / noise ratio / latency) trước khi đề xuất bật mặc định; kết quả đo ghi vào báo cáo evidence.
+h1. Thay đổi phải *tương thích ngược*: client cũ gọi {code}mem_search{code} không truyền cờ → hành vi không đổi.
+
+h3. Acceptance Criteria
+h1. AC-B.1 Có báo cáo phân loại lỗi của 15.372 failed CODE_ENRICHMENT trước khi xử lý: nhóm lỗi, số lượng, ví dụ đại diện.
+h1. AC-B.2 failed CODE_ENRICHMENT về 0 sau khi sửa root cause; _không_ xử lý bằng cách xóa dòng failed để làm xanh số liệu.
+h1. AC-B.3 pending task về 0 hoặc dưới ngưỡng thống nhất với SM, kèm log drain.
+h1. AC-B.4 Drain idempotent: chạy lại không tạo task trùng, không sinh enrichment trùng lặp.
+h1. AC-B.5 Task lỗi đi vào dead-letter có lý do + số lần retry, và có metric đếm theo nhóm lỗi.
+h1. AC-B.6 Audit corpus visibility: báo cáo tỷ lệ entry searchable theo type; test chứng minh yêu cầu type filter trả đúng WORKER_FINDING và không lẫn session khác.
+h1. AC-B.7 Metric CLI hoặc endpoint chạy được trên DB thật, trả pending / failed theo task_type và entries theo type.
+h1. AC-B.8 Có test cho dedupe, backoff / dead-letter và visibility filter.
+h1. AC-B.9 Bằng chứng: log drain + ảnh chụp metric trước / sau, lưu tại {code}documents/KB-RAG-PIPELINE/evidence/phase-0-backlog/{code}
+h1. AC-B.10 Có tùy chọn tường minh để bật WORKER_FINDING trong {code}mem_search{code} (ví dụ cờ {code}include_worker_findings{code}); mặc định giữ nguyên hành vi hiện tại; client cũ không truyền cờ → kết quả không đổi (tương thích ngược).
+h1. AC-B.11 Khi bật cờ: trả đúng WORKER_FINDING và _không_ rò rỉ entry của session khác (giữ session isolation hiện có); có test chứng minh bằng dữ liệu nhiều session.
+h1. AC-B.12 Có số đo impact trước / sau khi bật cờ (recall, noise ratio, latency p95) trên tập truy vấn thật; báo cáo kèm khuyến nghị có/không nên bật mặc định — lưu tại {code}documents/KB-RAG-PIPELINE/evidence/phase-0-backlog/{code}
+
+h3. Out of scope
+* Bật WORKER_FINDING _mặc định_ toàn cục (chỉ audit + tài liệu hóa + cờ tường minh là phạm vi ticket này — bật mặc định cần số đo impact + phê duyệt SM riêng)
+* Reranker, CRAG, chunking (ticket riêng)
+
+h3. Dependencies
+* Không phụ thuộc phase nào, chạy song song được; nhưng nên chạy _sau_ khi SA4E-460 bỏ giới hạn cắt 4000 ký tự để embedding sinh ra đúng giá trị.
+
+h3. Definition of Done
+* AC-B.1 đến AC-B.9 pass
+* {code}npm run build{code} + {code}npm run test:unit{code} + {code}npm run lint:lines{code} xanh
+* Bằng chứng thật lưu {code}evidence/phase-0-backlog/{code}
+* KB sync: {code}mem_ingest_file{code} + {code}mem_ingest{code}

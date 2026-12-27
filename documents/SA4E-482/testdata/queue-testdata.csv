@@ -1,0 +1,27 @@
+test_case_id,tab_id,item_id,action,text,to_index,expected_queue_status,expected_error_code,expected_result,description
+TC-001,tab-a,q-001,auto_dequeue,Write unit tests for queue store,,active,,Q1 starts as Turn B with exact text/context/attachments; Q2 stays #1,Normal turn completion auto-dequeues head
+TC-004,tab-a,q-ui-1,queue_add,Follow up task,,active,,Enter while running dispatches chat:queueAdd; idle Enter dispatches chat:userMessage,Active vs idle composer mode switch
+TC-101,tab-a,q-stop-1,cancel_stream,Task A,,paused,,Queue paused (pauseReason=stopped) BEFORE cancelCurrentOnly; zero auto-dequeue,Stop pauses queue without running next item
+TC-102,tab-a,q-res-1,resume_idle,Task A,,active,,Resume while idle starts Q1 immediately; resume while running waits for turn exit,Resume paused queue idle vs running
+TC-201,tab-a,q-err-1,fatal_error,Next step,,paused,,Fatal turn error pauses queue with pauseReason=error,Error pause prevents cascading failures
+TC-202,tab-sub-1,q-sub-1,all_mutations,Forbidden,,paused,TAB_READONLY,All 10 inbound commands rejected on subagent worker tab,Subagent read-only host enforcement
+TC-301,tab-a,q-upd-1,update_omit_att,Updated text,,active,,Omitted attachments/context preserved; explicit [] clears them,Inline edit attachment preservation
+TC-302,tab-a,q-reord-1,reorder_and_send_next,Q3 to idx 1; Q2 sendNext,,active,INVALID_REORDER_INDEX,Valid reorder updates order; indices -1 and 5 rejected cleanly,Reorder and Send Next bounds check
+TC-303,tab-a,q-clr-1,clear_and_dispose,Clear tab-a,,active,,tab-a emptied & disposed; tab-b [Q3] untouched,Clear & disposeTab isolation
+TC-401,tab-a,q-cap-20,enqueue_20,Q-20,,active,,20th item accepted (MAX_QUEUE_PER_TAB=20),Queue capacity max valid boundary
+TC-401,tab-a,q-cap-21,enqueue_21,Q-21,,active,QUEUE_FULL,21st item rejected; draft preserved in composer,Queue capacity overflow boundary
+TC-403,tab-a,q-empty-1,enqueue_empty,   \n\t ,,active,INVALID_PAYLOAD,Whitespace-only with no attachments rejected; empty text with att-img-1 accepted,Empty payload validation
+TC-501,tab-a,q-panel-1,panel_crud,Q2 edited,,paused,,Queue (3) pill Waiting/Paused pause banner inline edit Clear confirm all match UI-SPEC,Queue Panel DOM CRUD
+TC-502,tab-sub-1,q-sub-ui,render_subagent,,,active,,#chat-input locked; #send/#steer/#queue/#queue-panel hidden; #stop-btn active,Subagent read-only lock in UI
+TC-503,tab-a,q-switch-1,tab_switch,Q1 Q2 on tab-a,,active,,Switching to tab-b hides queue; scoped workingStatus avoids flicker,Tab switch & workingStatus isolation
+TC-504,tab-a,q-vis-1,responsive_check,Resize >400px 360px 300px,,active,,Dark+ & Light+ legible >=12px; zero overflow at <=320px,Manual visual & responsive SIT
+TC-505,tab-a,q-live-1,live_f5_flow,Live multi-tool turn + steer + 2 queue + stop + resume,,active,,End-to-end UX works in Extension Development Host (F5),Manual live Extension Host SIT
+TC-506,tab-a,q-a11y-1,keyboard_focus,Tab order Shift+Enter Escape,,active,,Visible 2px focus ring; Escape cancels edit; all buttons labeled,Manual keyboard & accessibility SIT
+TC-601,tab-a,pbt-q-ops,random_ops,Generated enqueue/reorder/sendNext/remove,,active,,len<=20 unique IDs activeItemId excluded from items,PBT queue invariants
+TC-602,tab-a,pbt-iso-1,multi_tab_ops,Mutate tab-a only,,active,,tab-b snapshot remains byte-for-byte unchanged,PBT strict tab isolation
+TC-605,tab-a,dg-check-1,design_gate_run,chat-queue.css + index.html,,active,,PASS score>=0.80 zero HIGH/MEDIUM findings,Design Quality Gate check
+TC-702,tab-a,ws-tab-1,working_status_emit,Start complete error cancel resume,,active,,Every chat:workingStatus emission includes non-empty tabId,OI-02 workingStatus scoping check
+TC-703,tab-a,abort-1,cancel_current_vs_all,scopeA1 active scopeA2 queued scopeB1 active,,paused,,cancelCurrentOnly aborts scopeA1 only; tab:close calls cancelAll & disposes stores,TurnAbortRegistry split & tab:close cleanup
+TC-704,tab-a,q-race-1,mutate_started,Q1 activeItemId,,active,QUEUE_ITEM_ALREADY_STARTED,update/remove/reorder/sendNext on Q1 rejected cleanly; Q2 untouched,Atomic dequeue race guard
+TC-705,tab-a,q-dbl-1,double_send_next,Q3 sent twice to head,0,active,,Idempotent [Q3 Q1 Q2] with zero duplicates or errors,Double-click Send Next idempotency
+TC-801,tab-a,reg-1,idle_and_ksa240,Explain repository layout,,active,,chat-steering.js untouched; idle Enter sends chat:userMessage unchanged,Regression check for KSA-240 & idle chat

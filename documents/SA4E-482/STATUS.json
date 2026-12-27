@@ -1,0 +1,45 @@
+{
+  "ticket": "SA4E-482",
+  "title": "Chat Panel: Bổ sung thông tin cho turn đang chạy và thêm yêu cầu mới vào hàng đợi",
+  "autonomyLevel": "L3",
+  "humanGates": ["uat", "deployment", "merge_to_main"],
+  "currentPhase": "uat",
+  "jiraStatus": "In Review",
+  "kbStatus": "unavailable (HTTP 503: module 'memory' status is 'error')",
+  "phases": {
+    "requirements": { "status": "done", "file": "BRD.md", "version": 1, "completedAt": "2026-12-26T21:43:35Z", "diagrams": ["use-case.drawio", "business-flow.drawio"], "note": "PNG export blocked in sandbox (draw.io Chromium crash -2147483645)" },
+    "specification": { "status": "done", "file": "FSD.md", "version": 1.1, "completedAt": "2026-12-26T21:47:41Z", "diagrams": ["system-context.drawio", "sequence-steer-queue.drawio", "state-steer-queue.drawio"] },
+    "ui_design": { "status": "done", "file": "UI-SPEC.md", "version": 1, "completedAt": "2026-12-26T21:46:04Z", "diagrams": ["ui-chat-steer-queue.drawio"] },
+    "design": { "status": "done", "file": "TDD.md", "version": 1, "completedAt": "2026-12-26T21:50:31Z", "diagrams": ["architecture.drawio", "component.drawio", "class-diagram.drawio"] },
+    "feedback_loop": { "status": "done", "iterations": 0, "maxIterations": 5, "note": "No DISCREPANCY.md" },
+    "security_design_review": { "status": "done", "file": "SECURITY-REVIEW.md", "verdict": "Approve with conditions", "completedAt": "2026-12-26T21:52:12Z", "conditions": ["SEC-01", "SEC-02", "SEC-03", "SEC-04", "SEC-05", "SEC-06", "SEC-07", "SEC-08"] },
+    "test_planning": { "status": "done", "files": ["STP.md", "STC.md"], "review": "approved", "completedAt": "2026-12-26T21:54:15Z", "diagrams": ["test-coverage.drawio", "test-execution-flow.drawio"], "testCases": 38, "csvRows": 58 },
+    "implementation": { "status": "done", "completedAt": "2026-12-26T22:02:36Z", "testsPassed": "46/46", "tscErrors": 0, "designGateRunId": "run_1798322568881_kfbcqvep" },
+    "user_guide": { "status": "not_started", "file": "UG.md" },
+    "security_code_review": { "status": "done", "file": "SECURITY-ASSESSMENT.md", "verdict": "Approve with conditions", "risk": "Low", "completedAt": "2026-12-26T22:04:08Z", "fixedCount": "11/11", "minorFollowUps": ["NEW-01", "NEW-02", "NEW-03", "NEW-04", "NEW-05"] },
+    "testing": { "status": "done", "file": "TEST-REPORT-SA4E-482.md", "verdict": "PASS — Ready for UAT", "completedAt": "2026-12-26T22:04:27Z", "testsPassed": "46/46", "tscErrors": 0 },
+    "uat": { "status": "waiting_for_user", "pendingManualCases": ["TC-504", "TC-505", "TC-506", "TC-605"] },
+    "deployment": { "status": "not_started" }
+  },
+  "circuitBreaker": {
+    "phase_requirements": { "attempts": 0, "lastError": null, "state": "closed", "lastFailure": null, "cooldownUntil": null },
+    "phase_specification": { "attempts": 0, "lastError": null, "state": "closed", "lastFailure": null, "cooldownUntil": null },
+    "phase_ui_design": { "attempts": 0, "lastError": null, "state": "closed", "lastFailure": null, "cooldownUntil": null },
+    "phase_design": { "attempts": 0, "lastError": null, "state": "closed", "lastFailure": null, "cooldownUntil": null },
+    "phase_security_design_review": { "attempts": 0, "lastError": null, "state": "closed", "lastFailure": null, "cooldownUntil": null },
+    "phase_test_planning": { "attempts": 0, "lastError": null, "state": "closed", "lastFailure": null, "cooldownUntil": null },
+    "phase_implementation": { "attempts": 0, "lastError": null, "state": "closed", "lastFailure": null, "cooldownUntil": null },
+    "phase_user_guide": { "attempts": 0, "lastError": null, "state": "closed", "lastFailure": null, "cooldownUntil": null },
+    "phase_security_code_review": { "attempts": 0, "lastError": null, "state": "closed", "lastFailure": null, "cooldownUntil": null },
+    "phase_testing": { "status": "closed", "attempts": 0, "lastError": null, "state": "closed", "lastFailure": null, "cooldownUntil": null }
+  },
+  "tokenBudget": {
+    "dailyCap": 1500000,
+    "usedToday": 0,
+    "lastReset": "2026-12-26T21:40:00Z",
+    "warningThreshold": 0.8,
+    "mode": "normal"
+  },
+  "lastUpdated": "2026-12-26T21:40:00Z",
+  "lastCommentProcessed": null
+}

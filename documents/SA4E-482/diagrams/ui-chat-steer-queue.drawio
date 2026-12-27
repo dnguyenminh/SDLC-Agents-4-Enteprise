@@ -1,0 +1,219 @@
+<mxGraphModel dx="1280" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="960" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="SA4E-482 — Chat Panel Mid-Turn Steer &amp; FIFO Message Queue (Wireframe)" style="text;html=1;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+      <mxGeometry x="40" y="10" width="1200" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="panelA" value="A. Active Turn — Steer Bubbles, Waiting Queue &amp; Running Composer (Normal Tab)" style="swimlane;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;html=1;fontStyle=1;fontSize=12;rounded=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="50" width="560" height="870" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-header" value="SDLC Pipeline    [context: 42%]                                    ● connected" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;spacingLeft=10;fontSize=11;fontStyle=1;" vertex="1" parent="panelA">
+      <mxGeometry x="20" y="40" width="520" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-working" value="● Working — Turn A (running tool call)                                [Stop]  [Follow]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="panelA">
+      <mxGeometry x="20" y="80" width="520" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-msgs" value="Chat Transcript (#chat-messages)" style="swimlane;startSize=24;fillColor=#ffffff;strokeColor=#666666;html=1;fontSize=11;fontStyle=1;dashed=1;" vertex="1" parent="panelA">
+      <mxGeometry x="20" y="120" width="520" height="370" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-u1" value="USER (Turn A): Refactor queue store and add unit tests" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;align=left;spacingLeft=10;fontSize=11;fontStyle=1;" vertex="1" parent="a-msgs">
+      <mxGeometry x="20" y="30" width="480" height="36" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-tool" value="&gt; read_file adapter-turn-runner.ts   (running...)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="a-msgs">
+      <mxGeometry x="20" y="76" width="480" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-s1" value="STEER: &quot;Use strict TS types&quot;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="a-msgs">
+      <mxGeometry x="40" y="120" width="300" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-s1-b" value="Injected into turn" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;fontStyle=1;" vertex="1" parent="a-msgs">
+      <mxGeometry x="350" y="128" width="150" height="28" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-s2" value="STEER: &quot;Also check tab isolation&quot;  [📎 1]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="a-msgs">
+      <mxGeometry x="40" y="176" width="240" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-s2-b" value="Pending injection" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;fontStyle=1;" vertex="1" parent="a-msgs">
+      <mxGeometry x="290" y="184" width="130" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-s2-c" value="Cancel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;" vertex="1" parent="a-msgs">
+      <mxGeometry x="430" y="184" width="70" height="28" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-s3" value="STEER: &quot;Run lint after edit&quot;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="a-msgs">
+      <mxGeometry x="40" y="232" width="300" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-s3-b" value="Moved to queue" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;fontStyle=1;" vertex="1" parent="a-msgs">
+      <mxGeometry x="350" y="240" width="150" height="28" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-s4" value="STEER: &quot;[large image attachment]&quot;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5fe;strokeColor=#0288d1;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="a-msgs">
+      <mxGeometry x="40" y="288" width="230" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-s4-b" value="Not injected" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;fontStyle=1;" vertex="1" parent="a-msgs">
+      <mxGeometry x="280" y="296" width="100" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-s4-c" value="Queue" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;" vertex="1" parent="a-msgs">
+      <mxGeometry x="390" y="296" width="110" height="28" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-queue" value="FIFO Queue Panel (#queue-panel) — Collapsible Tray Above Composer" style="swimlane;startSize=24;fillColor=#dae8fc;strokeColor=#6c8ebf;html=1;fontSize=11;fontStyle=1;rounded=1;" vertex="1" parent="panelA">
+      <mxGeometry x="20" y="500" width="520" height="190" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-qh" value="▾ Queue (3)      [Waiting]                                         [Clear]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;spacingLeft=10;fontSize=11;fontStyle=1;" vertex="1" parent="a-queue">
+      <mxGeometry x="10" y="30" width="500" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-q1" value="#1  Run lint after edit  [steer fallback]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="a-queue">
+      <mxGeometry x="10" y="68" width="320" height="32" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-q1-a" value="[Edit]  [Del]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;" vertex="1" parent="a-queue">
+      <mxGeometry x="340" y="68" width="170" height="32" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-q2" value="#2  Write unit tests for queue store  [📎 1]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="a-queue">
+      <mxGeometry x="10" y="108" width="280" height="32" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-q2-a" value="[Edit] [↑] [Next] [Del]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;" vertex="1" parent="a-queue">
+      <mxGeometry x="300" y="108" width="210" height="32" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-q3" value="#3  Update FSD doc summary" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;spacingLeft=8;fontSize=10;" vertex="1" parent="a-queue">
+      <mxGeometry x="10" y="148" width="280" height="32" as="geometry"/>
+    </mxCell>
+    <mxCell id="a-q3-a" value="[Edit] [↑] [Next] [Del]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;" vertex="1" parent="a-queue">
+      <mxGeometry x="300" y="148" width="210" height="32" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-composer" value="Composer (#chat-input-area) — Running Turn" style="swimlane;startSize=24;fillColor=#f3e5f5;strokeColor=#9673a6;html=1;fontSize=11;fontStyle=1;rounded=1;" vertex="1" parent="panelA">
+      <mxGeometry x="20" y="700" width="520" height="150" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-input" value="Type to queue (Enter) or steer current turn (Ctrl+Enter)..." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="a-composer">
+      <mxGeometry x="10" y="34" width="500" height="50" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-tb-left" value="[#]  [📎]  [⇩]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;" vertex="1" parent="a-composer">
+      <mxGeometry x="10" y="96" width="110" height="36" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-stop" value="■ Stop" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;fontStyle=1;" vertex="1" parent="a-composer">
+      <mxGeometry x="130" y="96" width="70" height="36" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-model" value="Auto ▾ | Autopilot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;" vertex="1" parent="a-composer">
+      <mxGeometry x="210" y="96" width="110" height="36" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-steer-btn" value="Steer (Ctrl+↵)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=10;fontStyle=1;" vertex="1" parent="a-composer">
+      <mxGeometry x="330" y="96" width="90" height="36" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="a-queue-btn" value="Queue (↵)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;fontStyle=1;" vertex="1" parent="a-composer">
+      <mxGeometry x="430" y="96" width="80" height="36" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="panelB" value="B. Alternate States, Inline Edit, Subagent Lock &amp; Standards" style="swimlane;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;html=1;fontStyle=1;fontSize=12;rounded=1;" vertex="1" parent="1">
+      <mxGeometry x="660" y="50" width="580" height="870" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="b-paused" value="B1. Queue Paused State (After Stop / Fatal Error) &amp; Inline Edit" style="swimlane;startSize=24;fillColor=#fff2cc;strokeColor=#d6b656;html=1;fontSize=11;fontStyle=1;rounded=1;" vertex="1" parent="panelB">
+      <mxGeometry x="20" y="50" width="540" height="270" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="b-banner" value="⚠ Queue paused — turn was stopped. Pending items will NOT auto-run." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=left;spacingLeft=10;fontSize=11;fontStyle=1;" vertex="1" parent="b-paused">
+      <mxGeometry x="10" y="34" width="520" height="36" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="b-qh" value="▾ Queue (2)   [Paused]                              [Resume]   [Clear]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;spacingLeft=10;fontSize=11;fontStyle=1;" vertex="1" parent="b-paused">
+      <mxGeometry x="10" y="80" width="520" height="32" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="b-q1" value="#1  Write unit tests for queue store  [📎 1]      [Edit] [Del]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="b-paused">
+      <mxGeometry x="10" y="122" width="520" height="36" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="b-edit-wrap" value="#2  Inline Edit Mode" style="swimlane;startSize=22;fillColor=#e1f5fe;strokeColor=#0288d1;html=1;fontSize=10;fontStyle=1;rounded=1;" vertex="1" parent="b-paused">
+      <mxGeometry x="10" y="168" width="520" height="90" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-edit-input" value="Update FSD doc summary and review all ACs|" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0288d1;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="b-edit-wrap">
+      <mxGeometry x="10" y="30" width="350" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-save" value="Save" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;fontStyle=1;" vertex="1" parent="b-edit-wrap">
+      <mxGeometry x="370" y="36" width="65" height="32" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-cancel" value="Cancel" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" vertex="1" parent="b-edit-wrap">
+      <mxGeometry x="445" y="36" width="65" height="32" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="b-idle" value="B2. Idle State (tabRunning = false, Queue Empty)" style="swimlane;startSize=24;fillColor=#d5e8d4;strokeColor=#82b366;html=1;fontSize=11;fontStyle=1;rounded=1;" vertex="1" parent="panelB">
+      <mxGeometry x="20" y="340" width="540" height="140" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="b-idle-note" value="Queue Panel is HIDDEN (zero height) when queue.items.length === 0" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;dashed=1;" vertex="1" parent="b-idle">
+      <mxGeometry x="10" y="34" width="520" height="28" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-idle-in" value="Ask a question or describe a task..." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="b-idle">
+      <mxGeometry x="10" y="72" width="420" height="50" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-idle-send" value="Send ↑" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=1;" vertex="1" parent="b-idle">
+      <mxGeometry x="440" y="79" width="90" height="36" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="b-sub" value="B3. Subagent Worker Tab — Read-Only (SA4E-411)" style="swimlane;startSize=24;fillColor=#f8cecc;strokeColor=#b85450;html=1;fontSize=11;fontStyle=1;rounded=1;" vertex="1" parent="panelB">
+      <mxGeometry x="20" y="500" width="540" height="120" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-sub-in" value="Subagent tab — read-only (use Stop to cancel)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;align=left;spacingLeft=10;fontSize=11;dashed=1;" vertex="1" parent="b-sub">
+      <mxGeometry x="10" y="36" width="350" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-sub-stop" value="■ Stop" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;fontStyle=1;" vertex="1" parent="b-sub">
+      <mxGeometry x="370" y="40" width="75" height="36" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-sub-dis" value="Send (Off)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=10;" vertex="1" parent="b-sub">
+      <mxGeometry x="455" y="40" width="75" height="36" as="geometry"/>
+    </mxCell>
+    <mxCell id="b-sub-note" value="Steer &amp; Queue buttons disabled/hidden; Queue Panel hidden; host rejects mutations." style="text;html=1;align=left;fontSize=10;strokeColor=none;fillColor=none;" vertex="1" parent="b-sub">
+      <mxGeometry x="10" y="88" width="520" height="22" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="b-legend" value="Keyboard Shortcuts, Color Semantics &amp; Design Gate Checklist" style="swimlane;startSize=24;fillColor=#f3e5f5;strokeColor=#9673a6;html=1;fontSize=11;fontStyle=1;rounded=1;" vertex="1" parent="panelB">
+      <mxGeometry x="20" y="640" width="540" height="210" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="b-keys" value="Shortcuts (Active Turn)&#xa;• Enter → Queue item (safe default)&#xa;• Ctrl+Enter (Cmd+Enter on macOS) → Steer turn&#xa;• Alt+Enter → Steer turn (alt binding)&#xa;• Shift+Enter → Insert newline&#xa;• Esc → Cancel inline edit / close popup&#xa;&#xa;Shortcuts (Idle Turn)&#xa;• Enter → Send normal chat:userMessage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=10;" vertex="1" parent="b-legend">
+      <mxGeometry x="10" y="34" width="250" height="160" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="b-tokens" value="Semantic Badge → VS Code Token&#xa;• Injected → --vscode-charts-green&#xa;• Pending → --vscode-editorWarning-foreground&#xa;• Moved to queue → --vscode-editorInfo-foreground&#xa;• Not injected / Error → --vscode-errorForeground&#xa;• Primary CTA → --vscode-button-background&#xa;• Focus ring → --vscode-focusBorder&#xa;&#xa;Design Gate: No inline styles, ≥12px text,&#xa;4/8px spacing scale, native &lt;button&gt; + aria-label." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=10;" vertex="1" parent="b-legend">
+      <mxGeometry x="275" y="34" width="255" height="160" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e-s3-q1" value="fallback" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;endFill=0;dashed=1;strokeColor=#6c8ebf;fontSize=9;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="panelA" source="a-s3-b" target="a-q1-a">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="548" y="374"/>
+          <mxPoint x="548" y="584"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e-stop-pause" value="Stop pauses queue" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=classic;endFill=1;strokeColor=#b85450;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a-working" target="b-banner">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="630" y="145"/>
+          <mxPoint x="630" y="152"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+  </root>
+</mxGraphModel>

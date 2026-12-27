@@ -1,0 +1,179 @@
+<mxGraphModel adaptiveColors="auto" dx="1422" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1560" pageHeight="860" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="&lt;b&gt;SA4E-482 — State Machines: Steer Message &amp;amp; Queue Item Lifecycles&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontColor=#1a237e;" vertex="1" parent="1">
+      <mxGeometry x="300" y="15" width="940" height="35" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="box-steer" value="A. Steer Message State Machine (per steerId)" style="swimlane;startSize=32;fillColor=#f1f8e9;strokeColor=#2e7d32;strokeWidth=2;fontStyle=1;fontSize=13;html=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="70" width="690" height="720" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s-start" value="" style="ellipse;fillColor=#2e7d32;strokeColor=#1b5e20;html=1;" vertex="1" parent="box-steer">
+      <mxGeometry x="330" y="55" width="30" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s-pending" value="&lt;b&gt;pending&lt;/b&gt;&lt;br&gt;&lt;i&gt;Waiting for safe boundary&lt;/i&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#fff8e1;strokeColor=#f57f17;strokeWidth=2;fontSize=12;" vertex="1" parent="box-steer">
+      <mxGeometry x="235" y="140" width="220" height="65" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s-injected" value="&lt;b&gt;injected&lt;/b&gt;&lt;br&gt;&lt;i&gt;Applied inside active turn&lt;/i&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#e8f5e9;strokeColor=#2e7d32;strokeWidth=2;fontSize=12;" vertex="1" parent="box-steer">
+      <mxGeometry x="40" y="340" width="200" height="65" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s-moved" value="&lt;b&gt;moved_to_queue&lt;/b&gt;&lt;br&gt;&lt;i&gt;Promoted to queue head&lt;/i&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#e3f2fd;strokeColor=#1565c0;strokeWidth=2;fontSize=12;" vertex="1" parent="box-steer">
+      <mxGeometry x="255" y="340" width="190" height="65" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s-cancelled" value="&lt;b&gt;cancelled&lt;/b&gt;&lt;br&gt;&lt;i&gt;Cancelled before drain&lt;/i&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#eceff1;strokeColor=#546e7a;strokeWidth=2;fontSize=12;" vertex="1" parent="box-steer">
+      <mxGeometry x="470" y="340" width="190" height="65" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s-notinj" value="&lt;b&gt;not_injected&lt;/b&gt;&lt;br&gt;&lt;i&gt;Injection failed (retry/queue)&lt;/i&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffebee;strokeColor=#c62828;strokeWidth=2;fontSize=12;" vertex="1" parent="box-steer">
+      <mxGeometry x="235" y="510" width="220" height="65" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="s-end" value="" style="ellipse;shape=doubleEllipse;fillColor=#000000;strokeColor=#000000;html=1;" vertex="1" parent="box-steer">
+      <mxGeometry x="330" y="640" width="30" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="se1" value="chat:steerMessage" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="box-steer" source="s-start" target="s-pending">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="se2" value="safe boundary&lt;br&gt;drain success" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#2e7d32;exitX=0.2;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="box-steer" source="s-pending" target="s-injected">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="se3" value="turn ended&lt;br&gt;before drain" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#1565c0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="box-steer" source="s-pending" target="s-moved">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="se4" value="chat:cancelSteer&lt;br&gt;(before drain)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#546e7a;exitX=0.8;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="box-steer" source="s-pending" target="s-cancelled">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="se5" value="context overflow /&lt;br&gt;serialization error" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#c62828;exitX=0.05;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="box-steer" source="s-pending" target="s-notinj">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="20" y="172"/>
+          <mxPoint x="20" y="542"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="se6" value="user clicks Move to Queue" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;dashed=1;strokeColor=#1565c0;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="box-steer" source="s-notinj" target="s-moved">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="se7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="box-steer" source="s-injected" target="s-end">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="140" y="655"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="se8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="box-steer" source="s-cancelled" target="s-end">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="565" y="655"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="se9" value="spawns queued item" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#1565c0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="box-steer" source="s-moved" target="s-end">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="460" y="405"/>
+          <mxPoint x="460" y="610"/>
+          <mxPoint x="345" y="610"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="box-queue" value="B. Queue Item State Machine (per queueItemId)" style="swimlane;startSize=32;fillColor=#fff8e1;strokeColor=#f57f17;strokeWidth=2;fontStyle=1;fontSize=13;html=1;" vertex="1" parent="1">
+      <mxGeometry x="780" y="70" width="740" height="720" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="q-start" value="" style="ellipse;fillColor=#f57f17;strokeColor=#e65100;html=1;" vertex="1" parent="box-queue">
+      <mxGeometry x="355" y="50" width="30" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="q-queued" value="&lt;b&gt;queued&lt;/b&gt;&lt;br&gt;&lt;i&gt;Waiting FIFO (#1..#N)&lt;/i&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#e3f2fd;strokeColor=#1565c0;strokeWidth=2;fontSize=12;" vertex="1" parent="box-queue">
+      <mxGeometry x="265" y="130" width="210" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="q-editing" value="&lt;b&gt;editing&lt;/b&gt;&lt;br&gt;&lt;i&gt;Inline edit in UI&lt;/i&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#f3e5f5;strokeColor=#6a1b9a;strokeWidth=2;fontSize=12;" vertex="1" parent="box-queue">
+      <mxGeometry x="40" y="130" width="160" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="q-paused" value="&lt;b&gt;paused&lt;/b&gt;&lt;br&gt;&lt;i&gt;Held after Stop / Error&lt;/i&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e65100;strokeWidth=2;fontSize=12;" vertex="1" parent="box-queue">
+      <mxGeometry x="530" y="130" width="175" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="q-starting" value="&lt;b&gt;starting&lt;/b&gt;&lt;br&gt;&lt;i&gt;Atomic dequeue lock&lt;/i&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#fff9c4;strokeColor=#f9a825;strokeWidth=2;fontSize=12;" vertex="1" parent="box-queue">
+      <mxGeometry x="265" y="290" width="210" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="q-running" value="&lt;b&gt;running&lt;/b&gt;&lt;br&gt;&lt;i&gt;Executing as active turn&lt;/i&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#e8f5e9;strokeColor=#2e7d32;strokeWidth=2;fontSize=12;" vertex="1" parent="box-queue">
+      <mxGeometry x="265" y="425" width="210" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="q-completed" value="&lt;b&gt;completed&lt;/b&gt;&lt;br&gt;&lt;i&gt;Turn finished normally&lt;/i&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#e8f5e9;strokeColor=#1b5e20;strokeWidth=2;fontSize=12;" vertex="1" parent="box-queue">
+      <mxGeometry x="120" y="560" width="190" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="q-cancelled" value="&lt;b&gt;cancelled&lt;/b&gt;&lt;br&gt;&lt;i&gt;Deleted / Cleared / Stopped&lt;/i&gt;" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#eceff1;strokeColor=#546e7a;strokeWidth=2;fontSize=12;" vertex="1" parent="box-queue">
+      <mxGeometry x="430" y="560" width="210" height="60" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="q-end" value="" style="ellipse;shape=doubleEllipse;fillColor=#000000;strokeColor=#000000;html=1;" vertex="1" parent="box-queue">
+      <mxGeometry x="355" y="655" width="30" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="qe1" value="chat:queueAdd /&lt;br&gt;steer fallback" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="box-queue" source="q-start" target="q-queued">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="qe2" value="Edit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#6a1b9a;exitX=0;exitY=0.3;entryX=1;entryY=0.3;" edge="1" parent="box-queue" source="q-queued" target="q-editing">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="qe3" value="Save / Cancel edit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#6a1b9a;exitX=1;exitY=0.75;entryX=0;entryY=0.75;" edge="1" parent="box-queue" source="q-editing" target="q-queued">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="qe4" value="Pause / Stop / Error" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#e65100;exitX=1;exitY=0.3;entryX=0;entryY=0.3;" edge="1" parent="box-queue" source="q-queued" target="q-paused">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="qe5" value="Resume" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#2e7d32;exitX=0;exitY=0.75;entryX=1;entryY=0.75;" edge="1" parent="box-queue" source="q-paused" target="q-queued">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="qe6" value="atomic dequeue&lt;br&gt;(mutations blocked)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#f9a825;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="box-queue" source="q-queued" target="q-starting">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="qe7" value="runner started" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#2e7d32;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="box-queue" source="q-starting" target="q-running">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="qe8" value="normal exit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#1b5e20;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="box-queue" source="q-running" target="q-completed">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="qe9" value="Stop / Cancel" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#c62828;exitX=0.75;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="box-queue" source="q-running" target="q-cancelled">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="qe10" value="Remove / Clear" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#546e7a;exitX=0.85;exitY=1;entryX=0.85;entryY=0;" edge="1" parent="box-queue" source="q-paused" target="q-cancelled">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="679" y="500"/>
+          <mxPoint x="609" y="500"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="qe11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="box-queue" source="q-completed" target="q-end">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="215" y="670"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="qe12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="box-queue" source="q-cancelled" target="q-end">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="535" y="670"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+  </root>
+</mxGraphModel>

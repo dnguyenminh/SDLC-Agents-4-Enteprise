@@ -1,5 +1,5 @@
 {
-  "capturedAt": "2026-12-20T03:40:08.560Z",
+  "capturedAt": "2026-12-24T15:34:05.846Z",
   "database": "sa4e_db_uat",
   "note": "Real request/response of the shipped route stack (createKbVectorRoutes + jwtAuth) against the live UAT PostgreSQL sa4e_db_uat.",
   "requests": [
@@ -81,7 +81,7 @@
               "percentilesMeasured": true,
               "measuredAt": "2026-12-17T18:49:28.268Z"
             },
-            "measuredAt": "2026-12-20T03:40:08.923Z",
+            "measuredAt": "2026-12-24T15:34:07.758Z",
             "schema": {
               "ledger_version": 10,
               "live_version": 10,
@@ -90,10 +90,10 @@
               "reason_code": null
             },
             "chunk": {
-              "chunk_rows": 0,
-              "chunk_vectors": 0,
+              "chunk_rows": 16,
+              "chunk_vectors": 16,
               "chunk_dimension_mismatches": 0,
-              "chunk_distinct_models": 0,
+              "chunk_distinct_models": 1,
               "quarantined_chunks": 0
             }
           },
@@ -127,7 +127,7 @@
             },
             "annAvailable": true,
             "mode": "ann",
-            "probeLatencyMs": 39,
+            "probeLatencyMs": 20,
             "notes": [],
             "status": "healthy",
             "schema": {
@@ -138,10 +138,10 @@
               "reason_code": null
             },
             "chunk": {
-              "chunk_rows": 0,
-              "chunk_vectors": 0,
+              "chunk_rows": 16,
+              "chunk_vectors": 16,
               "chunk_dimension_mismatches": 0,
-              "chunk_distinct_models": 0,
+              "chunk_distinct_models": 1,
               "quarantined_chunks": 0
             }
           },

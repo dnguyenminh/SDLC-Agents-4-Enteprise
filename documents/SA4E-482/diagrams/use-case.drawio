@@ -1,0 +1,184 @@
+<mxGraphModel adaptiveColors="auto" dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="860" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="SA4E-482 — Use Case Diagram: Chat Panel Mid-Turn Steer &amp; Message Queue" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=16;fontStyle=1;fontColor=#1e293b;" vertex="1" parent="1">
+      <mxGeometry x="160" y="10" width="960" height="30" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="boundary" value="VS Code Extension — Chat Panel (Steer &amp; Queue Subsystem)" style="swimlane;startSize=32;rounded=1;fillColor=#f8fafc;strokeColor=#475569;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#0f172a;html=1;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="220" y="60" width="760" height="750" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="actor_user" value="Developer / User" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dae8fc;strokeColor=#2563eb;fontStyle=1;fontSize=12;fontColor=#1e3a8a;" vertex="1" parent="1">
+      <mxGeometry x="70" y="340" width="50" height="90" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="actor_engine" value="AI Engine /&#xa;SessionHost" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#d5e8d4;strokeColor=#16a34a;fontStyle=1;fontSize=12;fontColor=#14532d;" vertex="1" parent="1">
+      <mxGeometry x="1080" y="340" width="50" height="90" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_steer" value="UC-01: Send Mid-Turn Steer&#xa;(with text, context &amp; attachments)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.5;fontSize=11;fontStyle=1;fontColor=#1e3a8a;" vertex="1" parent="boundary">
+      <mxGeometry x="70" y="70" width="240" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_track_steer" value="UC-02: Track Steer Status&#xa;(Pending / Injected / Fallback)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#3b82f6;strokeWidth=1.5;fontSize=11;fontColor=#1e3a8a;" vertex="1" parent="boundary">
+      <mxGeometry x="430" y="70" width="240" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_inject" value="UC-03: Inject Steer at Safe&#xa;Turn Boundary (Step / Tool Call)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontSize=11;fontStyle=1;fontColor=#14532d;" vertex="1" parent="boundary">
+      <mxGeometry x="430" y="190" width="240" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_mode" value="UC-04: Choose Send Mode&#xa;(Steer vs Queue / Shortcut)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;strokeWidth=1.5;fontSize=11;fontColor=#78350f;" vertex="1" parent="boundary">
+      <mxGeometry x="70" y="190" width="240" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_enqueue" value="UC-05: Add Request to&#xa;FIFO Message Queue" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.5;fontSize=11;fontStyle=1;fontColor=#1e3a8a;" vertex="1" parent="boundary">
+      <mxGeometry x="70" y="340" width="240" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_view_q" value="UC-06: View Queue Panel&#xa;(Count, Order, Summary)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#3b82f6;strokeWidth=1.5;fontSize=11;fontColor=#1e3a8a;" vertex="1" parent="boundary">
+      <mxGeometry x="70" y="450" width="240" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_manage_q" value="UC-07: Edit / Remove / Reorder&#xa;or Send Next Queued Item" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.5;fontSize=11;fontStyle=1;fontColor=#1e3a8a;" vertex="1" parent="boundary">
+      <mxGeometry x="70" y="560" width="240" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_dequeue" value="UC-08: Auto-Dequeue Next Item&#xa;on Normal Turn Completion" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;fontSize=11;fontStyle=1;fontColor=#14532d;" vertex="1" parent="boundary">
+      <mxGeometry x="430" y="390" width="240" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_stop" value="UC-09: Stop Turn &amp; Pause Queue&#xa;(Prevent Auto-Run Overwrite)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=1.5;fontSize=11;fontStyle=1;fontColor=#7f1d1d;" vertex="1" parent="boundary">
+      <mxGeometry x="430" y="520" width="240" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="uc_resume_q" value="UC-10: Resume / Clear&#xa;Paused Message Queue" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;strokeWidth=1.5;fontSize=11;fontColor=#78350f;" vertex="1" parent="boundary">
+      <mxGeometry x="430" y="640" width="240" height="70" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_u_steer" edge="1" parent="1" source="actor_user" target="uc_steer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#2563eb;strokeWidth=1.5;exitX=1;exitY=0.15;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="160" y="354"/>
+          <mxPoint x="160" y="165"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_u_mode" edge="1" parent="1" source="actor_user" target="uc_mode" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#d97706;strokeWidth=1.5;exitX=1;exitY=0.3;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="175" y="367"/>
+          <mxPoint x="175" y="285"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_u_enq" edge="1" parent="1" source="actor_user" target="uc_enqueue" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#2563eb;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="190" y="385"/>
+          <mxPoint x="190" y="435"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_u_view" edge="1" parent="1" source="actor_user" target="uc_view_q" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#3b82f6;strokeWidth=1.5;exitX=1;exitY=0.65;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="180" y="398"/>
+          <mxPoint x="180" y="545"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_u_mgr" edge="1" parent="1" source="actor_user" target="uc_manage_q" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#2563eb;strokeWidth=1.5;exitX=1;exitY=0.8;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="165" y="412"/>
+          <mxPoint x="165" y="655"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_u_stop" edge="1" parent="1" source="actor_user" target="uc_stop" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#dc2626;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="95" y="755"/>
+          <mxPoint x="570" y="755"/>
+          <mxPoint x="570" y="615"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_u_resume" edge="1" parent="1" source="actor_user" target="uc_resume_q" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#d97706;strokeWidth=1.5;exitX=0.25;exitY=1;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="82" y="775"/>
+          <mxPoint x="610" y="775"/>
+          <mxPoint x="610" y="735"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_inc_track" value="&amp;laquo;include&amp;raquo;" edge="1" parent="boundary" source="uc_steer" target="uc_track_steer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=open;strokeColor=#475569;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_inc_inj" value="&amp;laquo;include&amp;raquo;" edge="1" parent="boundary" source="uc_steer" target="uc_inject" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=open;strokeColor=#475569;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.85;exitY=0.9;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="370" y="133"/>
+          <mxPoint x="370" y="225"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_inc_view" value="&amp;laquo;include&amp;raquo;" edge="1" parent="boundary" source="uc_manage_q" target="uc_view_q" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=open;strokeColor=#475569;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.5;entryY=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_ext_deq" value="&amp;laquo;trigger&amp;raquo;" edge="1" parent="boundary" source="uc_enqueue" target="uc_dequeue" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=open;strokeColor=#16a34a;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.3;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="370" y="375"/>
+          <mxPoint x="370" y="411"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_ext_res" value="&amp;laquo;extend&amp;raquo;" edge="1" parent="boundary" source="uc_resume_q" target="uc_stop" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;endArrow=open;strokeColor=#d97706;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.5;entryY=1;">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="e_eng_inj" edge="1" parent="1" source="uc_inject" target="actor_engine" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#16a34a;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.25;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="1020" y="285"/>
+          <mxPoint x="1020" y="362"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_eng_deq" edge="1" parent="1" source="uc_dequeue" target="actor_engine" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#16a34a;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="1020" y="485"/>
+          <mxPoint x="1020" y="385"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="e_eng_stop" edge="1" parent="1" source="uc_stop" target="actor_engine" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#dc2626;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.75;">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="1040" y="615"/>
+          <mxPoint x="1040" y="408"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+  </root>
+</mxGraphModel>

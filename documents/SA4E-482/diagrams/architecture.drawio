@@ -1,0 +1,131 @@
+<mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="760" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <!-- Title Banner -->
+    <mxCell id="title" value="SA4E-482 — System Architecture: Chat Panel Mid-Turn Steer &amp; FIFO Message Queue" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#1e293b;" vertex="1" parent="1">
+      <mxGeometry x="80" y="16" width="1120" height="34" as="geometry"/>
+    </mxCell>
+    <mxCell id="subtitle" value="Three-layer VS Code Extension architecture with strict tabId isolation, atomic queue guards, and safe-boundary steer injection" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=12;fontColor=#475569;" vertex="1" parent="1">
+      <mxGeometry x="80" y="48" width="1120" height="22" as="geometry"/>
+    </mxCell>
+
+    <!-- Layer 1: Webview -->
+    <mxCell id="layer_web" value="Layer 1 — VS Code Webview (extension/webview-assets/chat/)" style="swimlane;startSize=30;rounded=1;arcSize=6;fillColor=#eff6ff;strokeColor=#3b82f6;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#1e3a8a;html=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="90" width="1200" height="160" as="geometry"/>
+    </mxCell>
+    <mxCell id="w_composer" value="&lt;b&gt;Composer &amp;amp; Controls&lt;/b&gt;&lt;br/&gt;chat-input.js / chat-send.js&lt;br/&gt;&lt;font color='#475569'&gt;#chat-input, #steer-btn, #queue-btn, #stop-btn&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontSize=11;fontColor=#1e293b;" vertex="1" parent="layer_web">
+      <mxGeometry x="30" y="50" width="250" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="w_steer" value="&lt;b&gt;Mid-Turn Steer UI (NEW)&lt;/b&gt;&lt;br/&gt;chat-turn-steer.js&lt;br/&gt;&lt;font color='#475569'&gt;Steer bubbles &amp;amp; 4 status badges&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontSize=11;fontColor=#1e293b;" vertex="1" parent="layer_web">
+      <mxGeometry x="320" y="50" width="220" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="w_queue" value="&lt;b&gt;FIFO Queue Panel (NEW)&lt;/b&gt;&lt;br/&gt;chat-queue.js / chat-queue.css&lt;br/&gt;&lt;font color='#475569'&gt;#queue-panel, Edit, Move, Send Next&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontSize=11;fontColor=#1e293b;" vertex="1" parent="layer_web">
+      <mxGeometry x="580" y="50" width="240" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="w_inbox" value="&lt;b&gt;Message Inbox&lt;/b&gt;&lt;br/&gt;chat-inbox.js&lt;br/&gt;&lt;font color='#475569'&gt;Routes chat:steerStatus &amp;amp; chat:queueState&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontSize=11;fontColor=#1e293b;" vertex="1" parent="layer_web">
+      <mxGeometry x="860" y="50" width="200" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="w_rules" value="&lt;b&gt;chat-steering.js&lt;/b&gt;&lt;br/&gt;&lt;font color='#64748b'&gt;KSA-240 Rules&lt;br/&gt;(UNTOUCHED)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#94a3b8;dashed=1;fontSize=10;fontColor=#475569;" vertex="1" parent="layer_web">
+      <mxGeometry x="1080" y="50" width="100" height="80" as="geometry"/>
+    </mxCell>
+
+    <!-- Layer 2: Extension Host -->
+    <mxCell id="layer_host" value="Layer 2 — Extension Host (extension/src/chat-panel/) — Single Source of Truth" style="swimlane;startSize=30;rounded=1;arcSize=6;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#14532d;html=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="300" width="1200" height="175" as="geometry"/>
+    </mxCell>
+    <mxCell id="h_proto" value="&lt;b&gt;Steer/Queue Protocol (NEW)&lt;/b&gt;&lt;br/&gt;steer-queue-protocol.ts&lt;br/&gt;&lt;font color='#475569'&gt;Re-exported by message-protocol.ts&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0e7ff;strokeColor=#4f46e5;fontSize=11;fontColor=#1e293b;" vertex="1" parent="layer_host">
+      <mxGeometry x="30" y="55" width="230" height="85" as="geometry"/>
+    </mxCell>
+    <mxCell id="h_handler" value="&lt;b&gt;MessageHandler Dispatch&lt;/b&gt;&lt;br/&gt;message-handler.ts + handlers-steer-queue.ts&lt;br/&gt;&lt;font color='#475569'&gt;TAB_READONLY guard, attachment forward&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontSize=11;fontColor=#1e293b;" vertex="1" parent="layer_host">
+      <mxGeometry x="295" y="55" width="250" height="85" as="geometry"/>
+    </mxCell>
+    <mxCell id="h_steer_buf" value="&lt;b&gt;TurnSteerBuffer (NEW)&lt;/b&gt;&lt;br/&gt;turn-steer-buffer.ts&lt;br/&gt;&lt;font color='#475569'&gt;Per-tab Map&amp;lt;tabId, BufferedSteer[]&amp;gt;&lt;br/&gt;Max 10 pending | Sync splice drain&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontSize=11;fontColor=#1e293b;" vertex="1" parent="layer_host">
+      <mxGeometry x="580" y="55" width="240" height="85" as="geometry"/>
+    </mxCell>
+    <mxCell id="h_queue_mgr" value="&lt;b&gt;TurnQueueManager (NEW)&lt;/b&gt;&lt;br/&gt;turn-queue-manager.ts&lt;br/&gt;&lt;font color='#475569'&gt;Per-tab FIFO Map (Max 20)&lt;br/&gt;startingIds atomic dequeue guard&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontSize=11;fontColor=#1e293b;" vertex="1" parent="layer_host">
+      <mxGeometry x="855" y="55" width="230" height="85" as="geometry"/>
+    </mxCell>
+    <mxCell id="h_user_msg" value="&lt;b&gt;Attachment&lt;br/&gt;Adapter (NEW)&lt;/b&gt;&lt;br/&gt;attachment-adapter.ts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;fontSize=10;fontColor=#1e293b;" vertex="1" parent="layer_host">
+      <mxGeometry x="1100" y="55" width="85" height="85" as="geometry"/>
+    </mxCell>
+
+    <!-- Layer 3: Adapter / Engine -->
+    <mxCell id="layer_engine" value="Layer 3 — PiWorkflowAdapter &amp; Stream Loop (extension/src/pi-workflow/pi-workflow-adapter/)" style="swimlane;startSize=30;rounded=1;arcSize=6;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=1.5;fontStyle=1;fontSize=13;fontColor=#7c2d12;html=1;" vertex="1" parent="1">
+      <mxGeometry x="40" y="530" width="1200" height="175" as="geometry"/>
+    </mxCell>
+    <mxCell id="e_abort" value="&lt;b&gt;TurnAbortRegistry&lt;/b&gt;&lt;br/&gt;adapter-turn-abort.ts&lt;br/&gt;&lt;font color='#475569'&gt;cancelCurrentOnly(tabId) — Stop&lt;br/&gt;cancelAll(tabId) — Tab Close&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;fontSize=11;fontColor=#1e293b;" vertex="1" parent="layer_engine">
+      <mxGeometry x="40" y="55" width="250" height="85" as="geometry"/>
+    </mxCell>
+    <mxCell id="e_runner" value="&lt;b&gt;Serialized Turn Runner&lt;/b&gt;&lt;br/&gt;adapter-turn-runner.ts&lt;br/&gt;&lt;font color='#475569'&gt;Settlement hook: steer fallback +&lt;br/&gt;auto-dequeue or pause on Stop/Error&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#ea580c;fontSize=11;fontColor=#1e293b;" vertex="1" parent="layer_engine">
+      <mxGeometry x="340" y="55" width="270" height="85" as="geometry"/>
+    </mxCell>
+    <mxCell id="e_turn_loop" value="&lt;b&gt;Session Turn Loop&lt;/b&gt;&lt;br/&gt;adapter-session-turn-loop.ts&lt;br/&gt;&lt;font color='#475569'&gt;Wires drainPendingSteers callback&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#ea580c;fontSize=11;fontColor=#1e293b;" vertex="1" parent="layer_engine">
+      <mxGeometry x="660" y="55" width="230" height="85" as="geometry"/>
+    </mxCell>
+    <mxCell id="e_stream_loop" value="&lt;b&gt;Stream Loop Engine&lt;/b&gt;&lt;br/&gt;session-turn-stream-loop.ts&lt;br/&gt;&lt;font color='#475569'&gt;Safe-boundary drain &amp;amp; inject&lt;br/&gt;(between iterations / tool steps)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#d97706;fontSize=11;fontColor=#1e293b;" vertex="1" parent="layer_engine">
+      <mxGeometry x="935" y="55" width="235" height="85" as="geometry"/>
+    </mxCell>
+
+    <!-- Edges: Layer 1 -> Layer 2 -->
+    <mxCell id="edge_ipc_in" value="postMessage: chat:steerMessage, chat:cancelSteer, chat:queue*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.45;entryY=0;" edge="1" parent="1" source="w_composer" target="h_handler">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="195" y="275"/>
+          <mxPoint x="448" y="275"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="edge_ipc_out" value="chat:steerStatus / chat:queueState / chat:workingStatus(+tabId)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16a34a;strokeWidth=1.5;dashed=1;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="h_queue_mgr" target="w_inbox">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+
+    <!-- Edges: Inside Layer 2 -->
+    <mxCell id="edge_h_steer" value="buffer / cancel" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d97706;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.35;entryX=0;entryY=0.35;" edge="1" parent="layer_host" source="h_handler" target="h_steer_buf">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="edge_h_queue" value="enqueue / mutate / pause" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16a34a;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" edge="1" parent="layer_host" source="h_handler" target="h_queue_mgr">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="420" y="158"/>
+          <mxPoint x="970" y="158"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <!-- Edges: Layer 2 -> Layer 3 -->
+    <mxCell id="edge_cancel" value="pause → cancelCurrentOnly" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#dc2626;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="h_handler" target="e_abort">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="398" y="498"/>
+          <mxPoint x="205" y="498"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="edge_settle" value="tryDequeueNext / fallback" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#ea580c;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.4;entryY=1;" edge="1" parent="1" source="e_runner" target="h_queue_mgr">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="515" y="505"/>
+          <mxPoint x="987" y="505"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="edge_drain" value="drainAtSafeBoundary(tabId)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#d97706;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="e_stream_loop" target="h_steer_buf">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="1093" y="492"/>
+          <mxPoint x="740" y="492"/>
+        </Array>
+      </mxGeometry>
+    </mxCell>
+
+    <!-- Edges: Inside Layer 3 -->
+    <mxCell id="edge_loop_wire" value="hook" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#ea580c;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="layer_engine" source="e_turn_loop" target="e_stream_loop">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="edge_runner_loop" value="runs" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#ea580c;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="layer_engine" source="e_runner" target="e_turn_loop">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

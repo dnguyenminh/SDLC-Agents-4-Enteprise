@@ -1,0 +1,184 @@
+<mxGraphModel adaptiveColors="auto" dx="1422" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1520" pageHeight="1060" math="0" shadow="0">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+
+    <mxCell id="title" value="&lt;b&gt;SA4E-482 — Sequence Diagram: Mid-Turn Steer, FIFO Queue &amp;amp; Safe Stop&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=16;fontColor=#1a237e;" vertex="1" parent="1">
+      <mxGeometry x="300" y="15" width="900" height="35" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="lh-dev" value="&lt;b&gt;Developer&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e3f2fd;strokeColor=#1565c0;fontSize=12;" vertex="1" parent="1">
+      <mxGeometry x="60" y="70" width="140" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="lh-wv" value="&lt;b&gt;Webview&lt;/b&gt;&lt;br&gt;(chat-queue/steer)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e3f2fd;strokeColor=#1565c0;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="330" y="70" width="160" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="lh-mh" value="&lt;b&gt;MessageHandler&lt;/b&gt;&lt;br&gt;(message-handler.ts)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f5e9;strokeColor=#2e7d32;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="620" y="70" width="170" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="lh-store" value="&lt;b&gt;SteerBuffer &amp;amp; QueueStore&lt;/b&gt;&lt;br&gt;(per tabId)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff8e1;strokeColor=#f57f17;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="920" y="70" width="190" height="44" as="geometry"/>
+    </mxCell>
+    <mxCell id="lh-loop" value="&lt;b&gt;TurnRunner &amp;amp; StreamLoop&lt;/b&gt;&lt;br&gt;(PiWorkflowAdapter)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff3e0;strokeColor=#e65100;fontSize=11;" vertex="1" parent="1">
+      <mxGeometry x="1230" y="70" width="190" height="44" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="ll-dev" value="" style="endArrow=none;dashed=1;strokeColor=#90a4ae;html=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="130" y="114" as="sourcePoint"/>
+        <mxPoint x="130" y="990" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="ll-wv" value="" style="endArrow=none;dashed=1;strokeColor=#90a4ae;html=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="410" y="114" as="sourcePoint"/>
+        <mxPoint x="410" y="990" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="ll-mh" value="" style="endArrow=none;dashed=1;strokeColor=#90a4ae;html=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="705" y="114" as="sourcePoint"/>
+        <mxPoint x="705" y="990" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="ll-store" value="" style="endArrow=none;dashed=1;strokeColor=#90a4ae;html=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1015" y="114" as="sourcePoint"/>
+        <mxPoint x="1015" y="990" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="ll-loop" value="" style="endArrow=none;dashed=1;strokeColor=#90a4ae;html=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1325" y="114" as="sourcePoint"/>
+        <mxPoint x="1325" y="990" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="grp-1" value="1. Mid-Turn Steer (Turn A Running)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2e7d32;strokeWidth=1;dashed=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontStyle=1;fontSize=11;fontColor=#2e7d32;" vertex="1" parent="1">
+      <mxGeometry x="40" y="135" width="1420" height="235" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m1" value="1. Type note + click Steer" style="endArrow=block;endFill=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#1565c0;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="130" y="175" as="sourcePoint"/>
+        <mxPoint x="410" y="175" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m2" value="2. chat:steerMessage (steerId, tabId, text, context, attachments)" style="endArrow=block;endFill=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#1565c0;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="410" y="210" as="sourcePoint"/>
+        <mxPoint x="705" y="210" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m3" value="3. enqueueSteer(tabId, item) [validate non-empty, !readonly]" style="endArrow=block;endFill=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#2e7d32;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="705" y="245" as="sourcePoint"/>
+        <mxPoint x="1015" y="245" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m4" value="4. chat:steerStatus (status: pending)" style="endArrow=open;dashed=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#2e7d32;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1015" y="275" as="sourcePoint"/>
+        <mxPoint x="410" y="275" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m5" value="5. safe boundary reached → drainPendingSteers(tabId)" style="endArrow=block;endFill=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#e65100;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1325" y="310" as="sourcePoint"/>
+        <mxPoint x="1015" y="310" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m6" value="6. inject into Turn A + emit chat:steerStatus (injected)" style="endArrow=open;dashed=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#2e7d32;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1015" y="345" as="sourcePoint"/>
+        <mxPoint x="410" y="345" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="grp-2" value="2. Queue Add &amp;amp; Normal Turn Completion (Auto-Dequeue)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#f57f17;strokeWidth=1;dashed=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontStyle=1;fontSize=11;fontColor=#f57f17;" vertex="1" parent="1">
+      <mxGeometry x="40" y="390" width="1420" height="250" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m7" value="7. Type Q1 + click Queue" style="endArrow=block;endFill=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#1565c0;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="130" y="430" as="sourcePoint"/>
+        <mxPoint x="410" y="430" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m8" value="8. chat:queueAdd (tabId, text, context, attachments)" style="endArrow=block;endFill=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#1565c0;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="410" y="465" as="sourcePoint"/>
+        <mxPoint x="705" y="465" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m9" value="9. append(tabId, Q1) [max 20]" style="endArrow=block;endFill=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#f57f17;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="705" y="495" as="sourcePoint"/>
+        <mxPoint x="1015" y="495" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m10" value="10. chat:queueState (status: active, items: [Q1])" style="endArrow=open;dashed=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#f57f17;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1015" y="525" as="sourcePoint"/>
+        <mxPoint x="410" y="525" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m11" value="11. Turn A completes normally → promote leftover steers &amp;amp; dequeueNext()" style="endArrow=block;endFill=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#e65100;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1325" y="560" as="sourcePoint"/>
+        <mxPoint x="1015" y="560" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m12" value="12. Return Q1 (starting → running) + start Turn B" style="endArrow=open;dashed=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#e65100;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1015" y="595" as="sourcePoint"/>
+        <mxPoint x="1325" y="595" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m13" value="13. chat:queueState (items remaining updated)" style="endArrow=open;dashed=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#f57f17;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1015" y="625" as="sourcePoint"/>
+        <mxPoint x="410" y="625" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="grp-3" value="3. Stop / Cancel During Active Turn (Safe Pause)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#c62828;strokeWidth=1;dashed=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontStyle=1;fontSize=11;fontColor=#c62828;" vertex="1" parent="1">
+      <mxGeometry x="40" y="660" width="1420" height="215" as="geometry"/>
+    </mxCell>
+
+    <mxCell id="m14" value="14. Click Stop / Cancel" style="endArrow=block;endFill=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#c62828;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="130" y="700" as="sourcePoint"/>
+        <mxPoint x="410" y="700" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m15" value="15. chat:cancelStream (tabId)" style="endArrow=block;endFill=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#c62828;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="410" y="735" as="sourcePoint"/>
+        <mxPoint x="705" y="735" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m16" value="16. pauseQueue(tabId) [preserve pending items]" style="endArrow=block;endFill=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#c62828;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="705" y="770" as="sourcePoint"/>
+        <mxPoint x="1015" y="770" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m17" value="17. Abort ACTIVE turn scope ONLY (Turn B)" style="endArrow=block;endFill=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#c62828;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="705" y="805" as="sourcePoint"/>
+        <mxPoint x="1325" y="805" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="m18" value="18. chat:queueState (status: paused, items preserved)" style="endArrow=open;dashed=1;html=1;labelBackgroundColor=#ffffff;fontSize=10;strokeColor=#c62828;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1015" y="840" as="sourcePoint"/>
+        <mxPoint x="410" y="840" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+
+    <mxCell id="note-end" value="&lt;b&gt;Invariant:&lt;/b&gt; Stop/Cancel NEVER auto-runs queued items; pending steers on un-drained turn fall back to &lt;code&gt;moved_to_queue&lt;/code&gt; (BR-03, BR-04)." style="shape=note;whiteSpace=wrap;html=1;fillColor=#fff9c4;strokeColor=#fbc02d;fontSize=11;align=left;spacingLeft=10;" vertex="1" parent="1">
+      <mxGeometry x="40" y="895" width="1420" height="44" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>

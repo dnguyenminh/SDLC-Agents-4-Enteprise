@@ -152,3 +152,11 @@
 **DOCX Export:** Pending — requires embed_image + export_docx tools
 **Jira Attachments:** Pending — SA4E-460, SA4E-463, SA4E-459
 **Next:** Wave 2 (SA4E-461, C4/B-20) | Epic BRD amendment (SA4E-478)
+## 2026-12-23 — SM Close-out: SA4E-460 → Done (L3 implementation session)
+
+- Verify dossier Wave 1 đủ bộ trên disk (BRD/FSD/TDD/STP/STC/RTM/TEST-REPORT/SECURITY-REVIEW/SECURITY-ASSESSMENT/UG) — documentsComplete=true
+- DOCX export: 8 docs mới (embed_image → export_docx) + 2 DOCX sẵn có = 10 DOCX
+- Jira SA4E-460: attach 15 files (10 DOCX + 5 .drawio), comment close-out evidence, transition In Progress → Done
+- STATUS.json: waveStatus CLOSED, closeOutStatus COMPLETE
+- Epic SA4E-459 còn mở: SA4E-461 (READY_FOR_DEPLOY — devops-agent đang build/publish image 1.56.0 + deploy), SA4E-462 (dev-agent đang implement Generation Service)
+- Partner SA4E-463: Done trước đó (dùng chung dossier — D44)

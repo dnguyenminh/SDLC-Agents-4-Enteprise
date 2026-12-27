@@ -115,6 +115,9 @@ documents/*/*-embedded.md
 # code-intel runtime cache (machine-local, regenerated — also in nested worktrees)
 .code-intel/models-cache/
 **/.code-intel/models-cache/
+# Runtime logs & chat economizer telemetry (auto-generated per machine/session)
+.code-intel/peer-worker-debug.log
+.pi/economizer/
 
 # design-gate runtime store/cache (SA4E-393; machine-local audit records)
 .code-intel/design-gate/
