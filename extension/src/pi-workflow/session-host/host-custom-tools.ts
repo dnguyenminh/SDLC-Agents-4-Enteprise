@@ -67,7 +67,7 @@ function mutationTools(piCoding: PiCoding, p: HostCustomToolsParams): unknown[] 
       ...options, deniedRules: new Set<string>(), allowedKeys: new Set<string>(),
       confirmDangerousArg: (info, signal) => requestSandboxApproval(info, info.detail, p.opts.tabId, signal),
     }),
-    createKbBatchIndexTool(p.opts.workspaceRoot, resolveKbDocIngestFn(p.bridgeTools)),
+    createKbBatchIndexTool(p.opts.workspaceRoot, resolveKbDocIngestFn(p.bridgeTools), p.opts.tabId),
   ];
 }
 

@@ -150,6 +150,7 @@
     var banner = ensureBanner();
     if (!banner) return;
     var visible = jobs.filter(function (j) {
+      if (j.ownerTabId && S.activeTabId && j.ownerTabId !== S.activeTabId) return false;
       var isActive = j.status === "running" || j.status === "queued" || j.status === "paused";
       return isActive || !dismissedIds[j.id];
     });
@@ -205,6 +206,8 @@
     S.openSidebarPopup("Background Jobs", buildPopupHtml(), "jobs");
     bindPopupButtons();
   }
+
+  S.renderJobsBanner = renderBanner;
 
   S.dismissFinishedJobs = function () {
     for (var i = 0; i < jobs.length; i++) {

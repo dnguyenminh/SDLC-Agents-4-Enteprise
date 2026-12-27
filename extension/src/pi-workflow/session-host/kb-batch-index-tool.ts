@@ -131,6 +131,7 @@ function makeJobId(): string {
 export function createKbBatchIndexTool(
   workspaceRoot: string,
   ingestFile: KbDocIngestFn,
+  ownerTabId?: string,
 ): ToolDefinition<typeof kbBatchIndexSchema, unknown> {
   // Register handler so the Chat Panel Resume button works for this workspace.
   registerDurableJobHandler(KB_DOC_INDEX_JOB_KIND, (root) => createKbDocIndexHandler(root, ingestFile));
@@ -153,7 +154,7 @@ export function createKbBatchIndexTool(
           const handler = createKbDocIndexHandler(workspaceRoot, ingestFile);
           const summary = await startDurableJobBackground(
             workspaceRoot,
-            { id: jobId, kind: KB_DOC_INDEX_JOB_KIND, items },
+            { id: jobId, kind: KB_DOC_INDEX_JOB_KIND, ownerTabId, items },
             handler,
           );
           return {

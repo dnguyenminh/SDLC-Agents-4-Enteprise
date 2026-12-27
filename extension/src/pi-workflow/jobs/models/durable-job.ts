@@ -24,6 +24,8 @@ export interface DurableJobRecord<TPayload = unknown> {
   id: string;
   /** What the job does (e.g. 'kb-doc-index') — free text for the UI/audit. */
   kind: string;
+  /** Optional chat tab that started this job (scopes in-chat progress banner). */
+  ownerTabId?: string;
   status: DurableJobStatus;
   /** The total number of items (`items.length` at creation). */
   total: number;
@@ -57,17 +59,19 @@ export type DurableJobHandler<TPayload> = (
 export interface DurableJobStartRequest<TPayload> {
   id?: string;
   kind: string;
+  ownerTabId?: string;
   items: TPayload[];
 }
 
 /** Builds a fresh QUEUED record (zeroed counters, current timestamps). */
 export function newDurableJobRecord<TPayload>(
-  req: Pick<DurableJobStartRequest<TPayload>, 'kind' | 'items'>,
+  req: Pick<DurableJobStartRequest<TPayload>, 'kind' | 'items' | 'ownerTabId'>,
   id: string,
 ): DurableJobRecord<TPayload> {
   const now = new Date().toISOString();
   return {
-    id, kind: req.kind, status: 'queued', total: req.items.length, cursor: 0,
+    id, kind: req.kind, ...(req.ownerTabId ? { ownerTabId: req.ownerTabId } : {}),
+    status: 'queued', total: req.items.length, cursor: 0,
     succeeded: 0, skipped: 0, failed: 0, items: req.items, errors: [],
     createdAt: now, updatedAt: now,
   };

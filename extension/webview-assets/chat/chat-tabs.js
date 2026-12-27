@@ -222,6 +222,7 @@ S.closeTabFromHost = function (tabId) {
     // SA4E-454 dot 8.1 Muc 3: back bar is visible exactly while a subagent
     // tab is the active one (rail module renders it, loaded after this file).
     if (S.updateSubagentBackBar) S.updateSubagentBackBar(tab);
+    if (S.renderJobsBanner) S.renderJobsBanner();
     // SA4E-369 AC4: focusing a tab acknowledges its peer activity — badge clears.
     if (tab && tab.peerUnread) {
       tab.peerUnread = 0;
