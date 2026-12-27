@@ -30,6 +30,11 @@ interface RunningJob {
 export interface DurableJobRunnerOptions {
   /** Items per batch (default 10). */
   batchSize?: number;
+  /**
+   * Auto-pause after this many consecutive per-item failures (0 = disabled).
+   * Prevents hammering a dead MCP bridge / missing tool across thousands of items.
+   */
+  maxConsecutiveFailures?: number;
 }
 
 /** The durable batch runner (one store per workspace; jobs may interleave). */
@@ -88,19 +93,31 @@ export class DurableJobRunner {
       record.updatedAt = new Date().toISOString();
       await this.store.save(record);
       const batchSize = Math.max(1, this.options.batchSize ?? DEFAULT_BATCH_SIZE);
-      while (record.cursor < record.total && !controller.signal.aborted) {
+      const maxConsec = Math.max(0, this.options.maxConsecutiveFailures ?? 0);
+      let consecutiveFailures = 0;
+      let circuitBroken = false;
+      while (record.cursor < record.total && !controller.signal.aborted && !circuitBroken) {
         const batchEnd = Math.min(record.cursor + batchSize, record.total);
-        while (record.cursor < batchEnd && !controller.signal.aborted) {
+        while (record.cursor < batchEnd && !controller.signal.aborted && !circuitBroken) {
+          const prevFailed = record.failed;
           const consumed = await this.processItem(record, handler, controller.signal);
           // Not consumed = the abort hit mid-handler: the cursor stays on the
           // UNprocessed item so resume re-runs exactly it (never skips it).
           if (!consumed) break;
+          consecutiveFailures = record.failed > prevFailed ? consecutiveFailures + 1 : 0;
           record.cursor += 1;
           record.updatedAt = new Date().toISOString();
           await this.store.save(record); // per-item checkpoint
+          if (maxConsec > 0 && consecutiveFailures >= maxConsec && record.cursor < record.total) {
+            circuitBroken = true;
+            debugError(
+              `[durable-job] circuit breaker paused '${record.id}' at ${record.cursor}/${record.total} after ${consecutiveFailures} consecutive failures`,
+              new Error(record.errors[record.errors.length - 1]?.reason ?? 'consecutive failures'),
+            );
+          }
         }
       }
-      record.status = controller.signal.aborted ? job.intent : 'completed';
+      record.status = circuitBroken ? 'paused' : (controller.signal.aborted ? job.intent : 'completed');
       record.updatedAt = new Date().toISOString();
       await this.store.save(record);
       return record;
@@ -122,8 +139,9 @@ export class DurableJobRunner {
     const index = record.cursor;
     const item = record.items[index];
     try {
-      const outcome = await handler(item, index, signal);
-      if (outcome === 'skipped') record.skipped += 1;
+      const raced = await raceWithAbort(() => handler(item, index, signal), signal);
+      if (raced.aborted) return false;
+      if (raced.value === 'skipped') record.skipped += 1;
       else record.succeeded += 1;
       return true;
     } catch (err) {
@@ -134,4 +152,23 @@ export class DurableJobRunner {
       return true; // consumed (recorded failure — resume moves past it)
     }
   }
+}
+
+/** Races a handler against AbortSignal so Pause/Cancel respond immediately even if a bridge call hangs. */
+function raceWithAbort<R>(run: () => Promise<R> | R, signal: AbortSignal): Promise<{ aborted: true } | { aborted: false; value: R }> {
+  if (signal.aborted) return Promise.resolve({ aborted: true });
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let p: Promise<R> | undefined;
+    const onAbort = () => {
+      // Yield one tick so a handler that triggered pause/cancel synchronously and returned still counts.
+      setTimeout(() => { if (!settled) { settled = true; p?.catch(() => {}); resolve({ aborted: true }); } }, 0);
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    p = Promise.resolve().then(run);
+    p.then(
+      (value) => { if (!settled) { settled = true; signal.removeEventListener('abort', onAbort); resolve({ aborted: false, value }); } },
+      (e) => { if (!settled) { settled = true; signal.removeEventListener('abort', onAbort); reject(e); } },
+    );
+  });
 }
