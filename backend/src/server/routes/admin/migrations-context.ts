@@ -48,21 +48,10 @@ export function postgresParams(): PgParams {
   };
 }
 
-/** Open a dedicated single-connection pool as the job's `PgQueryClient`. */
-async function openPgConnection(p: PgParams): Promise<PgQueryClient> {
-  const { Pool } = await import('pg');
-  const pool = new Pool({
-    host: p.host, port: p.port, user: p.user, password: p.password, database: p.database,
-    ssl: p.ssl ? { rejectUnauthorized: false } : false, max: 1,
-    ...(p.searchPath ? { options: `-c search_path=${p.searchPath}` } : {}),
-  });
-  await pool.query('SELECT 1');
-  return pool as unknown as PgQueryClient & { end(): Promise<void> };
-}
-
 /**
- * Open one execution context: a dedicated pool on PostgreSQL, the shared adapter on SQLite.
- * `close()` always ends the pool (the runner calls it in its finally).
+ * Open one execution context: borrows a dedicated client from the shared datasource
+ * pool on PostgreSQL (advisory locks & `$1` queries stay on one client without
+ * creating a new Pool or re-reading database.json); SQLite uses the shared adapter.
  */
 export async function openExecContext(
   db: DatabaseAdapter, target: TargetInfo, env: ExecEnv, signal: AbortSignal,
@@ -70,10 +59,13 @@ export async function openExecContext(
   if (target.engine !== 'postgresql') {
     return { ctx: { db, connection: null, env, target, signal }, close: async () => undefined };
   }
-  const conn = await openPgConnection(postgresParams());
+  if (!db.acquireClient) {
+    throw new ConsoleError('TARGET_UNKNOWN', 'PostgreSQL datasource does not support acquireClient()');
+  }
+  const { client, release } = await db.acquireClient();
   return {
-    ctx: { db, connection: conn, env, target, signal },
-    close: async () => { await (conn as unknown as { end(): Promise<void> }).end(); },
+    ctx: { db, connection: client as unknown as PgQueryClient, env, target, signal },
+    close: async () => { release(); },
   };
 }
 

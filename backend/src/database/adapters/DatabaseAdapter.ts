@@ -31,6 +31,12 @@ export interface PreparedStatement {
   all<T = unknown>(...params: unknown[]): T[];
 }
 
+/** A dedicated pooled client borrowed from the adapter's shared pool. */
+export interface AcquiredClient {
+  readonly client: { query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }> };
+  release(): void;
+}
+
 /**
  * ISP: Lifecycle management — connect, disconnect, status.
  * All adapters (SQLite, PostgreSQL, MySQL) implement this.
@@ -93,4 +99,7 @@ export interface DatabaseAdapter
   extends DatabaseConnectionAdapter,
     SyncDatabaseAdapter,
     QueryDatabaseAdapter,
-    MetadataDatabaseAdapter {}
+    MetadataDatabaseAdapter {
+  /** Optional: borrow one dedicated client from the shared connection pool (PostgreSQL). */
+  acquireClient?(): Promise<AcquiredClient>;
+}

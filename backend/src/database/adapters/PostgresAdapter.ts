@@ -12,6 +12,7 @@ import type {
   RunResult,
   ConnectionStatus,
   PreparedStatement,
+  AcquiredClient,
 } from './DatabaseAdapter.js';
 import { parseInsertTarget, quoteIdentifier, restoreCamelCaseKeys, restoreCamelCaseRows, translatePlaceholders } from './pg-sql-utils.js';
 
@@ -169,6 +170,13 @@ export class PostgresAdapter implements DatabaseAdapter {
     } finally {
       client.release();
     }
+  }
+
+  /** Borrow one dedicated client from the shared pool (caller must call release()). */
+  async acquireClient(): Promise<AcquiredClient> {
+    if (!this.pool) throw new Error('PostgreSQL pool is not connected');
+    const client = await this.pool.connect();
+    return { client, release: () => client.release() };
   }
 
   getEngine(): DatabaseEngine { return 'postgresql'; }
