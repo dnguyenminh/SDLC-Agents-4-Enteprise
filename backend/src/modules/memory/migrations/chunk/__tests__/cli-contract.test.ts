@@ -35,10 +35,11 @@ describe('SA4E-460 UT — the chunk CLI contract (C2)', () => {
     expect(resolveMode([], { KB_CHUNK_MODE: 'nope' }).conflict).toBe(true);
   });
 
-  it('UT-CLI-03: the target guard refuses a wrong database', () => {
-    const guard = checkTargetDatabase({}, 'sa4e_db_other');
-    expect(guard.ok).toBe(false);
-    expect(guard.code).toBe('KB_CHUNK_WRONG_DATABASE');
+  it('UT-CLI-03: the target guard refuses a mismatch and accepts any matching database', () => {
+    const mismatch = checkTargetDatabase({}, 'sa4e_db_other');
+    expect(mismatch.ok).toBe(false);
+    expect(mismatch.code).toBe('KB_CHUNK_WRONG_DATABASE');
+    expect(checkTargetDatabase({ KB_CHUNK_TARGET_DB: 'sdlc' }, 'sdlc').ok).toBe(true);
   });
 
   it('UT-CLI-04: the target guard accepts the UAT default', () => {

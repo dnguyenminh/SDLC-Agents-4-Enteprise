@@ -20,8 +20,14 @@ describe('TargetResolver', () => {
     expect(classifyPostgres('sa4e_db_test', null).isProduction).toBe(false);
   });
 
-  it('refuses unknown PostgreSQL names with TARGET_UNKNOWN', () => {
-    expect(() => classifyPostgres('other_db', null)).toThrowError(/allow-list/);
+  it('accepts any non-empty PostgreSQL database name and classifies production via name or NODE_ENV', () => {
+    expect(classifyPostgres('sdlc', '0.7.0', { NODE_ENV: 'production' })).toEqual({
+      database: 'sdlc', engine: 'postgresql', pgvector: '0.7.0', isProduction: true,
+    });
+    expect(classifyPostgres('sdlc', null, {})).toEqual({
+      database: 'sdlc', engine: 'postgresql', pgvector: null, isProduction: false,
+    });
+    expect(() => classifyPostgres('   ', null)).toThrowError(/cannot identify/);
   });
 
   it('reads name and pgvector on PostgreSQL (faked)', async () => {

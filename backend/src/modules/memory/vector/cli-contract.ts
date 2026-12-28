@@ -110,15 +110,9 @@ export function targetDatabase(env: Record<string, string | undefined>): string 
   env: Record<string, string | undefined>,
   measuredDb: string,
 ): GuardResult {
-  if (measuredDb !== UAT_DATABASE) {
-    if (measuredDb !== PROD_DATABASE) {
-      return fail(CLI_ERROR_CODES.WRONG_DATABASE,
-        `unexpected database '${measuredDb}' — it is not in the allow-list (${UAT_DATABASE}, ${PROD_DATABASE})`);
-    }
-    if ((env.KB_VECTOR_ALLOW_PROD ?? '') !== '1') {
-      return fail(CLI_ERROR_CODES.PROD_NOT_ALLOWED,
-        `prod requires KB_VECTOR_ALLOW_PROD=1 + KB_VECTOR_BACKUP_VERIFIED=1 (measured ${PROD_DATABASE})`);
-    }
+  if (measuredDb === PROD_DATABASE && (env.KB_VECTOR_ALLOW_PROD ?? '') !== '1') {
+    return fail(CLI_ERROR_CODES.PROD_NOT_ALLOWED,
+      `prod requires KB_VECTOR_ALLOW_PROD=1 + KB_VECTOR_BACKUP_VERIFIED=1 (measured ${PROD_DATABASE})`);
   }
   const target = targetDatabase(env);
   if (target !== measuredDb) {

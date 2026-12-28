@@ -79,15 +79,9 @@ export function checkBacklogTargetDatabase(
   env: Record<string, string | undefined>,
   measuredDb: string,
 ): BacklogGuardResult {
-  if (measuredDb !== UAT_DATABASE) {
-    if (measuredDb !== PROD_DATABASE) {
-      return fail(BACKLOG_ERROR_CODES.WRONG_DATABASE,
-        `unexpected database '${measuredDb}' — it is not in the allow-list (${UAT_DATABASE}, ${PROD_DATABASE})`);
-    }
-    if ((env.KB_BACKLOG_ALLOW_PROD ?? '') !== '1') {
-      return fail(BACKLOG_ERROR_CODES.PROD_NOT_ALLOWED,
-        `prod requires KB_BACKLOG_ALLOW_PROD=1 (measured ${PROD_DATABASE})`);
-    }
+  if (measuredDb === PROD_DATABASE && (env.KB_BACKLOG_ALLOW_PROD ?? '') !== '1') {
+    return fail(BACKLOG_ERROR_CODES.PROD_NOT_ALLOWED,
+      `prod requires KB_BACKLOG_ALLOW_PROD=1 (measured ${PROD_DATABASE})`);
   }
   const explicitTarget = (env.KB_BACKLOG_TARGET_DB ?? '').trim();
   if (explicitTarget && explicitTarget !== measuredDb) {

@@ -51,12 +51,12 @@ export function getActiveEngine(): string {
   } catch { return 'sqlite'; }
 }
 
-/** Get connection config for the active engine */
+/** Get connection config for the active engine (with encrypted password decrypted). */
 export function getActiveDbConfig() {
   try {
     const configPath = path.join(DATA_DIR, 'database.json');
     if (!fs.existsSync(configPath)) return { engine: 'sqlite' as const, dbPath: DB_PATH };
-    const raw = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+    const raw = new DatabaseConfigService(DATA_DIR).load() as unknown as Record<string, any>;
     const engines = raw.engines || {};
     let engine = raw.activeEngine;
     for (const e of ['postgresql', 'mysql', 'sqlite']) {

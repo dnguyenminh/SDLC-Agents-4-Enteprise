@@ -125,12 +125,6 @@ export function checkTargetDatabase(
     return fail(CLI_ERROR_CODES.WRONG_DATABASE,
       `wrong database: expected ${target}, connected to ${measuredDb}`);
   }
-  // SA4E-461 Wave 2: the test-stack database joins the allow-list so DEV can
-  // verify migration 020 against `sa4e-test` (the write guards still apply).
-  if (measuredDb !== UAT_DATABASE && measuredDb !== PROD_DATABASE && measuredDb !== TEST_DATABASE) {
-    return fail(CLI_ERROR_CODES.WRONG_DATABASE,
-      `unexpected database '${measuredDb}' — it is not in the allow-list`);
-  }
   return PASS;
 }
 

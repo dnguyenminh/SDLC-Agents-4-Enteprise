@@ -84,8 +84,9 @@ describe('SA4E-467 the APPLY conditions', () => {
     expect(guard.ok).toBe(true);
   });
 
-  it('allows the UAT and refuses an unknown database', () => {
+  it('allows any database matching target and refuses a mismatch', () => {
     expect(checkTargetDatabase({}, 'sa4e_db_uat').ok).toBe(true);
+    expect(checkTargetDatabase({ KB_VECTOR_TARGET_DB: 'sdlc' }, 'sdlc').ok).toBe(true);
     const refused = checkTargetDatabase({}, 'sa4e_db_other');
     expect(refused.ok).toBe(false);
     expect(refused.code).toBe(CLI_ERROR_CODES.WRONG_DATABASE);

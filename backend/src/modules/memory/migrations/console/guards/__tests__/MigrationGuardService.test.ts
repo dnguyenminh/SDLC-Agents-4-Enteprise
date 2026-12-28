@@ -102,13 +102,12 @@ describe('MigrationGuardService', () => {
     expect(await codeOf(r.svc.evaluate({ ...ctx, request: { ...ctx.request, confirmDatabase: undefined, backupId: undefined } }))).toBe('OK');
   });
 
-  it('check 13 returns the CLI code: vector family on sa4e_db_test (CLI parity)', async () => {
+  it('check 13 accepts any matching database name on vector and chunk families', async () => {
     const test = { ...UAT, database: 'sa4e_db_test' } as const;
     const r = rig();
-    const code = await codeOf(r.svc.evaluate(makeCtx(r, 'v467-vector-migrate', test)));
+    expect(await codeOf(r.svc.evaluate(makeCtx(r, 'v467-vector-migrate', test)))).toBe('OK');
     const cli = vector.checkTargetDatabase({ KB_VECTOR_TARGET_DB: 'sa4e_db_test' }, 'sa4e_db_test');
-    expect(code).toBe(cli.code);
-    expect(code).toBe('KB_VECTOR_WRONG_DATABASE');
+    expect(cli.ok).toBe(true);
     const chunkOk = rig();
     expect(await codeOf(chunkOk.svc.evaluate(makeCtx(chunkOk, 'm022-generation-tables', test)))).toBe('OK');
   });

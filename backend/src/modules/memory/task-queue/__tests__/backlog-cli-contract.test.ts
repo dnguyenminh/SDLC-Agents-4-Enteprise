@@ -72,10 +72,9 @@ describe('the target-database guard', () => {
     expect(checkBacklogTargetDatabase({ KB_BACKLOG_ALLOW_PROD: '1' }, PROD_DATABASE).ok).toBe(true);
   });
 
-  it('REFUSES an unknown database', () => {
-    const result = checkBacklogTargetDatabase({}, 'postgres');
-    expect(result.ok).toBe(false);
-    expect(result.code).toBe(BACKLOG_ERROR_CODES.WRONG_DATABASE);
+  it('accepts any database name when no conflicting explicit target is set', () => {
+    expect(checkBacklogTargetDatabase({}, 'postgres').ok).toBe(true);
+    expect(checkBacklogTargetDatabase({}, 'sdlc').ok).toBe(true);
   });
 
   it('REFUSES a mismatch between the target and the measured database', () => {
