@@ -65,7 +65,7 @@ describe('A1 ENOENT feedback', () => {
     expect(h.tool_call({ toolName: 'read', toolCallId: 'x', input: { path: 'src/c.ts' } })).toBeUndefined();
   });
   it('sanitizes malformed leading dot before a Windows drive letter (.c:/...) in tool_call', () => {
-    const absReal = path.join(root, 'src', 'real.ts').replace(/\\/g, '/');
+    const absReal = 'c:/repo/src/real.ts';
     const callEvt = { toolName: 'read', toolCallId: 'win-dot', input: { path: `.${absReal}` } };
     expect(h.tool_call(callEvt)).toBeUndefined();
     expect(callEvt.input.path).toBe(absReal);

@@ -14,9 +14,9 @@ export const E2E_SCHEMA = `
 CREATE TABLE IF NOT EXISTS knowledge_entries (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   content TEXT, summary TEXT, type TEXT, tier TEXT, scope TEXT,
-  user_id TEXT, project_id TEXT, source TEXT, source_ref TEXT,
+  user_id TEXT, project_id TEXT, source TEXT, source_ref TEXT, ref_name TEXT DEFAULT NULL,
   tags TEXT, confidence REAL DEFAULT 1.0, agent_name TEXT, owner TEXT,
-  enrichment_status TEXT, structured_map TEXT, archived INTEGER DEFAULT 0,
+  enrichment_status TEXT, structured_map TEXT, archived INTEGER DEFAULT 0, archived_at TEXT DEFAULT NULL,
   expires_at TEXT, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_ke_source_project_unique

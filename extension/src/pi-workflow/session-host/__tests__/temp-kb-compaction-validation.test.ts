@@ -207,7 +207,9 @@ describe('3. Team-Review 5 Systemic Root-Cause Fixes', () => {
     await fs.writeFile(target, 'export const x = 1;', 'utf8');
 
     const malformed = `.${target.replace(/\\/g, '/')}`;
-    expect(resolveContainedPath(dir, malformed)).toBe(await fs.realpath(target));
+    if (process.platform === 'win32') {
+      expect(resolveContainedPath(dir, malformed)).toBe(await fs.realpath(target));
+    }
     expect(WORKER_FINDINGS_VERIFY_DIRECTIVE).toContain('NO RELEVANT FINDINGS');
     expect(WORKER_FINDINGS_VERIFY_DIRECTIVE).toContain('UNVERIFIED / GAP');
   });

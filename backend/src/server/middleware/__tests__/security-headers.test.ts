@@ -13,7 +13,7 @@ function makeContext() {
   const deletePoweredBy = vi.fn();
   const c: any = {
     header,
-    res: { headers: { delete: deletePoweredBy } },
+    res: { headers: { has: vi.fn((name: string) => headers.has(name)), delete: deletePoweredBy } },
   };
   return { c, headers, header, deletePoweredBy };
 }

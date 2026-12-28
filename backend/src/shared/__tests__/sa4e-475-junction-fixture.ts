@@ -40,7 +40,8 @@ export function createDirLink(target: string, linkPath: string): void {
 
 /** Remove ONLY the link, never its target (guards the SA4E-475 §8 data-loss incident). */
 export function removeDirLink(linkPath: string): void {
-  fs.rmdirSync(linkPath);
+  if (process.platform === 'win32') fs.rmdirSync(linkPath);
+  else fs.unlinkSync(linkPath);
 }
 
 /** Write a file (creating parent dirs) under `base` and return its absolute path. */

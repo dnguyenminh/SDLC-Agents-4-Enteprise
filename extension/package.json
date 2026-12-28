@@ -684,6 +684,8 @@
       "undici": "8.12.2"
     },
     "body-parser": "2.4.0",
+    "cross-spawn": "7.1.2",
+    "minimatch": "11.0.28",
     "@langchain/core": {
       "zod": "4.6.6"
     },

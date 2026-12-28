@@ -37,7 +37,7 @@ describe("SEC-F01 resolveSourceRoot message", () => {
   });
   it("rejects a non-existent path escaping the workspace as OUTSIDE_WORKSPACE without leaking paths", () => {
     // Containment is checked before existence: no existence oracle outside the workspace.
-    const r = resolveSourceRoot("..\\..\\escape", ws);
+    const r = resolveSourceRoot(path.join("..", "..", "escape"), ws);
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.message).not.toContain(ws);

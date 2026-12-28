@@ -13,14 +13,14 @@ CREATE TABLE IF NOT EXISTS knowledge_entries (
   content TEXT NOT NULL, summary TEXT NOT NULL, type TEXT NOT NULL,
   tier TEXT NOT NULL DEFAULT 'WORKING', scope TEXT NOT NULL DEFAULT 'USER',
   user_id TEXT DEFAULT NULL, project_id TEXT DEFAULT NULL,
-  source TEXT, source_ref TEXT, tags TEXT NOT NULL DEFAULT '',
+  source TEXT, source_ref TEXT, ref_name TEXT DEFAULT NULL, tags TEXT NOT NULL DEFAULT '',
   confidence REAL NOT NULL DEFAULT 1.0, access_count INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   last_accessed_at TEXT, expires_at TEXT,
   pinned INTEGER NOT NULL DEFAULT 0, pin_order INTEGER NOT NULL DEFAULT 0,
   structured_map TEXT NOT NULL DEFAULT '{}', quality_score INTEGER DEFAULT NULL,
-  archived INTEGER NOT NULL DEFAULT 0, agent_name TEXT DEFAULT NULL,
+  archived INTEGER NOT NULL DEFAULT 0, archived_at TEXT DEFAULT NULL, agent_name TEXT DEFAULT NULL,
   owner TEXT DEFAULT NULL, epoch_id TEXT DEFAULT NULL, superseded_by INTEGER DEFAULT NULL
 );
 CREATE TABLE IF NOT EXISTS memory_sessions (

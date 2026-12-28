@@ -41,7 +41,7 @@ describe('UI output rules (TDD 10, 11)', () => {
   });
 
   it('keeps the Confirm button disabled until the typed name matches the target', () => {
-    expect(dialogs).toContain('typed === target.database');
+    expect(dialogs).toContain('selected === target.database');
     expect(dialogs).toContain('disabled: !matched || busy');
   });
 

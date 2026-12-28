@@ -110,7 +110,42 @@ const ALLOWLIST = new Map([
   // line is tar >= 8.0.0, which still breaks the node-gyp/tree-sitter build.
   [ 'GHSA-5qxq-cgm8-6j7r', tarAllowlist() ],
   [ 'GHSA-343g-5v7x-x325', tarAllowlist() ],
+  // domutils (<=4.0.2) & css-what (<=8.0.0) — transitive via htmlparser2/css-select
+  // -> linkedom -> defuddle -> pi-web-access. Upstream reports "No fix available".
+  [ 'GHSA-42h4-gpjh-8xhf', domutilsAllowlist() ],
+  [ 'GHSA-qx47-vpjg-465w', domutilsAllowlist() ],
+  [ 'GHSA-f3vc-4w2g-4762', domutilsAllowlist() ],
+  [ 'GHSA-5pwf-qwq7-cwxj', domutilsAllowlist() ],
+  [ 'GHSA-pvqx-4ghw-x6gp', domutilsAllowlist() ],
+  [ 'GHSA-67qx-9g9r-35qr', domutilsAllowlist() ],
+  [ 'GHSA-4x64-245j-54h4', cssWhatAllowlist() ],
+  [ 'GHSA-2xp8-p559-r942', cssWhatAllowlist() ],
+  [ 'GHSA-9j36-46c5-8qff', cssWhatAllowlist() ],
 ]);
+
+function cssWhatAllowlist() {
+  return {
+    pkg: 'css-what (<=8.0.0)',
+    reason:
+      "Pulled transitively via css-select -> linkedom -> defuddle -> pi-web-access. " +
+      "Moderate advisories with 'No fix available' in npm audit; allowlisted so " +
+      "css-select/linkedom/defuddle/pi-web-access propagate cleanly.",
+    risk: "Low: local web-page parser invoked only on explicit user/agent fetch.",
+  };
+}
+
+function domutilsAllowlist() {
+  return {
+    pkg: 'domutils (<=4.0.2)',
+    reason:
+      "Pulled transitively via htmlparser2/css-select -> linkedom -> defuddle -> " +
+      "pi-web-access. Upstream has shipped no fixed release for any of these 6 " +
+      "DoS advisories ('No fix available' in npm audit).",
+    risk:
+      "Low: pi-web-access only parses fetched web pages when explicitly invoked " +
+      "by the user/agent in a local IDE session. Re-review when upstream ships a fix.",
+  };
+}
 
 function tarAllowlist() {
   return {

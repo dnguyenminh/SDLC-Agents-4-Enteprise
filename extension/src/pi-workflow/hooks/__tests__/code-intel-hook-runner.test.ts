@@ -66,7 +66,7 @@ describe('runHooksForEvent', () => {
   it('fail-open: command timeout does not throw', async () => {
     const d = mkDir(); writeHook(d, 's.json', { enabled: true, name: 'S', description: 'd', version: '1', when: { type: 'agentStop' }, then: { type: 'runCommand', command: 'sleep 10' } });
     await expect(runHooksForEvent('agentStop', { workspaceRoot: tmpDir })).resolves.toBeUndefined();
-  });
+  }, 20_000);
   it('fail-open: one hook error does not stop others', async () => {
     const d = mkDir(); writeHook(d, 'g.json', { enabled: true, name: 'G', description: 'd', version: '1', when: { type: 'agentStop' }, then: { type: 'askAgent', prompt: 'x' } }); writeHook(d, 'b.json', { enabled: true, name: 'B', description: 'd', version: '1', when: { type: 'agentStop' }, then: { type: 'runCommand', command: 'exit 1' } });
     const fn = vi.fn(async () => {}); await runHooksForEvent('agentStop', { workspaceRoot: tmpDir, onAskAgent: fn });

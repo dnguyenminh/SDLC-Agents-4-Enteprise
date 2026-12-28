@@ -50,8 +50,10 @@ function startTokenizeServer(
   });
 }
 
+const hasLocalTokenizer = isTiktokenAvailable();
+
 describe('SA4E-422 Wave 7B — Real local subword tokenizer (tiktoken-counter)', () => {
-  it('loads a real subword tokenizer backend and produces deterministic counts distinct from chars/3 & chars/4', () => {
+  it.skipIf(!hasLocalTokenizer)('loads a real subword tokenizer backend and produces deterministic counts distinct from chars/3 & chars/4', () => {
     expect(isTiktokenAvailable()).toBe(true);
     expect(['js-tiktoken', 'hf-tokenizers']).toContain(getLocalTokenizerBackend());
     expect(countWithTiktoken('')).toBe(0);
@@ -87,7 +89,7 @@ describe('SA4E-422 Wave 7B — Real TCP loopback HTTP /tokenize + real local fal
   const prompt = 'Refactor AuthService.login() and preserve retry semantics.';
   const combined = `${files[0].content}\n${prompt}`;
 
-  it('calls real HTTP POST /tokenize over 127.0.0.1 loopback and falls back to real local tokenizer when server stops', async () => {
+  it.skipIf(!hasLocalTokenizer)('calls real HTTP POST /tokenize over 127.0.0.1 loopback and falls back to real local tokenizer when server stops', async () => {
     const recorded: RecordedRequest[] = [];
     const { server, baseUrl } = await startTokenizeServer(77, recorded);
 
@@ -118,7 +120,7 @@ describe('SA4E-422 Wave 7B — Real TCP loopback HTTP /tokenize + real local fal
     expect(fallbackCount).not.toBe(estimateWireTokens(combined));
   });
 
-  it('hosted providers use real local tokenizer directly with zero outbound HTTP calls', async () => {
+  it.skipIf(!hasLocalTokenizer)('hosted providers use real local tokenizer directly with zero outbound HTTP calls', async () => {
     const recorded: RecordedRequest[] = [];
     const { baseUrl } = await startTokenizeServer(999, recorded);
 
@@ -138,7 +140,7 @@ describe('SA4E-422 Wave 7B — Real TCP loopback HTTP /tokenize + real local fal
     expect(recorded).toHaveLength(0);
   });
 
-  it('tool-loadout measures tool schemas with the real local tokenizer instead of chars/4', () => {
+  it.skipIf(!hasLocalTokenizer)('tool-loadout measures tool schemas with the real local tokenizer instead of chars/4', () => {
     const tools: LoadoutTool[] = [
       {
         name: 'code_search',

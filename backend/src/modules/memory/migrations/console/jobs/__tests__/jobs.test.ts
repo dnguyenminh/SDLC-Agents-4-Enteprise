@@ -128,6 +128,10 @@ describe('JobLock advisory leg', () => {
 describe('JobLogBuffer + redactor', () => {
   it('keeps the last 500 lines and flushes after 50 lines', () => {
     const buf = new JobLogBuffer(() => 0);
+    // First line always flushes immediately (flushedOnce=false); clear it before checking the 50-line batch threshold.
+    buf.append('init');
+    expect(buf.shouldFlush()).toBe(true);
+    buf.takeTail();
     for (let i = 0; i < 49; i++) buf.append(`l${i}`);
     expect(buf.shouldFlush()).toBe(false);
     buf.append('l49');
