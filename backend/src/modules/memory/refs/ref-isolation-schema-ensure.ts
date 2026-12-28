@@ -5,6 +5,13 @@
  */
 import pino from 'pino';
 import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter.js';
+import {
+  CHUNK_MIGRATION_NAME,
+  CHUNK_MIGRATION_VERSION,
+  buildCanonicalVersion10Statements,
+  buildChunkSchemaStatements,
+} from '../migrations/010-add-knowledge-chunk-ddl.js';
+import { computeChunkSchemaChecksum } from '../migrations/chunk/ChunkSchemaLedger.js';
 
 const logger = pino({ name: 'ref-isolation-schema-ensure' });
 
@@ -104,6 +111,16 @@ async function ensureSqlite(db: DatabaseAdapter): Promise<void> {
   await addColumnIfMissingSqlite(db, 'knowledge_entries', 'ref_name', 'TEXT');
   await addColumnIfMissingSqlite(db, 'knowledge_entries', 'archived_at', 'TEXT DEFAULT NULL');
   await execQuiet(db, 'CREATE INDEX IF NOT EXISTS idx_ke_project_ref ON knowledge_entries(project_id, ref_name)', 'sqlite:idx-ke-ref');
+  for (const stmt of buildChunkSchemaStatements('sqlite')) {
+    await execQuiet(db, stmt, 'sqlite:chunk-ddl');
+  }
+  const canonical = buildCanonicalVersion10Statements('sqlite');
+  const checksum = computeChunkSchemaChecksum(canonical);
+  await db.runAsync(
+    `INSERT OR IGNORE INTO kb_schema_ledger (version, name, applied_by, backup_ref, statement_count, checksum)
+     VALUES (?, ?, 'ref-isolation-schema-ensure', 'sqlite-bootstrap', ?, ?)`,
+    [CHUNK_MIGRATION_VERSION, CHUNK_MIGRATION_NAME, canonical.length, checksum],
+  ).catch((err) => logger.warn({ err }, '[ref-schema-ensure] ledger seed warning'));
   await addColumnIfMissingSqlite(db, 'knowledge_chunk', 'ref_name', 'TEXT');
   await execQuiet(db, 'CREATE INDEX IF NOT EXISTS idx_kc_project_ref ON knowledge_chunk(project_id, ref_name)', 'sqlite:idx-kc-ref');
   await addColumnIfMissingSqlite(db, 'repository', 'repo_key', 'TEXT');
