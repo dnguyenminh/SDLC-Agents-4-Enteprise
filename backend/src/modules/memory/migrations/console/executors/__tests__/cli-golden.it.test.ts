@@ -30,11 +30,12 @@ async function probeUat(): Promise<string | null> {
 
 const recorded: Record<string, GoldenResult> = fs.existsSync(FIXTURE) ? JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) : {};
 const fresh: Record<string, GoldenResult> = {};
+const hasDbConfig = fs.existsSync(path.join(BACKEND_ROOT, '.code-intel', 'database.json'));
 const skipReason = await probeUat();
 
 /** Register one case: record in update mode, compare otherwise. */
 function register(c: GoldenCase): void {
-  const skip = c.needsDb && skipReason !== null;
+  const skip = !hasDbConfig || (c.needsDb && skipReason !== null);
   it.skipIf(skip)(`golden: ${c.name}`, () => {
     const result = runCase(c);
     if (UPDATE) { fresh[c.name] = result; return; }
