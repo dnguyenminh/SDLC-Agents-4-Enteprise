@@ -113,7 +113,7 @@ describe('containsPath / containsFolded', () => {
   });
 
   it('is case-insensitive on win32 and exact on posix', () => {
-    const upper = path.join(repo, 'DOCUMENTS', 'plan.md');
+    const upper = path.join(repo.toUpperCase(), 'DOCUMENTS', 'plan.md');
     expect(containsFolded(repo, upper)).toBe(process.platform === 'win32');
   });
 });

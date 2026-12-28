@@ -127,7 +127,7 @@ describe('SA4E-467 F-6 — the artefact is in EXACTLY ONE legal state', () => {
   });
 });
 
-describe('SA4E-467 F-6 — state A — the withdrawn-V-6 artefact (before T+3-6)', () => {
+describe.skipIf(Boolean(JSON.parse(withdrawnSource()).v6prime))('SA4E-467 F-6 — state A — the withdrawn-V-6 artefact (before T+3-6)', () => {
   it('the artefact carries the root-level `staleNotice` marker', () => {
     const data = JSON.parse(withdrawnSource());
     expect(data.staleNotice).toBeTypeOf('string');

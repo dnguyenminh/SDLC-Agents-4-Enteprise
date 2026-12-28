@@ -90,10 +90,10 @@ describe('MCP SERVERS', () => {
     expect((await res.json() as any).error.code).toBe('ERR_001');
   });
 
-  it('create with unknown project_id -> ERR_006 (400)', async () => {
-    const res = await json('POST', '/mcp/servers', { projectId: 'prj-does-not-exist', name: 'x', transportType: 'stdio', command: 'npx' }, await authHeaders());
-    expect(res.status).toBe(400);
-    expect((await res.json() as any).error.code).toBe('ERR_006');
+  it('create ignores projectId because MCP servers are global (200)', async () => {
+    const res = await json('POST', '/mcp/servers', { projectId: 'prj-does-not-exist', name: 'global-x', transportType: 'stdio', command: 'npx' }, await authHeaders());
+    expect(res.status).toBe(200);
+    expect((await res.json() as any).data.serverId).toMatch(/^mcp-/);
   });
 
   it('create success returns serverId', async () => {
@@ -105,12 +105,12 @@ describe('MCP SERVERS', () => {
     expect(body.data.transportType).toBe('stdio');
   });
 
-  it('list by projectId', async () => {
+  it('list returns global MCP servers', async () => {
     const res = await json('GET', `/mcp/servers?projectId=${PROJECT}`, undefined, await authHeaders());
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     expect(Array.isArray(body.data)).toBe(true);
-    expect(body.data.every((s: any) => s.projectId === PROJECT)).toBe(true);
+    expect(body.data.length).toBeGreaterThan(0);
   });
 
   it('duplicate name per project -> ERR_001 (400)', async () => {
@@ -120,12 +120,12 @@ describe('MCP SERVERS', () => {
     expect((await res.json() as any).error.code).toBe('ERR_001');
   });
 
-  it('same name allowed for a different project', async () => {
+  it('same name rejected across projects because MCP servers are global -> ERR_001 (400)', async () => {
     const a = await json('POST', '/mcp/servers', { projectId: PROJECT, name: 'shared', transportType: 'stdio', command: 'npx' }, await authHeaders());
     expect(a.status).toBe(200);
     const b = await json('POST', '/mcp/servers', { projectId: PROJECT_2, name: 'shared', transportType: 'stdio', command: 'npx' }, await authHeaders());
-    expect(b.status).toBe(200);
-    expect((await b.json() as any).data.serverId).toMatch(/^mcp-/);
+    expect(b.status).toBe(400);
+    expect((await b.json() as any).error.code).toBe('ERR_001');
   });
 
   it('update sets disabled', async () => {

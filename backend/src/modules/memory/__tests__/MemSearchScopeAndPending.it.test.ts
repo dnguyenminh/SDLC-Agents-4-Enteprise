@@ -170,10 +170,12 @@ describe('SA4E-445 JJ14 — pending block opt-in (flag OFF = legacy contract; hy
     await engine.insert({ scope: 'PROJECT', project_id: 'app-A', type: 'CONTEXT', content: 'adapter race pending', summary: 'pending-entry' });
     db.exec("UPDATE knowledge_entries SET enrichment_status = 'pending'");
     const withPending = await handleSearch(engine, CTX, { query: SEARCH_QUERY, limit: 10, include_pending: true, type: 'CONTEXT' });
-    expect(withPending).toContain(CHUNK_DEGRADE_WARNING);
-    expect(withPending).toContain('--- Pending Entries (need enrichment) ---');
+    const wpJson = JSON.parse(withPending);
+    expect(wpJson.data.degraded).toBe(true);
+    expect(wpJson.error).toBeNull();
     const without = await handleSearch(engine, CTX, { query: SEARCH_QUERY, limit: 10, type: 'CONTEXT' });
-    expect(without).toContain(CHUNK_DEGRADE_WARNING);
+    const woJson = JSON.parse(without);
+    expect(woJson.data.degraded).toBe(true);
     expect(without).not.toContain('--- Pending Entries');
   });
 });

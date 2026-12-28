@@ -105,12 +105,18 @@ describe('SA4E-468 IT — include_worker_findings (fail-closed, session-scoped)'
   it('E-6/E-9 with hybrid ON (default), DB without the chunk store: lexical-only degrade, warned, same exclusion + session scoping', async () => {
     pinHybridFlag(null);
     const plain = await handleSearch(engine, CTX, { query: 'adapter race' });
-    expect(plain).toContain(CHUNK_DEGRADE_WARNING);
+    const plainJson = JSON.parse(plain);
+    expect(plainJson.data.degraded).toBe(true);
     expect(plain).toContain('normal');
     for (const hidden of ['wf-a', 'wf-b', 'wt-a']) expect(plain).not.toContain(hidden);
     const scoped = await handleSearch(engine, CTX, { query: 'adapter race', include_worker_findings: true, source_prefix: SESSION_A });
-    expect(scoped).toContain(CHUNK_DEGRADE_WARNING);
-    for (const source of sourcesOf(scoped)) expect(source.startsWith(SESSION_A)).toBe(true);
+    const scopedJson = JSON.parse(scoped);
+    expect(scopedJson.data.degraded).toBe(true);
+    for (const r of scopedJson.data.results) {
+      if (typeof r.source === 'string' && r.source.startsWith('worker-findings/')) {
+        expect(r.source.startsWith(SESSION_A)).toBe(true);
+      }
+    }
     expect(scoped).not.toContain('wf-b');
     expect(scoped).not.toContain('wt-a');
   });

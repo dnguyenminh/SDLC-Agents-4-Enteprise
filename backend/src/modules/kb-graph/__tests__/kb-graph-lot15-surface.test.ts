@@ -153,6 +153,10 @@ describe('Lot 1.5 TS-13 — /api/tools/execute nested deep-strip (third transpor
     const registry = new ModuleRegistry(silentLogger());
     registry.register(new StubModule('kbGraph', getKbGraphToolDefinitions(), handlers, undefined, 'ready'));
     const orch = new OrchestrationModule(silentLogger(), registry);
+    orch.setToolPolicyDeps(
+      { getEffectivePolicy: async () => ({ visibility: 'visible', outputMasking: 'none' }) } as any,
+      async () => [{ permissionId: 'MCP_ACCESS' }],
+    );
     await orch.initialize();
     registry.register(orch);
 

@@ -23,6 +23,10 @@ describe('IT-03: dynamic tool usage counting', () => {
     handlers.set('mem_admin', okHandler);
     registry.register(new StubModule('memory', [def('mem_admin', 'memory')], handlers, ctx.engine, 'ready'));
     const orch = new OrchestrationModule(silentLogger(), registry);
+    orch.setToolPolicyDeps(
+      { getEffectivePolicy: async () => ({ visibility: 'visible', outputMasking: 'none' }) } as any,
+      async () => [{ permissionId: 'MCP_ACCESS' }],
+    );
     await orch.initialize(); // no orchestration.json in temp workspace -> ready, no children
     registry.register(orch);
     harness = await connectMcp(registry);
@@ -67,6 +71,10 @@ describe('execute_dynamic_tool scope propagation', () => {
     });
     registry.register(new StubModule('memory', [def('code_search', 'memory')], handlers, ctx.engine, 'ready'));
     const orch = new OrchestrationModule(silentLogger(), registry);
+    orch.setToolPolicyDeps(
+      { getEffectivePolicy: async () => ({ visibility: 'visible', outputMasking: 'none' }) } as any,
+      async () => [{ permissionId: 'MCP_ACCESS' }],
+    );
     await orch.initialize();
     registry.register(orch);
     // projectContext → MCP handler stamps __projectId/__userId on the OUTER args.

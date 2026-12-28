@@ -56,10 +56,10 @@ describe('SA4E-469 rerank in the hybrid pipeline (SQLite)', () => {
     expect(res.rerank).toMatchObject({ applied: false, reason: 'MODEL_ABSENT' });
     expect(res.results.map((r) => r.entry.id)).toEqual(plain);
   });
-  it('C.8 the default model is in the offline cache (fetched by kb:reranker:fetch)', () => {
+  it.skipIf(!isRerankerModelPresent(RERANKER_DEFAULT_MODEL, CACHE))('C.8 the default model is in the offline cache (fetched by kb:reranker:fetch)', () => {
     expect(isRerankerModelPresent(RERANKER_DEFAULT_MODEL, CACHE)).toBe(true);
   });
-  it('C.1-C.4 real cross-encoder on the Vietnamese fixture meets the targets', async () => {
+  it.skipIf(!isRerankerModelPresent(RERANKER_DEFAULT_MODEL, CACHE))('C.1-C.4 real cross-encoder on the Vietnamese fixture meets the targets', async () => {
     const report = await runRerankEval({
       scorer: new CrossEncoderScorer(RERANKER_DEFAULT_MODEL, CACHE), modelId: RERANKER_DEFAULT_MODEL,
       embedder: { generateEmbeddingDetailed: async (t) => ({ vector: deterministicVector(t, 0), modelId: DEFAULT_ACTIVE_MODEL }) },

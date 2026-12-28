@@ -74,7 +74,7 @@ describe('SA4E-26 PBT — Scope Clause Properties', () => {
           project_id: pid,
         });
         const row = await engine.findById(id);
-        expect(row?.project_id ?? null).toBe(pid ?? null);
+        expect(row?.project_id ?? null).toBe(pid ? pid.trim() || null : null);
       },
     ), { numRuns: 100 });
   });

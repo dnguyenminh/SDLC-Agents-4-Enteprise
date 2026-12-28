@@ -178,7 +178,8 @@ describe('SA4E-337 F1: ingest-file tags reach knowledge_entries end-to-end (IT)'
     await (worker as any).processTagEnrichment(first!, JSON.parse(first!.payload));
     expect(String((await rowFor(filePath)).tags)).toContain('sa4e-337');
 
-    const again = await dispatcher.dispatch('mem_ingest_file', args);
+    const argsV2 = buildIngestFileArgs(filePath, '# TDD\n\n## Architecture\n\ndesign v2', tenant);
+    const again = await dispatcher.dispatch('mem_ingest_file', argsV2);
     expect(JSON.parse(again as string).status).toBe('ingested');
 
     const row = await rowFor(filePath);

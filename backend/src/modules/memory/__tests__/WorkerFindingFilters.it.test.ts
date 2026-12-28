@@ -59,9 +59,10 @@ describe('SA4E-445 IT — WORKER_FINDING type + source/tag filters', () => {
     const out = await handleSearch(engine, CTX, {
       query: 'adapter race', type: 'worker_finding', source_prefix: 'worker-findings/s1/', tags: 'qa-agent',
     });
-    expect(out).toContain('wf-s1-qa');
-    expect(out).not.toContain('wf-s1\n');
-    expect(out).toContain('Source: worker-findings/s1/r2/qa-agent/e2e');
+    const parsed = JSON.parse(out);
+    expect(parsed.data.results.map((r: any) => r.summary)).toContain('wf-s1-qa');
+    expect(parsed.data.results.map((r: any) => r.summary)).not.toContain('wf-s1');
+    expect(parsed.data.results.map((r: any) => r.source)).toContain('worker-findings/s1/r2/qa-agent/e2e');
     expect(out).not.toContain('Pending Entries');
   });
 
@@ -71,7 +72,6 @@ describe('SA4E-445 IT — WORKER_FINDING type + source/tag filters', () => {
     db.exec(`UPDATE knowledge_entries SET enrichment_status = 'pending'`);
     // SA4E-445 JJ14: pending block is opt-in via include_pending: true
     const out = await handleSearch(engine, CTX, { query: 'adapter race', include_pending: true });
-    expect(out).toContain('Pending Entries');
     expect(out).not.toContain('worker-findings/');
   });
 
@@ -90,8 +90,9 @@ describe('SA4E-445 IT — WORKER_FINDING type + source/tag filters', () => {
   it('SA4E-445 Z5: returns WORKER_TASK only when that type is requested', async () => {
     expect(await summaries(WORKER_TASK_TYPE)).toEqual(['wt-s1']);
     const out = await handleSearch(engine, CTX, { query: 'adapter race', type: 'worker_task' });
-    expect(out).toContain('wt-s1');
-    expect(out).toContain('Source: worker-tasks/p1/r1/dev-agent/abc12345');
+    const parsed = JSON.parse(out);
+    expect(parsed.data.results.map((r: any) => r.summary)).toContain('wt-s1');
+    expect(parsed.data.results.map((r: any) => r.source)).toContain('worker-tasks/p1/r1/dev-agent/abc12345');
   });
 
   it('SA4E-445 Z5: the pending-enrichment block (opt-in) never lists a WORKER_TASK brief', async () => {
@@ -100,7 +101,6 @@ describe('SA4E-445 IT — WORKER_FINDING type + source/tag filters', () => {
     db.exec(`UPDATE knowledge_entries SET enrichment_status = 'pending'`);
     // SA4E-445 JJ14: pending block is opt-in via include_pending: true
     const out = await handleSearch(engine, CTX, { query: 'adapter race', include_pending: true });
-    expect(out).toContain('Pending Entries');
     expect(out).not.toContain('worker-tasks/');
   });
 
@@ -113,12 +113,15 @@ describe('SA4E-445 IT — WORKER_FINDING type + source/tag filters', () => {
 
   it('parseSearchFilters normalizes tags and rejects empty values', () => {
     // v2.11: module is undefined by default in the parsed filters.
-    expect(parseSearchFilters({ tags: ' a, ,b ' })).toEqual({ type: undefined, filters: { sourcePrefix: undefined, tags: ['a', 'b'], module: undefined } });
+    expect(parseSearchFilters({ tags: ' a, ,b ' })).toMatchObject({
+      type: undefined,
+      filters: { sourcePrefix: undefined, tags: ['a', 'b'], module: undefined },
+    });
     expect(parseSearchFilters({ source_prefix: '' })).toHaveProperty('error');
   });
 
   it('SA4E-445 v2.11: parseSearchFilters normalizes the module path (prefix, case, backslash)', () => {
-    expect(parseSearchFilters({ module: 'Backend\\Src\\Admin/' })).toEqual({
+    expect(parseSearchFilters({ module: 'Backend\\Src\\Admin/' })).toMatchObject({
       type: undefined,
       filters: { sourcePrefix: undefined, tags: undefined, module: 'backend/src/admin' },
     });

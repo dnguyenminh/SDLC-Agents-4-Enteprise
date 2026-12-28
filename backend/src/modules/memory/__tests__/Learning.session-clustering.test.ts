@@ -86,7 +86,7 @@ describe('ClusteringService', () => {
         type: 'INSTINCT',
         tier: 'T1',
         scope: 'PROJECT',
-        source: 'auto-learn/test',
+        source: `auto-learn/test-${i}`,
         tags: 'instinct,auto-learned,typescript',
         agent_name: 'auto-learner',
       });
@@ -108,7 +108,7 @@ describe('ClusteringService', () => {
         type: 'INSTINCT',
         tier: 'T1',
         scope: 'PROJECT',
-        source: 'auto-learn/test',
+        source: `auto-learn/test-${i}`,
         tags: 'instinct,auto-learned,react',
         agent_name: 'auto-learner',
       });
@@ -131,7 +131,7 @@ describe('ClusteringService', () => {
         type: 'INSTINCT',
         tier: 'T1',
         scope: 'PROJECT',
-        source: 'auto-learn/test',
+        source: `auto-learn/test-${i}`,
         tags: 'instinct,auto-learned,python',
         agent_name: 'auto-learner',
       });

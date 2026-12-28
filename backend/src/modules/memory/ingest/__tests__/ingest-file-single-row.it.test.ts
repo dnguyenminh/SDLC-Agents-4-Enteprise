@@ -127,6 +127,8 @@ describe('handleIngestFile — single full-content row per file (SA4E-163)', () 
     expect(staleBefore.length).toBeGreaterThan(0); // TAG task created for the first row
 
     // Pre-fix this threw: SQLITE_CONSTRAINT_FOREIGNKEY (pending_tasks NO ACTION)
+    // Modify content slightly so content-hash dedupe does not skip the re-ingest.
+    fs.writeFileSync(mdFile, `${MULTI_SECTION_MD}\nUpdated section.\n`);
     const second = await handleIngestFile(ctx.engine, scopeCtx, tmpDir, { file_path: mdFile }, undefined, adapter, false);
     expect(JSON.parse(second).entries).toBe(1);
 

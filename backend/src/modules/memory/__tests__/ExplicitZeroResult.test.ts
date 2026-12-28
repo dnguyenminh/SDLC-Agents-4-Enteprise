@@ -68,8 +68,10 @@ describe('SA4E-461 UT — ExplicitZeroResult — hybrid ON by default', () => {
     const ctx = await makeTempDb();
     try {
       const result = await handleSearch(ctx.engine, { userId: 'user-1', projectId: 'proj-ezr' }, { query: 'anything', limit: 10 });
-      expect(result).toContain(CHUNK_DEGRADE_WARNING);
-      expect(result).toContain('No knowledge found');
+      const parsed = JSON.parse(result);
+      expect(parsed.data.degraded).toBe(true);
+      expect(parsed.data.results).toEqual([]);
+      expect(parsed.error).toBeNull();
     } finally { await ctx.close(); }
   });
   it('UT-EZR-03e: default on a hybrid-ready DB => JSON envelope with results = [] and no error (valid zero-result)', async () => {

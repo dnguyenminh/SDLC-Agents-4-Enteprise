@@ -27,6 +27,10 @@ async function buildRegistry(withOrchestration: boolean, engine: TempDb['engine'
   registry.register(new StubModule('memory', [def('code_search', 'memory')], handlers, engine, 'ready'));
   if (withOrchestration) {
     const orch = new OrchestrationModule(silentLogger(), registry);
+    orch.setToolPolicyDeps(
+      { getEffectivePolicy: async () => ({ visibility: 'visible', outputMasking: 'none' }) } as any,
+      async () => [{ permissionId: 'MCP_ACCESS' }],
+    );
     await orch.initialize();
     registry.register(orch);
   }

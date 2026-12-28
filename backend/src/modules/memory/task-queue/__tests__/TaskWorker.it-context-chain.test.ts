@@ -51,7 +51,7 @@ describe('TaskWorker Integration Tests', () => {
         summary: 'Auth section 2',
         type: 'CONTEXT',
         tier: 'WORKING',
-        source: '/doc.md',
+        source: '/doc.md#s2',
         tags: '',
       });
 

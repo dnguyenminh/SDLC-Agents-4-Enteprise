@@ -16,10 +16,10 @@ const UPDATE = process.env.GOLDEN_UPDATE === '1';
 
 /** Probe the UAT database with the stored credentials; returns a skip reason or null. */
 async function probeUat(): Promise<string | null> {
-  const lib = await import(path.join(BACKEND_ROOT, 'scripts/db/uat-db-lib.mjs').replace(/\\/g, '/'));
-  const c = lib.readUatConnection();
-  const client = new pg.Client({ host: c.host, port: c.port, user: c.username, password: c.password, database: 'sa4e_db_uat', connectionTimeoutMillis: 3000 });
   try {
+    const lib = await import(path.join(BACKEND_ROOT, 'scripts/db/uat-db-lib.mjs').replace(/\\/g, '/'));
+    const c = lib.readUatConnection();
+    const client = new pg.Client({ host: c.host, port: c.port, user: c.username, password: c.password, database: 'sa4e_db_uat', connectionTimeoutMillis: 3000 });
     await client.connect();
     await client.end();
     return null;

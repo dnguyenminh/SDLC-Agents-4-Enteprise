@@ -29,6 +29,10 @@ describe('propagateScope OUTER-wins (FIX-461-02 layer 2)', () => {
     });
     registry.register(new StubModule('memory', [def('code_search', 'memory')], handlers, ctx.engine, 'ready'));
     const orch = new OrchestrationModule(silentLogger(), registry);
+    orch.setToolPolicyDeps(
+      { getEffectivePolicy: async () => ({ visibility: 'visible', outputMasking: 'none' }) } as any,
+      async () => [{ permissionId: 'MCP_ACCESS' }],
+    );
     await orch.initialize(); // no children in temp workspace => local path
     return orch.getToolHandlers().get('execute_dynamic_tool')!;
   }
