@@ -1,21 +1,21 @@
 /**
- * SA4E-417 & SA4E-424 (Wave 6A) — Engine-backed Safe Write Path & Sandbox Exec
- * tools for PiAgentSessionHost:
- *  1) wrapWriteToolsWithStagedPatch: routes Pi `edit`/`write` through `executeStagedPatch`
- *     when enginePin.runId + engineSessionConfig are active; falls back verbatim when offline.
- *  2) buildSandboxExecTool: exposes `sandbox_exec` -> POST /api/engine/sandbox/exec (fail-closed).
+ * Client-side Safe Write Path & Sandbox Exec tools for PiAgentSessionHost:
+ *  1) wrapWriteToolsWithStagedPatch: executes `edit`/`write` 100% LOCALLY on the
+ *     client workspace with ancestor `realpath` containment, approval gating
+ *     when `enginePin.runId` is active, and atomic tmp+rename writes (NEVER sends
+ *     workspace file writes to the backend server).
+ *  2) buildSandboxExecTool: exposes `sandbox_exec` on the client sandbox.
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-import { createTwoFilesPatch } from 'diff';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
-import { executeStagedPatch, type PatchApprovalGate, type StagedPatchExecutionResult } from '../../pi-agent/engine-patch-bridge.js';
+import type { PatchApprovalGate, StagedPatchExecutionResult, StagedPatchStageResult } from '../../pi-agent/engine-patch-bridge.js';
 import type { EngineSessionClientConfig, EngineSessionPin } from '../../pi-agent/engine-session-client.js';
+import { SandboxViolationError } from '../sandbox/client-sandbox-constants.js';
 import { formatDenial } from './denial-message.js';
+import { atomicWriteLocalFile, resolveContainedWriteTarget } from './local-write-containment.js';
 
-// sandbox_exec moved to sandbox-exec-tool.ts (200-line limit); re-exported for existing imports.
 export { SANDBOX_EXEC_TOOL_NAME, buildSandboxExecTool, type SandboxExecToolOptions } from './sandbox-exec-tool.js';
 
 export interface SafeWriteToolsOptions {
@@ -27,16 +27,10 @@ export interface SafeWriteToolsOptions {
   baseWriteTool?: ToolDefinition<any, any>;
 }
 
-
 const FAIL_CLOSED_GATE: PatchApprovalGate = () => ({
   decision: 'REJECTED', reason: 'No patch approval gate configured (fail-closed)',
 });
 const sha256Hex = (content: string): string => createHash('sha256').update(content, 'utf8').digest('hex');
-
-function resolveTargetPaths(workspaceRoot: string, rawPath: string): { absPath: string; relPath: string } {
-  const absPath = path.isAbsolute(rawPath) ? path.resolve(rawPath) : path.resolve(workspaceRoot, rawPath);
-  return { absPath, relPath: path.relative(workspaceRoot, absPath).replace(/\\/g, '/') };
-}
 
 function normalizeEditList(params: Record<string, unknown>): Array<{ oldText: string; newText: string }> {
   if (Array.isArray(params.edits)) {
@@ -65,57 +59,75 @@ function applyEditsToContent(original: string, edits: Array<{ oldText: string; n
   return out + original.slice(cursor);
 }
 
-/**
- * SA4E-445 Contract B: a rejected/failed staged patch is a DENIAL — it must
- * carry `isError: true` at the TOP level (the loop guards read result.isError;
- * a details-only flag is invisible to them) + the 3-part message.
- */
 function formatPatchOutcome(relPath: string, res: StagedPatchExecutionResult): { content: Array<{ type: 'text'; text: string }>; details: unknown; isError: boolean } {
   if (res.ok && res.status === 'APPLIED') {
-    return { content: [{ type: 'text', text: `Staged patch applied to ${relPath} (changeSetId=${res.changeSetId})` }], details: res, isError: false };
+    return { content: [{ type: 'text', text: `Local patch applied to ${relPath} (changeSetId=${res.changeSetId})` }], details: res, isError: false };
   }
   const denied = res.status === 'DISCARDED';
   const text = formatDenial({
     what: denied
       ? `Staged patch discarded for ${relPath} (changeSetId=${res.changeSetId ?? 'none'})`
-      : `Staged patch failed for ${relPath}: ${(res.errorCode ?? 'ERROR')} ${(res.errorMessage ?? '')}`.trim(),
+      : `Local write failed for ${relPath}: ${(res.errorCode ?? 'ERROR')} ${(res.errorMessage ?? '')}`.trim(),
     why: denied
       ? 'the patch approval gate rejected the change (no approval was granted)'
-      : 'the engine could not apply the staged patch',
+      : 'the client workspace guard rejected or could not apply the file change',
     nextStep: denied
       ? 'do not retry the same patch — request approval explicitly or choose a different change.'
-      : 'fix the reported condition and retry once; if it persists, report the error instead of looping.',
+      : 'fix the reported path/content condition and retry once; if it persists, report the error instead of looping.',
   });
   return { content: [{ type: 'text', text }], details: { ...res, isError: true }, isError: true };
 }
 
-async function runStagedFileMutation(
-  opts: SafeWriteToolsOptions, pin: EngineSessionPin, relPath: string, original: string, updated: string,
-): Promise<{ content: Array<{ type: 'text'; text: string }>; details: unknown }> {
-  if (original === updated) {
-    return { content: [{ type: 'text', text: `No changes for ${relPath}` }], details: { ok: true, status: 'APPLIED', unchanged: true } };
+async function askLocalApproval(gate: PatchApprovalGate, staged: StagedPatchStageResult): Promise<'APPROVED' | 'REJECTED'> {
+  try {
+    const raw = await gate(staged);
+    return (typeof raw === 'string' ? raw : raw.decision) === 'APPROVED' ? 'APPROVED' : 'REJECTED';
+  } catch {
+    return 'REJECTED';
   }
-  const diff = createTwoFilesPatch(relPath, relPath, original, updated, '', '', { context: 3 });
-  const res = await executeStagedPatch(
-    opts.engineSessionConfig!, pin,
-    { filePath: relPath, originalContentHash: sha256Hex(original), diff, expectedNewHash: sha256Hex(updated) },
-    opts.patchApprovalGate ?? FAIL_CLOSED_GATE,
-  );
-  return formatPatchOutcome(relPath, res);
+}
+
+async function runLocalGatedMutation(
+  opts: SafeWriteToolsOptions, absPath: string, relPath: string, original: string, updated: string, existedBefore: boolean,
+): Promise<{ content: Array<{ type: 'text'; text: string }>; details: unknown; isError: boolean }> {
+  if (existedBefore && original === updated) {
+    return { content: [{ type: 'text', text: `No changes for ${relPath}` }], details: { ok: true, status: 'APPLIED', unchanged: true }, isError: false };
+  }
+  const changeSetId = randomUUID();
+  const approvalId = randomUUID();
+  const decision = await askLocalApproval(opts.patchApprovalGate ?? FAIL_CLOSED_GATE, {
+    changeSetId, approvalId, status: 'OPEN', filePath: relPath,
+  });
+  if (decision !== 'APPROVED') {
+    return formatPatchOutcome(relPath, { ok: true, status: 'DISCARDED', changeSetId, approvalId });
+  }
+  const currentDisk = await fs.readFile(absPath, 'utf8').catch(() => '');
+  if (sha256Hex(currentDisk) !== sha256Hex(original)) {
+    return formatPatchOutcome(relPath, { ok: false, status: 'FAILED', changeSetId, approvalId, errorCode: 'STALE_BASE', errorMessage: `${relPath} changed before write` });
+  }
+  await atomicWriteLocalFile(absPath, updated);
+  return formatPatchOutcome(relPath, { ok: true, status: 'APPLIED', changeSetId, approvalId, newHash: sha256Hex(updated) });
+}
+
+function containmentFailure(rawPath: string, err: unknown) {
+  const code = err instanceof SandboxViolationError ? err.rule : 'WRITE_ERROR';
+  const msg = err instanceof Error ? err.message : String(err);
+  return formatPatchOutcome(rawPath || '(empty)', { ok: false, status: 'FAILED', errorCode: code, errorMessage: msg });
 }
 
 function wrapEditTool(base: ToolDefinition<any, any>, opts: SafeWriteToolsOptions): ToolDefinition<any, any> {
   return {
     ...base,
     async execute(toolCallId, params, signal, onUpdate, ctx) {
-      const pin = opts.getEnginePin();
-      if (!pin?.runId || !opts.engineSessionConfig?.baseUrl?.trim()) {
-        return base.execute(toolCallId, params, signal, onUpdate, ctx);
-      }
       const p = (params ?? {}) as Record<string, unknown>;
-      const { absPath, relPath } = resolveTargetPaths(ctx?.cwd || opts.workspaceRoot, String(p.path ?? ''));
-      const original = await fs.readFile(absPath, 'utf8');
-      return runStagedFileMutation(opts, pin, relPath, original, applyEditsToContent(original, normalizeEditList(p)));
+      const rawPath = String(p.path ?? '');
+      let target: { absPath: string; relPath: string };
+      try { target = resolveContainedWriteTarget(ctx?.cwd || opts.workspaceRoot, rawPath); }
+      catch (err) { return containmentFailure(rawPath, err); }
+      const pin = opts.getEnginePin();
+      if (!pin?.runId) return base.execute(toolCallId, { ...p, path: target.absPath }, signal, onUpdate, ctx);
+      const original = await fs.readFile(target.absPath, 'utf8');
+      return runLocalGatedMutation(opts, target.absPath, target.relPath, original, applyEditsToContent(original, normalizeEditList(p)), true);
     },
   };
 }
@@ -124,14 +136,16 @@ function wrapWriteTool(base: ToolDefinition<any, any>, opts: SafeWriteToolsOptio
   return {
     ...base,
     async execute(toolCallId, params, signal, onUpdate, ctx) {
-      const pin = opts.getEnginePin();
-      if (!pin?.runId || !opts.engineSessionConfig?.baseUrl?.trim()) {
-        return base.execute(toolCallId, params, signal, onUpdate, ctx);
-      }
       const p = (params ?? {}) as Record<string, unknown>;
-      const { absPath, relPath } = resolveTargetPaths(ctx?.cwd || opts.workspaceRoot, String(p.path ?? ''));
-      const original = await fs.readFile(absPath, 'utf8').catch(() => '');
-      return runStagedFileMutation(opts, pin, relPath, original, String(p.content ?? ''));
+      const rawPath = String(p.path ?? '');
+      let target: { absPath: string; relPath: string };
+      try { target = resolveContainedWriteTarget(ctx?.cwd || opts.workspaceRoot, rawPath); }
+      catch (err) { return containmentFailure(rawPath, err); }
+      const pin = opts.getEnginePin();
+      if (!pin?.runId) return base.execute(toolCallId, { ...p, path: target.absPath }, signal, onUpdate, ctx);
+      let existed = true;
+      const original = await fs.readFile(target.absPath, 'utf8').catch(() => { existed = false; return ''; });
+      return runLocalGatedMutation(opts, target.absPath, target.relPath, original, String(p.content ?? ''), existed);
     },
   };
 }
@@ -140,7 +154,7 @@ function safeCreateBaseTool(getter: () => ToolDefinition<any, any> | undefined):
   try { return getter(); } catch { return undefined; }
 }
 
-/** Wrap Pi local `edit` and `write` tools with approval-gated staged patches when enginePin is active. */
+/** Wrap Pi local `edit` and `write` tools with client-side containment + local approval gate. */
 export function wrapWriteToolsWithStagedPatch(
   piCoding: { createEditToolDefinition?: (cwd: string) => ToolDefinition<any, any>; createWriteToolDefinition?: (cwd: string) => ToolDefinition<any, any> } | undefined,
   opts: SafeWriteToolsOptions,

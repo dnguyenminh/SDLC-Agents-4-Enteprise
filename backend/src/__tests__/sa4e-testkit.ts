@@ -110,5 +110,5 @@ export async function connectMcp(
 export const CORE_10 = [
   'mem_search', 'mem_ingest', 'mem_ingest_file', 'code_search',
   'get_curated_context', 'find_tools', 'execute_dynamic_tool', 'orchestration_status',
-  'drawio_export_png', 'drawio_auto_layout',
+  'drawio_export_png',
 ];

@@ -63,6 +63,23 @@
     return bar;
   }
 
+  /** Dismiss any unanswered tool-approval cards (e.g. user pressed Stop or turn ended). */
+  S.dismissPendingToolApprovalCards = function (reason) {
+    if (!S.messagesEl) return;
+    var cards = S.messagesEl.querySelectorAll(".tool-approval-card[data-tool-id]");
+    var label = reason || "Cancelled";
+    var dismissed = 0;
+    cards.forEach(function (card) {
+      if (!card.querySelector(".actions")) return;
+      var done = document.createElement("div");
+      done.className = "tool-approval-done";
+      done.textContent = "\u2716 " + label;
+      card.replaceChildren(card.firstChild, done);
+      dismissed++;
+    });
+    if (dismissed > 0 && S.hideApprovalButtons) S.hideApprovalButtons();
+  };
+
   /**
    * Render the card of one chat:toolApprovalPending that carries `detail`.
    * @param msg { toolId, detail: { title, executable, cwd, args, rule } }

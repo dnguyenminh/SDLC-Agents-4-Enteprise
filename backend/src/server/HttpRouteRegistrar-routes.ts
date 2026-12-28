@@ -54,9 +54,16 @@ export function mountCoreRoutes(app: Hono, options: HttpServerOptions, toolRoute
       | undefined;
     return orch?.getClientManager?.().getOwningServer?.(toolName);
   };
+  const getProxiedTools = () => {
+    const orch = options.registry.getModule('orchestration') as
+      | { getClientManager?: () => { getProxiedTools?: () => Array<{ name: string; description?: string; category?: string; inputSchema?: Record<string, unknown> }> } }
+      | undefined;
+    return orch?.getClientManager?.().getProxiedTools?.() ?? [];
+  };
   app.route('/', createToolsRoute(toolRouter, options.logger, {
     policyStore: getSharedToolPolicyStore(getDbAdapter()),
     getOwningServer,
+    getProxiedTools,
   }));
   app.route('/', createApiRoute(options.registry, options.logger));
   app.route('/', createAdminRoute(options.logger, options.registry));

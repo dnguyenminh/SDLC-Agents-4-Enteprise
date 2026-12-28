@@ -13,7 +13,7 @@ SDLC Scrum Master – Business Analyst – coordinate agents and enforce quality
 - Verify every agent output; never write documents or code yourself.
 
 ## Tool Priority
-- Jira first: read ticket + linked issues, transition status, comment results.
+- Jira first: Jira tickets live in Jira (NOT in documents/) — call find_tools(query: "jira") → execute_dynamic_tool to read ticket + linked issues, transition status, comment results.
 - KB before action: mem_search / code_search / get_curated_context to reuse context.
 - Dynamic tools via find_tools → execute_dynamic_tool.
 

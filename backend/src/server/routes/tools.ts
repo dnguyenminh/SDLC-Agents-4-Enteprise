@@ -30,6 +30,8 @@ const ToolCallSchema = z.object({
 export interface ToolsRouteOptions {
   policyStore?: ToolPolicyStore;
   getOwningServer?: (toolName: string) => string | undefined;
+  /** Optional provider for live proxied tools from integrated/custom MCP servers. */
+  getProxiedTools?: () => Array<{ name: string; description?: string; category?: string; inputSchema?: Record<string, unknown> }>;
   getPermissions?: PermissionLookup;
 }
 
@@ -58,8 +60,9 @@ export function createToolsRoute(router: ToolRouter, logger: Logger, opts?: Tool
   const policyStore = opts?.policyStore ?? getSharedToolPolicyStore();
   const getPermissions: PermissionLookup = opts?.getPermissions ?? (async (uid) => (await getUserPermissions(uid)) as Array<{ permissionId: string; roleData?: unknown }>);
   const getOwningServer = opts?.getOwningServer;
+  const getProxiedTools = opts?.getProxiedTools;
 
-  // GET /mcp/tools/list — filter by RBAC + visibility and attach `_policy` metadata
+  // GET /mcp/tools/list — return backend + proxied custom MCP tools filtered by RBAC + visibility
   app.get('/mcp/tools/list', async (c) => {
     try {
       const caller = await resolveCallerIdentity(c);
@@ -78,8 +81,23 @@ export function createToolsRoute(router: ToolRouter, logger: Logger, opts?: Tool
       const wantHidden = c.req.query('includeHidden') === 'true';
       const allowHidden = wantHidden && access.canManage;
 
-      const out: Array<Record<string, unknown>> = [];
+      const merged: Array<{ tool: { name: string; category?: string; [k: string]: unknown }; source: 'backend' | 'mcp-proxied' }> = [];
+      const seen = new Set<string>();
       for (const tool of router.listTools()) {
+        if (seen.has(tool.name)) continue;
+        seen.add(tool.name);
+        merged.push({ tool: tool as unknown as { name: string; category?: string; [k: string]: unknown }, source: 'backend' });
+      }
+      if (getProxiedTools) {
+        for (const tool of getProxiedTools()) {
+          if (!tool?.name || seen.has(tool.name)) continue;
+          seen.add(tool.name);
+          merged.push({ tool, source: 'mcp-proxied' });
+        }
+      }
+
+      const out: Array<Record<string, unknown>> = [];
+      for (const { tool, source } of merged) {
         const serverId = resolveServerId(tool.name, tool.category, getOwningServer);
         if (!isAllowedByToolAccess(access.toolAccess, serverId, tool.name)) continue;
         let policy;
@@ -93,6 +111,7 @@ export function createToolsRoute(router: ToolRouter, logger: Logger, opts?: Tool
         out.push({
           ...tool,
           serverId,
+          source,
           _policy: {
             visibility: policy.visibility,
             outputMasking: policy.outputMasking,

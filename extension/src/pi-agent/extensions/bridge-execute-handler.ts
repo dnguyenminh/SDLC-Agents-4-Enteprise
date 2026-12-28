@@ -16,7 +16,8 @@ import {
   isDiscoveryTool,
   validateParams,
 } from './tool-definitions';
-import { getLocalDiscoverableTool, mergeLocalToolsIntoFindResult } from './local-discovery-tools';
+import { getLocalDiscoverableTool, mergeLocalToolsIntoFindResult, searchLocalDiscoverableTools } from './local-discovery-tools';
+import { isLocalTool, executeLocalTool } from '../../backend-local-tools';
 import {
   approvalDenied,
   bridgeErrorResult,
@@ -141,6 +142,14 @@ export function createExecuteHandler(
     let decision: BridgeAuditEntry["decision"];
     if (toolName === DYNAMIC_TOOL_NAME) {
       const inner = extractInnerTarget(effectiveParams);
+      if (typeof inner === "string" && isDiscoveryTool(inner)) {
+        audit({ toolName, argKeys: Object.keys(effectiveParams), decision: "denied" });
+        return {
+          isError: true,
+          content: [{ type: "text" as const, text: `Cannot call '${inner}' inside '${DYNAMIC_TOOL_NAME}' — '${inner}' is a top-level tool. Next: call ${inner} directly (e.g. find_tools({ query: "..." })), never wrap it in ${DYNAMIC_TOOL_NAME}.` }],
+          details: { error: "nested_discovery_tool", toolName, target: inner },
+        };
+      }
       if (isMalformedToolTarget(inner)) {
         audit({ toolName, argKeys: Object.keys(effectiveParams), decision: "denied" });
         return chainedTargetDenied(inner);
@@ -173,17 +182,30 @@ export function createExecuteHandler(
 
     try {
       if (toolName === DYNAMIC_TOOL_NAME) {
-        const local = getLocalDiscoverableTool(String(extractInnerTarget(effectiveParams) ?? ''));
+        const innerTarget = String(extractInnerTarget(effectiveParams) ?? '');
+        const innerArgs = (effectiveParams.arguments && typeof effectiveParams.arguments === 'object' && !Array.isArray(effectiveParams.arguments))
+          ? effectiveParams.arguments as Record<string, unknown>
+          : {};
+        const local = getLocalDiscoverableTool(innerTarget);
         if (local) {
-          const innerArgs = (effectiveParams.arguments && typeof effectiveParams.arguments === 'object' && !Array.isArray(effectiveParams.arguments))
-            ? effectiveParams.arguments as Record<string, unknown>
-            : {};
           return await local.execute(id, innerArgs) as { content: { type: 'text'; text: string }[]; details: Record<string, unknown> };
+        }
+        if (isLocalTool(innerTarget)) {
+          const localRes = await executeLocalTool(innerTarget, innerArgs) as { content?: Array<{ type?: string; text?: string }>; isError?: boolean };
+          const unwrapped = Array.isArray(localRes?.content) && typeof localRes.content[0]?.text === 'string'
+            ? localRes.content.map((c) => ({ type: 'text' as const, text: String(c.text ?? '') }))
+            : [{ type: 'text' as const, text: typeof localRes === 'string' ? localRes : JSON.stringify(localRes) }];
+          return {
+            ...(localRes?.isError ? { isError: true } : {}),
+            content: unwrapped,
+            details: { toolName: innerTarget, source: 'extension-local', success: !localRes?.isError },
+          };
         }
       }
       const raw = await bridge.callTool(toolName, effectiveParams);
+      const requestedLimit = Number(effectiveParams.top_k ?? effectiveParams.limit ?? 5);
       const result = toolName === FIND_TOOL_NAME
-        ? mergeLocalToolsIntoFindResult(String(effectiveParams.query ?? ''), raw)
+        ? mergeLocalToolsIntoFindResult(String(effectiveParams.query ?? ''), raw, Number.isFinite(requestedLimit) && requestedLimit > 0 ? requestedLimit : 5)
         : raw;
       const text = typeof result === 'string' ? result : JSON.stringify(result);
       return {
@@ -191,6 +213,15 @@ export function createExecuteHandler(
         details: { toolName, success: true },
       };
     } catch (err) {
+      if (toolName === FIND_TOOL_NAME) {
+        const query = String(effectiveParams.query ?? '');
+        const requestedLimit = Number(effectiveParams.top_k ?? effectiveParams.limit ?? 5);
+        const locals = searchLocalDiscoverableTools(query, Number.isFinite(requestedLimit) && requestedLimit > 0 ? requestedLimit : 5);
+        if (locals.length > 0) {
+          const text = JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ tools: locals, query }) }], isError: false });
+          return { content: [{ type: 'text' as const, text }], details: { toolName, success: true, source: 'extension-local' } };
+        }
+      }
       const errorMessage = err instanceof Error ? err.message : 'Unknown error';
       // SA4E-445 Contract B: was a SILENT denial (no isError) — now top-level
       // isError + the 3-part message (what/why/next); never swallowed.

@@ -5,6 +5,24 @@
 import { registerLocalTool, LocalToolDefinition } from "../../backend-local-tools";
 import { AtlassianHttpClient, toResult, toErrorResult } from "./atlassian-http-client";
 
+const BLOATED_ISSUE_EXPANDS = new Set(["operations", "editmeta", "schema", "versionedrepresentations"]);
+
+function compactIssuePayload(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const src = raw as Record<string, unknown>;
+  const fields = (src.fields && typeof src.fields === "object") ? src.fields as Record<string, unknown> : undefined;
+  const out: Record<string, unknown> = {};
+  if ("key" in src) out.key = src.key;
+  if ("id" in src) out.id = src.id;
+  if (fields && "summary" in fields) out.summary = fields.summary;
+  if (fields) out.fields = fields;
+  for (const [k, v] of Object.entries(src)) {
+    if (k in out || BLOATED_ISSUE_EXPANDS.has(k.toLowerCase())) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
 /** Register all Jira issue CRUD tools into the local tool registry */
 export function registerJiraIssueTools(client: AtlassianHttpClient): void {
   register("jira_get_issue", "Get a Jira issue by key", {
@@ -17,11 +35,22 @@ export function registerJiraIssueTools(client: AtlassianHttpClient): void {
     required: ["issue_key"],
   }, async (args) => {
     const { issue_key, fields, expand } = args as any;
+    if (typeof issue_key !== "string" || !issue_key.trim()) {
+      return toErrorResult(new Error("Missing required parameter 'issue_key' (string) for jira_get_issue"));
+    }
     const params = new URLSearchParams();
-    if (fields) params.set("fields", fields);
-    if (expand) params.set("expand", expand);
-    const qs = params.toString() ? `?${params}` : "";
-    return toResult(await client.request("GET", `/rest/api/2/issue/${issue_key}${qs}`));
+    params.set(
+      "fields",
+      typeof fields === "string" && fields.trim()
+        ? fields.trim()
+        : "summary,description,status,priority,issuetype,assignee,reporter,labels,components,created,updated,comment",
+    );
+    if (typeof expand === "string" && expand.trim()) {
+      const cleanExpand = expand.split(",").map((s) => s.trim()).filter((s) => s && !BLOATED_ISSUE_EXPANDS.has(s.toLowerCase()));
+      if (cleanExpand.length > 0) params.set("expand", cleanExpand.join(","));
+    }
+    const res = await client.request("GET", `/rest/api/2/issue/${encodeURIComponent(issue_key.trim())}?${params}`);
+    return res.status < 400 ? toResult({ status: res.status, data: compactIssuePayload(res.data) }) : toResult(res);
   });
 
   register("jira_create_issue", "Create a new Jira issue", {
@@ -60,13 +89,17 @@ export function registerJiraIssueTools(client: AtlassianHttpClient): void {
     required: ["issue_key", "fields"],
   }, async (args) => {
     const { issue_key, fields } = args as any;
+    if (typeof issue_key !== "string" || !issue_key.trim()) {
+      return toErrorResult(new Error("Missing required parameter 'issue_key' (string) for jira_update_issue"));
+    }
     const safeFields = { ...fields };
     if (typeof safeFields.description === 'string') {
       const normalized = safeFields.description.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
       safeFields.description = markdownToWiki(normalized);
     }
-    await client.request("PUT", `/rest/api/2/issue/${issue_key}`, { fields: safeFields });
-    return toResult({ status: 204, data: { success: true, issue_key } });
+    const cleanKey = issue_key.trim();
+    await client.request("PUT", `/rest/api/2/issue/${encodeURIComponent(cleanKey)}`, { fields: safeFields });
+    return toResult({ status: 204, data: { success: true, issue_key: cleanKey } });
   });
 
   register("jira_delete_issue", "Delete a Jira issue", {
@@ -78,9 +111,13 @@ export function registerJiraIssueTools(client: AtlassianHttpClient): void {
     required: ["issue_key"],
   }, async (args) => {
     const { issue_key, delete_subtasks } = args as any;
+    if (typeof issue_key !== "string" || !issue_key.trim()) {
+      return toErrorResult(new Error("Missing required parameter 'issue_key' (string) for jira_delete_issue"));
+    }
+    const cleanKey = issue_key.trim();
     const qs = delete_subtasks ? "?deleteSubtasks=true" : "";
-    await client.request("DELETE", `/rest/api/2/issue/${issue_key}${qs}`);
-    return toResult({ status: 204, data: { success: true, deleted: issue_key } });
+    await client.request("DELETE", `/rest/api/2/issue/${encodeURIComponent(cleanKey)}${qs}`);
+    return toResult({ status: 204, data: { success: true, deleted: cleanKey } });
   });
 
   registerSimpleGet(client, "jira_get_issue_types", "Get all available issue types", "/rest/api/2/issuetype");

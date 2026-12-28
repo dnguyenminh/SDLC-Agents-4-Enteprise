@@ -23,11 +23,13 @@
   // === Cancel / Stop ===
   cancelBtn.addEventListener("click", function () {
     vscode.postMessage({ type: "chat:cancelStream", tabId: S.activeTabId });
+    if (S.dismissPendingToolApprovalCards) S.dismissPendingToolApprovalCards("Cancelled by user");
     S.setWorking(false);
   });
 
   stopBtn.addEventListener("click", function () {
     vscode.postMessage({ type: "chat:cancelStream", tabId: S.activeTabId });
+    if (S.dismissPendingToolApprovalCards) S.dismissPendingToolApprovalCards("Cancelled by user");
     S.setWorking(false);
   });
 

@@ -18,9 +18,6 @@ import {
   handleDrawioExportPng, resetRendererCache, DRAWIO_EXPORT_PNG_DEFINITION,
 } from '../../engine/tools/drawio-export-png.js';
 import { findDrawioCli, setCachedDrawioCliPath } from '../../engine/tools/drawio-renderers.js';
-import { UtilityModule } from '../../modules/utility/UtilityModule.js';
-import { CODE_INTEL_TOOL_DEFINITIONS } from '../../engine/tools/register-tools.js';
-import { silentLogger } from '../../__tests__/sa4e-testkit.js';
 
 const BAD_LAYOUT = `<?xml version="1.0" encoding="UTF-8"?>
 <mxfile><diagram name="Page-1" id="t"><mxGraphModel><root>
@@ -61,53 +58,6 @@ afterAll(() => {
   resetSharedPathResolver();
   resetRendererCache();
   fx.cleanup();
-});
-
-const text = (r: { content: Array<{ type: string; text: string }> }): string => r.content[0].text;
-
-/** UtilityModule-backed stream_write_file handler (module variant, initialized). */
-async function utilityHandler() {
-  if (!cachedUtility) {
-    cachedUtility = new UtilityModule(silentLogger());
-    await cachedUtility.initialize(); // workspace = CODE_INTEL_WORKSPACE (fixture main)
-  }
-  return cachedUtility.getToolHandlers().get('stream_write_file')!;
-}
-let cachedUtility: UtilityModule | null = null;
-
-describe('TC-307 — stream_write_file (module variant, arguments `path`/`file_path`)', () => {
-  it('S1 (AC1): relative path + base_dir writes under worktree B', async () => {
-    const r = await (await utilityHandler())({ path: 'tmp/ug-proof.txt', content: 'ok', base_dir: fx.wtB });
-    expect(r.isError).toBe(false);
-    expect(fs.readFileSync(path.join(fx.wtB, 'tmp', 'ug-proof.txt'), 'utf-8')).toBe('ok');
-  });
-
-  it('S2 (AC2): unregistered base_dir rejected BEFORE any write (BR-23)', async () => {
-    const r = await (await utilityHandler())({ path: 'tmp/evil.txt', content: 'x', base_dir: fx.wtUnreg });
-    expect((text(r)).indexOf('PATH_REJECTED_OUTSIDE_ALLOWLIST')).toBe(0);
-    expect(text(r)).toContain(ALLOWLIST_MSG);
-    expect(fs.existsSync(path.join(fx.wtUnreg, 'tmp', 'evil.txt'))).toBe(false);
-  });
-
-  it('S3 (AC3): base_dir omitted → legacy pinned-root behavior', async () => {
-    const r = await (await utilityHandler())({ path: 'tmp/legacy.txt', content: 'legacy' });
-    expect(r.isError).toBe(false);
-    expect(fs.readFileSync(path.join(fx.main, 'tmp', 'legacy.txt'), 'utf-8')).toBe('legacy');
-  });
-
-  it('S4/S5 (AC4): absolute outside + ../ traversal escape rejected', async () => {
-    const r = await (await utilityHandler())({ path: path.join(fx.outside, 'capture.txt'), content: 'x', base_dir: fx.wtB });
-    expect(text(r)).toContain('PATH_REJECTED_OUTSIDE_ALLOWLIST');
-    expect(text(r)).toContain(CONTAINMENT_MSG);
-    const r2 = await (await utilityHandler())({ path: '../../../outside/out.txt', content: 'x', base_dir: fx.wtB });
-    expect(text(r2)).toContain('PATH_REJECTED_OUTSIDE_ALLOWLIST');
-  });
-
-  it('param-name parity (DISC-3): file_path behaves identically to path', async () => {
-    const r = await (await utilityHandler())({ file_path: 'tmp/parity.txt', content: 'ok', base_dir: fx.wtB });
-    expect(r.isError).toBe(false);
-    expect(fs.readFileSync(path.join(fx.wtB, 'tmp', 'parity.txt'), 'utf-8')).toBe('ok');
-  });
 });
 
 describe('TC-311 — drawio_auto_layout', () => {
@@ -177,7 +127,6 @@ describe('TC-310 — drawio_export_png (file_path reference-only, DISC-4)', () =
 
 describe('TC-301/TC-5 — base_dir + workspace_root documented on backend schemas (AC5)', () => {
   const schemas: Array<[string, Record<string, unknown>]> = [
-    ['code-intel stream_write_file', propsOf(CODE_INTEL_TOOL_DEFINITIONS.find(t => t.name === 'stream_write_file')!)],
     ['drawio_auto_layout', propsOf(DRAWIO_TOOL_DEFINITION)],
     ['drawio_export_png', propsOf(DRAWIO_EXPORT_PNG_DEFINITION)],
   ];

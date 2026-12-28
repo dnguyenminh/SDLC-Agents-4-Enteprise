@@ -24,10 +24,10 @@ export const ENGINE_REPO_MAP_BUDGET_RATIO = 0.25;
 /** SA4E-421 (Wave 4): compact 6-line <scratchpad> format guidance. */
 export const SCRATCHPAD_PROMPT_HINT = [
   '<scratchpad>',
-  '* Goal: [1-sentence objective]',
+  '* Goal: [1-sentence objective; inline XML tag only — NEVER write a scratchpad/ file to disk]',
   '* DeadEnds: [file:lines -> reason not relevant]',
   '* Facts: [file:lines -> key logic; cite evidence:<id> or chunk:<id> to exempt from eviction]',
-  '* Plan: [next tool call + reason (required before every tool call)]',
+  '* Plan: [next tool call + reason (required before every tool call; read-only asks never write files)]',
   '</scratchpad>',
 ].join('\n');
 

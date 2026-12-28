@@ -23,8 +23,8 @@ export interface VisibleToolSearchOptions {
 }
 
 export async function searchVisibleTools(opts: VisibleToolSearchOptions): Promise<Array<Record<string, unknown>>> {
-  const safeLimit = Math.max(1, Math.min(opts.limit || 5, 100));
-  const candidateLimit = Math.min(Math.max(safeLimit * 3, 20), 100);
+  const safeLimit = Math.max(1, Math.min(opts.limit || 5, 20));
+  const candidateLimit = Math.min(Math.max(safeLimit * 3, 20), 60);
   const candidates = await opts.searchService.search(opts.query, candidateLimit, opts.threshold);
 
   const caller =
@@ -51,7 +51,7 @@ export async function searchVisibleTools(opts: VisibleToolSearchOptions): Promis
       opts.getPermissions,
     );
     if (!check.allowed) continue;
-    visible.push(item);
+    visible.push({ ...item, serverId });
   }
   return visible;
 }

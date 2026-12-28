@@ -3,6 +3,7 @@
  * discovery (find_tools / execute_dynamic_tool), and remote REST calls with
  * Base64ProxyService schema/input/output rewriting.
  */
+import { DISCOVERY_STOPWORDS } from "../../pi-agent/extensions/local-discovery-tools";
 import { executeLocalTool, getLocalToolDefinitions, isLocalTool } from "../../backend-local-tools";
 import { PathResolverError } from "../PathResolver";
 import type { WrapperServerDeps } from "./types";
@@ -44,8 +45,20 @@ export class ToolRouter {
   }
 
   private async handleFindTools(args: Record<string, unknown>): Promise<any> {
-    const result = await this.deps.restCallTool("find_tools", args);
-    return this.rewriteFindToolsResponse(result);
+    const query = String(args.query ?? "");
+    try {
+      const result = await this.deps.restCallTool("find_tools", args);
+      return this.rewriteFindToolsResponse(result, query);
+    } catch (err) {
+      const localMatches = this.mergeLocalToolDefinitions([], query);
+      if (localMatches.length > 0) {
+        return this.rewriteFindToolsResponse(
+          { content: [{ type: "text", text: JSON.stringify({ tools: [], query }) }], isError: false },
+          query,
+        );
+      }
+      throw err;
+    }
   }
 
   private async handleDynamic(args: Record<string, unknown>): Promise<any> {
@@ -91,13 +104,13 @@ export class ToolRouter {
    * Rewrite find_tools response: merge local tool definitions (stream_write_file,
    * embed_image, pega_*) so LLM can discover them, then rewrite base64 schemas.
    */
-  private rewriteFindToolsResponse(result: any): any {
+  private rewriteFindToolsResponse(result: any, query = ""): any {
     if (!result?.content?.[0]?.text) return result;
     try {
       const parsed = JSON.parse(result.content[0].text);
       const tools = parsed.tools || parsed;
       if (!Array.isArray(tools)) return result;
-      const merged = this.mergeLocalToolDefinitions(tools);
+      const merged = this.mergeLocalToolDefinitions(tools, query);
       // Catalog entries may be the only schemas the agent ever sees for dynamic
       // tools (export_docx, export_pdf, …) — register them for input/output proxying.
       this.deps.base64Proxy.registerTools(merged as Array<{ name: string; description?: string; schema?: Record<string, unknown> }>);
@@ -111,13 +124,20 @@ export class ToolRouter {
     }
   }
 
-  /** Append local tool definitions to a tool list, skipping duplicates by name. */
-  private mergeLocalToolDefinitions(tools: any[]): any[] {
+  /** Append ONLY meaningful matching local tool definitions to a find_tools list (never dump all 70+ or stopword noise). */
+  private mergeLocalToolDefinitions(tools: any[], query: string): any[] {
     const localDefs = getLocalToolDefinitions();
     const existing = new Set(tools.map((t) => t?.name));
-    const added = localDefs.filter((d) => !existing.has(d.name));
+    const q = query.trim().toLowerCase();
+    if (!q) return tools;
+    const tokens = q.split(/[^a-z0-9_]+/).filter((t) => t.length >= 2 && !DISCOVERY_STOPWORDS.has(t));
+    const added = localDefs.filter((d) => {
+      if (existing.has(d.name)) return false;
+      const nameLower = d.name.toLowerCase();
+      return nameLower === q || tokens.some((tok) => nameLower.includes(tok));
+    }).slice(0, 5);
     if (added.length === 0) return tools;
-    return [...tools, ...added];
+    return [...added, ...tools];
   }
 
   private async callWithProxy(name: string, args: Record<string, unknown>): Promise<any> {

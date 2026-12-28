@@ -24,7 +24,7 @@ export const CORE_TOOLS: readonly string[] = [
   // SA4E-462: KB RAG generation (grounded answer + citations + refusal path).
   'mem_generate',
   'find_tools', 'execute_dynamic_tool', 'orchestration_status',
-  'drawio_export_png', 'drawio_auto_layout',
+  'drawio_export_png',
   'pega_get_rule', 'pega_get_session_context',
   'pega_query_rule', 'pega_list_rules', 'pega_save_rule',
   'pega_checkout_rule', 'pega_run_tests', 'pega_get_class_metadata',

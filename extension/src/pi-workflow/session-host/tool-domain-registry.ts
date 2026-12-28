@@ -101,7 +101,9 @@ export function getToolDomain(toolName: string): ToolDomain {
  * Always keeps discovery tools, plus `ls` when operating in the `kb` domain.
  */
 export function deriveAllowlistForDomain(tools: readonly string[], domain: ToolDomain): string[] {
-  if (domain === 'general') return [...tools];
+  // 'discovery' (find_tools / execute_dynamic_tool) is a cross-cutting meta-capability,
+  // never an exclusive domain that strips concrete workspace/MCP tools on <=32K windows.
+  if (domain === 'general' || domain === 'discovery') return [...tools];
   return tools.filter((tool) => {
     const owned = getToolDomain(tool);
     return owned === domain || owned === 'discovery' || (domain === 'kb' && tool === 'ls');
@@ -127,7 +129,9 @@ export function buildDomainPrototypes(
     for (const item of toolDescriptions) {
       if (!item?.name) continue;
       const domain = getToolDomain(item.name);
-      if (domain === 'general') continue;
+      // Skip 'discovery' meta-tools too: find_tools summarizes every extension/backend
+      // tool group, so appending its description into parts.discovery poisons TF-IDF routing.
+      if (domain === 'general' || domain === 'discovery') continue;
       const normalizedName = item.name.replace(/_/g, ' ');
       parts[domain].push(item.description ? `${normalizedName} ${item.description}` : normalizedName);
     }

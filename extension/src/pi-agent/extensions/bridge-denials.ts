@@ -86,13 +86,18 @@ export function approvalDenied(toolName: string) {
 
 const TRANSPORT_ERROR_RE = /fetch failed|ECONNREFUSED|ECONNRESET|ETIMEDOUT|socket hang up|network error/i;
 const TOOL_NOT_FOUND_RE = /HTTP 404\b|Tool .+ not found/i;
+const WRAPPER_NOT_FOUND_RE = /Tool execute_dynamic_tool not found|unknown tool[: ]+execute_dynamic_tool/i;
 const MODULE_NOT_READY_RE = /HTTP 503\b|MODULE_NOT_READY|unavailable: module/i;
 
 /** The result of a thrown bridge/MCP error (was a SILENT denial — no isError). */
 export function bridgeErrorResult(toolName: string, errorMessage: string) {
   const isTransport = TRANSPORT_ERROR_RE.test(errorMessage);
   const isModuleNotReady = !isTransport && MODULE_NOT_READY_RE.test(errorMessage);
-  const isMissingTool = !isTransport && !isModuleNotReady && TOOL_NOT_FOUND_RE.test(errorMessage);
+  const isMissingTool = !isTransport && !isModuleNotReady && (
+    toolName === 'execute_dynamic_tool'
+      ? WRAPPER_NOT_FOUND_RE.test(errorMessage)
+      : TOOL_NOT_FOUND_RE.test(errorMessage)
+  );
   const why = isTransport
     ? 'the HTTP connection to the code-intel MCP server dropped or the server is unreachable'
     : isModuleNotReady

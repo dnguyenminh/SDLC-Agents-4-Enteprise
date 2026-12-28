@@ -10,11 +10,14 @@ import type { AgentTool } from '@earendil-works/pi-agent-core';
 import type { EngineSessionPin } from '../engine-session-client';
 import {
   DYNAMIC_TOOL_NAME,
+  EXECUTE_DYNAMIC_TOOL_DESCRIPTION,
+  FIND_TOOL_NAME,
   TOOLS,
   isCoreEngineTool,
   isDiscoveryTool,
   stripAutoPinnedSchemaFields,
 } from './tool-definitions';
+import { buildFindToolsDescription } from './local-discovery-tools';
 import { createExecuteHandler, bridgeRequiresApproval, defaultAuditLog } from './bridge-execute-handler';
 
 export { createExecuteHandler, bridgeRequiresApproval } from './bridge-execute-handler';
@@ -51,6 +54,8 @@ export interface BridgeOptions {
    * window (resolveMaxReadLines) to the real model instead of a fixed 120.
    */
   contextLength?: number;
+  /** Live backend + custom/integrated MCP tool names available to the logged-in user. */
+  remoteToolNames?: readonly string[];
 }
 
 export interface BridgeAuditEntry {
@@ -62,7 +67,7 @@ export interface BridgeAuditEntry {
 /** SA4E-367: pure tool builder options (bridge already constructed by caller). */
 export type BridgeToolOptions = Pick<
   BridgeOptions,
-  'allowDynamicChaining' | 'approvalHook' | 'auditLog' | 'getEnginePin' | 'contextLength'
+  'allowDynamicChaining' | 'approvalHook' | 'auditLog' | 'getEnginePin' | 'contextLength' | 'remoteToolNames'
 >;
 
 /**
@@ -90,10 +95,11 @@ export default function mcpBridgeExtension({ pi }: PiExtensionContext, options: 
     }
 
     try {
+      const description = tool.name === FIND_TOOL_NAME ? buildFindToolsDescription(tool.description) : tool.description;
       pi.registerTool({
         name: tool.name,
         label: tool.label,
-        description: tool.description,
+        description,
         parameters: tool.parameters,
         execute: createExecuteHandler(bridge, tool.name, tool.parameters, options),
       });
@@ -117,16 +123,24 @@ export function buildMcpBridgeAgentTools(
   const audit = options?.auditLog ?? defaultAuditLog;
   const out: AgentTool[] = [];
   const seen = new Set<string>(); // BR-1: tool names unique within a session
+  // RBAC: when caller fetched the user-scoped catalog from backend (`remoteToolNames !== undefined`),
+  // use ONLY that list for find_tools' summary so disallowed tools are never leaked.
+  const backendSummaryNames = options?.remoteToolNames !== undefined
+    ? options.remoteToolNames
+    : TOOLS.map((t) => t.name);
   for (const tool of TOOLS) {
     if (seen.has(tool.name)) {
       console.warn(`[Pi Extension] Tool name already exists: ${tool.name}`);
       continue;
     }
     if (isDiscoveryTool(tool.name) && options?.allowDynamicChaining !== true) continue;
+    const description = tool.name === FIND_TOOL_NAME
+      ? buildFindToolsDescription(tool.description, backendSummaryNames)
+      : tool.description;
     out.push({
       name: tool.name,
       label: tool.label,
-      description: tool.description,
+      description,
       parameters: tool.parameters,
       execute: createExecuteHandler(
         bridge,
@@ -161,6 +175,11 @@ export async function buildMcpBridgeAgentToolsLive(
   const audit = options?.auditLog ?? defaultAuditLog;
   const out: AgentTool[] = [];
   const seen = new Set<string>(); // BR-1: tool names unique within a session
+  // RBAC: prefer the user-scoped backend catalog exclusively when available so
+  // find_tools never advertises tools outside the logged-in user's toolAccess.
+  const backendSummaryNames = options?.remoteToolNames !== undefined
+    ? options.remoteToolNames
+    : defs.map((d) => d?.name).filter((n): n is string => typeof n === 'string' && n.length > 0);
   for (const def of defs) {
     if (!def || typeof def.name !== "string" || !def.name) continue;
     if (seen.has(def.name)) continue;
@@ -170,10 +189,15 @@ export async function buildMcpBridgeAgentToolsLive(
     const parameters = options?.getEnginePin && isCoreEngineTool(def.name)
       ? stripAutoPinnedSchemaFields(rawParameters)
       : rawParameters;
+    const description = def.name === FIND_TOOL_NAME
+      ? buildFindToolsDescription(def.description, backendSummaryNames)
+      : def.name === DYNAMIC_TOOL_NAME
+        ? EXECUTE_DYNAMIC_TOOL_DESCRIPTION
+        : (def.description || def.name);
     out.push({
       name: def.name,
       label: def.name,
-      description: def.description || def.name,
+      description,
       parameters,
       execute: createExecuteHandler(
         bridge,

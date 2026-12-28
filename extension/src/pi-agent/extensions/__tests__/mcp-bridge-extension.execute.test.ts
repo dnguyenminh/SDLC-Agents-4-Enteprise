@@ -10,10 +10,10 @@ import type { McpBridge } from '../../../mcp/mcp-bridge';
 
 describe('MCP Bridge Extension', () => {
   describe('Tool Registration', () => {
-    it('should register all defined tools', () => {
+    it('should register all defined tools (excluding hidden find_tools-only tools like jira_get_issue)', () => {
       expect(TOOLS.length).toBeGreaterThan(0);
       const toolNames = TOOLS.map(t => t.name);
-      expect(toolNames).toContain('jira_get_issue');
+      expect(toolNames).not.toContain('jira_get_issue');
       expect(toolNames).toContain('mem_search');
       expect(toolNames).toContain('mem_ingest');
       expect(toolNames).toContain('code_search');

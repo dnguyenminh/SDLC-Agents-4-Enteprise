@@ -11,17 +11,10 @@ export interface ToolDefinition {
   parameters: unknown;
 }
 
+export const EXECUTE_DYNAMIC_TOOL_DESCRIPTION =
+  'Execute a specific tool discovered by find_tools (never wrap find_tools itself; call find_tools directly first).';
+
 export const TOOLS: ToolDefinition[] = [
-  {
-    name: 'jira_get_issue',
-    label: 'Jira Get Issue',
-    description: 'Fetch a Jira issue by key',
-    parameters: {
-      type: 'object',
-      properties: { issue_key: { type: 'string', description: 'Jira issue key' } },
-      required: ['issue_key'],
-    },
-  },
   {
     name: 'mem_search',
     label: 'Memory Search',
@@ -81,7 +74,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: 'find_tools',
     label: 'Find Tools',
-    description: 'Discover available MCP tools by semantic query (dynamic chaining: pair with execute_dynamic_tool)',
+    description: 'Discover available MCP and extension tools by semantic query (dynamic chaining: pair with execute_dynamic_tool).',
     parameters: {
       type: 'object',
       properties: {
@@ -96,7 +89,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     name: 'execute_dynamic_tool',
     label: 'Execute Dynamic Tool',
-    description: 'Execute dynamic tool via MCP wrapper',
+    description: EXECUTE_DYNAMIC_TOOL_DESCRIPTION,
     parameters: {
       type: 'object',
       properties: { tool_name: { type: 'string' }, arguments: { type: 'object' } },

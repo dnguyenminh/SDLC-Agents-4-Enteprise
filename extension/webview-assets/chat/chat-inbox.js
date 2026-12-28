@@ -24,6 +24,9 @@
         // SA4E-381 Issue 2+3: single choke point — active tab renders live;
         // background tab buffers model + pill counters (zero DOM to viewed tab).
         S.routeStreamEvent(msg);
+        if (msg.type === "chat:streamComplete" && S.getMessageTargetTabId(msg) === S.activeTabId && S.dismissPendingToolApprovalCards) {
+          S.dismissPendingToolApprovalCards("Turn ended");
+        }
         break;
       case "chat:graphUpdate":
         break;
@@ -45,6 +48,9 @@
         // the tab on screen — a background tab's error must not stop the active
         // tab's spinner.
         S.renderError(msg);
+        if (S.getMessageTargetTabId(msg) === S.activeTabId && S.dismissPendingToolApprovalCards) {
+          S.dismissPendingToolApprovalCards("Cancelled");
+        }
         // SA4E-454: the turn ended in error — clear the running mark for THAT tab
         // so a stale #stop-btn / Working bar does not resurrect on refresh.
         var errTabId = S.getMessageTargetTabId(msg);

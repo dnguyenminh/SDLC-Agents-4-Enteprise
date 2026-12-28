@@ -15,7 +15,7 @@ import { asTools } from './mcp-bridge-extension.helpers';
 // execute_dynamic_tool TOGETHER (6 tools). AC-3 asserts target the BUILT
 // registry — never allowlist name strings (DISCOVERY_TOOLS trap).
 describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
-  const CONCRETE = ['jira_get_issue', 'mem_search', 'mem_ingest', 'code_search', 'get_curated_context'];
+  const CONCRETE = ['mem_search', 'mem_generate', 'mem_ingest', 'code_search', 'get_curated_context'];
   const PAIR = ['find_tools', 'execute_dynamic_tool'];
   let mockBridge: McpBridge;
 
@@ -23,36 +23,43 @@ describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
     mockBridge = { callTool: vi.fn() } as any;
   });
 
-  it('default build returns exactly the 6 concrete tools (pair absent)', () => {
+  it('default build returns exactly the 5 concrete tools (pair + hidden jira_get_issue absent)', () => {
     const tools = asTools(buildMcpBridgeAgentTools(mockBridge));
-    expect(tools).toHaveLength(6);
+    expect(tools).toHaveLength(5);
     expect(tools.map((t) => t.name).sort())
-      .toEqual(['code_search', 'get_curated_context', 'jira_get_issue', 'mem_generate', 'mem_ingest', 'mem_search']);
+      .toEqual(['code_search', 'get_curated_context', 'mem_generate', 'mem_ingest', 'mem_search']);
+    expect(tools.map((t) => t.name)).not.toContain('jira_get_issue');
     for (const name of PAIR) expect(tools.map((t) => t.name)).not.toContain(name);
   });
 
-  it('opt-in === true adds the pair TOGETHER (8 tools); non-true values stay at 6', () => {
+  it('opt-in === true adds the pair TOGETHER (7 tools); non-true values stay at 5', () => {
     const opted = asTools(buildMcpBridgeAgentTools(mockBridge, { allowDynamicChaining: true }));
-    expect(opted).toHaveLength(8);
+    expect(opted).toHaveLength(7);
     for (const name of PAIR) expect(opted.map((t) => t.name)).toContain(name);
     for (const notTrue of [false, 0, undefined]) {
       const names = asTools(buildMcpBridgeAgentTools(mockBridge, { allowDynamicChaining: notTrue as never }))
         .map((t) => t.name);
       for (const name of PAIR) expect(names).not.toContain(name);
-      expect(names).toHaveLength(6);
+      expect(names).toHaveLength(5);
     }
   });
 
   it('AgentTool shape with schema passthrough (same reference) from TOOLS', () => {
     const tools = asTools(buildMcpBridgeAgentTools(mockBridge, { allowDynamicChaining: true }));
-    expect(tools).toHaveLength(8);
+    expect(tools).toHaveLength(7);
     for (const tool of tools) {
       const def = TOOLS.find((t) => t.name === tool.name)!;
       expect(def).toBeDefined();
       expect(typeof tool.execute).toBe('function');
       expect(tool.parameters).toBe(def.parameters); // toBe — same reference (BR-01)
       expect(tool.label).toBe(def.label);
-      expect(tool.description).toBe(def.description);
+      if (tool.name === 'find_tools') {
+        expect(tool.description).toContain(def.description);
+        expect(tool.description).toContain('Backend tool groups:');
+        expect(tool.description).toMatch(/never inside execute_dynamic_tool/i);
+      } else {
+        expect(tool.description).toBe(def.description);
+      }
     }
     expect(tools.find((t) => t.name === 'find_tools')?.label).toBe('Find Tools');
   });
@@ -147,7 +154,7 @@ describe('buildMcpBridgeAgentTools (SA4E-367 discovery pair)', () => {
         for (const name of CONCRETE) expect(names).toContain(name);
         // Pair travels together: both present iff opt-in === true.
         for (const name of PAIR) expect(names.includes(name)).toBe(allowDynamicChaining === true);
-        expect(built).toHaveLength(allowDynamicChaining === true ? 8 : 6);
+        expect(built).toHaveLength(allowDynamicChaining === true ? 7 : 5);
         expect(new Set(names).size).toBe(names.length); // unique (BR-1)
         expect(callTool).not.toHaveBeenCalled(); // 0 network during build (N-6)
       }),

@@ -4,7 +4,7 @@
 Multi-agent SDLC pipeline with specialized agents (BA, TA, SA, QA, DEV, DevOps, UI) coordinated by Scrum Master. TypeScript backend (code-intel MCP server) + TypeScript VS Code extension + Python FastAPI MCP orchestration.
 
 ## Key Rules
-1. **SM as Entry Point** — Jira ticket → route through SM
+1. **SM as Entry Point** — Jira ticket → discover tool via `find_tools` and invoke via `execute_dynamic_tool` to read from Jira (NEVER look in `documents/{TICKET}/` for the ticket); route through SM
 2. **Code Standards** — SOLID, 200 lines/file, 20 lines/function, separate models
 3. **Draw.io Only** — Never Mermaid
 4. **Dynamic Tools** — find_tools → execute_dynamic_tool
@@ -17,7 +17,7 @@ Multi-agent SDLC pipeline with specialized agents (BA, TA, SA, QA, DEV, DevOps, 
 ## Architecture
 - Backend: **TypeScript** — Hono HTTP server + code-intel engine (`backend/src/`), Python FastAPI MCP server (`backend/servers/fastapi/`)
 - Frontend: **TypeScript** — VS Code extension (`extension/src/`), Svelte webviews (`extension/svelte/`)
-- Docs: documents/{TICKET}/ with STATUS.json
+- Docs: `documents/{TICKET}/` with `STATUS.json` (generated SDLC artifacts only — Jira tickets live in Jira, not here)
 
 ## Communication: Vietnamese (user), English (code)
 

@@ -106,6 +106,27 @@ describe('Semantic Domain Router (zero-regex TF-IDF cosine)', () => {
     expect(classifyIntent('index obsidian vault notes', liveTools)).toBe('kb');
   });
 
+  it('never strips concrete tools on <=32K when find_tools carries dynamic catalog summaries (Jira ticket regression)', () => {
+    const liveTools = [
+      {
+        name: 'find_tools',
+        description:
+          'Discover available MCP and extension tools by semantic query. Extension tool groups: drawio (2), embed, jira (12), stream. Backend tool groups: code, export, get, markitdown, mem. Call find_tools directly (never inside execute_dynamic_tool) to get the exact tool name and schema, then invoke it via execute_dynamic_tool.',
+      },
+      {
+        name: 'execute_dynamic_tool',
+        description: 'Execute a specific tool discovered by find_tools (never wrap find_tools itself; call find_tools directly first).',
+      },
+      { name: 'mem_search', description: 'Search knowledge base memory' },
+      { name: 'code_search', description: 'Search declared symbol names' },
+    ];
+    const full = ['read', 'ls', 'grep', 'find', 'peer_spawn_tab', 'find_tools', 'execute_dynamic_tool', 'mem_search', 'code_search', 'jira_get_issue'];
+    const intent = classifyIntent('Bạn đoc jira ticket SA4E-486', liveTools);
+    const kept = filterLoadoutForIntent(full, intent, 32_768);
+    expect(kept).toEqual(full);
+    expect(deriveAllowlistForDomain(full, 'discovery')).toEqual(full);
+  });
+
   it('bounds async embedding scoring with timeout and fails open to lexical/general', async () => {
     const prototypes = buildDomainPrototypes();
     const slowEmbed = () => new Promise<number[]>((resolve) => setTimeout(() => resolve([1, 0]), 200));

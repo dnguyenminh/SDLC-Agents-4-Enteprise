@@ -50,29 +50,19 @@ describe('Wave 6A — Mảnh 1: Primary AgentSession context eviction hook (SA4E
   });
 });
 
-describe('Wave 6A — Mảnh 2: Staged Patch edit/write & sandbox_exec (SA4E-417, SA4E-424)', () => {
-  it('routes edit/write via executeStagedPatch when enginePin is active, falls back locally when unpinned', async () => {
+describe('Wave 6A — Mảnh 2: Client-side gated edit/write & sandbox_exec (SA4E-417, SA4E-424)', () => {
+  it('executes edit/write 100% locally on client disk (incl. nested subdirs, 0 backend /patches/* calls) with ancestor realpath containment', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'w6-patch-'));
     tmpDirs.push(dir);
     await fs.writeFile(path.join(dir, 'app.ts'), 'const v = 1;\n', 'utf8');
 
-    const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
-    const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      calls.push({ url, body: JSON.parse(String(init?.body ?? '{}')) });
-      if (url.endsWith('/patches/stage')) return jsonRes(201, { data: { changeSetId: 'cs-1', approvalId: 'ap-1', status: 'OPEN' } });
-      if (url.endsWith('/decision')) return jsonRes(200, { data: { approvalId: 'ap-1', decision: 'APPROVED' } });
-      if (url.endsWith('/apply')) return jsonRes(200, { data: { changeSetId: 'cs-1', status: 'APPLIED', newHash: sha('const v = 2;\n') } });
-      if (url.endsWith('/discard')) return jsonRes(200, { data: { changeSetId: 'cs-1', status: 'DISCARDED' } });
-      return jsonRes(404, { data: null, error: { code: 'NOT_FOUND' } });
-    }) as unknown as typeof fetch;
-
+    const fetchFn = vi.fn(async () => jsonRes(500, { error: 'backend should never be called for workspace writes' })) as unknown as typeof fetch;
     const fallbackEdit = vi.fn(async () => ({ content: [{ type: 'text' as const, text: 'local-edit' }], details: {} }));
     const fallbackWrite = vi.fn(async () => ({ content: [{ type: 'text' as const, text: 'local-write' }], details: {} }));
     const baseEdit = { name: 'edit', label: 'edit', description: '', parameters: {} as never, execute: fallbackEdit };
     const baseWrite = { name: 'write', label: 'write', description: '', parameters: {} as never, execute: fallbackWrite };
     let activePin: EngineSessionPin | undefined = PIN;
-    const cfg: EngineSessionClientConfig = { baseUrl: 'http://127.0.0.1:48721', getAuthToken: () => 'jwt', fetchFn };
+    const cfg: EngineSessionClientConfig = { baseUrl: 'http://remote-backend.example:48721', getAuthToken: () => 'jwt', fetchFn };
 
     const [editTool, writeTool] = wrapWriteToolsWithStagedPatch(undefined, {
       workspaceRoot: dir, engineSessionConfig: cfg, getEnginePin: () => activePin,
@@ -80,18 +70,29 @@ describe('Wave 6A — Mảnh 2: Staged Patch edit/write & sandbox_exec (SA4E-417
     });
 
     const editRes = await editTool.execute('tc-1', { path: 'app.ts', edits: [{ oldText: 'const v = 1;', newText: 'const v = 2;' }] }, undefined, undefined, undefined as never);
-    expect(editRes.details).toMatchObject({ ok: true, status: 'APPLIED', changeSetId: 'cs-1' });
-    expect(calls[0].body).toMatchObject({ file_path: 'app.ts', original_content_hash: sha('const v = 1;\n'), expected_new_hash: sha('const v = 2;\n') });
-    expect(fallbackEdit).not.toHaveBeenCalled();
+    expect(editRes.details).toMatchObject({ ok: true, status: 'APPLIED', newHash: sha('const v = 2;\n') });
+    expect(await fs.readFile(path.join(dir, 'app.ts'), 'utf8')).toBe('const v = 2;\n');
+    expect(fetchFn).not.toHaveBeenCalled();
 
-    // Fail-closed default gate when no patchApprovalGate is supplied -> REJECTED -> discard
+    // Nested subdirectory creation on client workspace succeeds after ancestor realpath check
+    const subRes = await writeTool.execute('tc-sub', { path: 'documents/SA4E-999/BRD.md', content: '# BRD\n' }, undefined, undefined, undefined as never);
+    expect(subRes.details).toMatchObject({ ok: true, status: 'APPLIED' });
+    expect(await fs.readFile(path.join(dir, 'documents', 'SA4E-999', 'BRD.md'), 'utf8')).toBe('# BRD\n');
+    expect(fetchFn).not.toHaveBeenCalled();
+
+    // Path traversal / outside-workspace write fails closed locally
+    const escaped = await writeTool.execute('tc-esc', { path: '../outside.md', content: 'nope' }, undefined, undefined, undefined as never);
+    expect(escaped.details).toMatchObject({ ok: false, status: 'FAILED', errorCode: 'PATH_OUTSIDE_WORKSPACE', isError: true });
+
+    // Fail-closed default gate when no patchApprovalGate is supplied -> REJECTED -> discard (disk untouched)
     const [defaultWrite] = wrapWriteToolsWithStagedPatch(undefined, {
       workspaceRoot: dir, engineSessionConfig: cfg, getEnginePin: () => activePin, baseWriteTool: baseWrite,
     });
     const rej = await defaultWrite.execute('tc-rej', { path: 'app.ts', content: 'const v = 3;\n' }, undefined, undefined, undefined as never);
     expect(rej.details).toMatchObject({ ok: true, status: 'DISCARDED', isError: true });
+    expect(await fs.readFile(path.join(dir, 'app.ts'), 'utf8')).toBe('const v = 2;\n');
 
-    // Unpinned/offline fallback -> delegates verbatim to local write tool
+    // Unpinned fallback -> still enforces containment, then delegates to local baseWrite
     activePin = undefined;
     const localRes = await writeTool.execute('tc-2', { path: 'new.ts', content: 'hi' }, undefined, undefined, undefined as never);
     expect(fallbackWrite).toHaveBeenCalledTimes(1);

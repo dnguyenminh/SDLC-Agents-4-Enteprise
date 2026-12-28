@@ -53,17 +53,24 @@ export class MemoryToolSearchService implements ToolSearchService {
     const rows = await this.adapter.allAsync<McpToolRow>(
       'SELECT name, description, schema_json, vector, labels FROM mcp_tools',
     );
-    return rows.map(r => toScoredTool(r, queryVector, qTokens, embedding));
+    return rows.map(r => toScoredTool(r, query, queryVector, qTokens, embedding));
   }
 }
-/** One tool row → its search result: cosine similarity (when the row has a vector) + the label boost. */
+/** One tool row → its search result: cosine similarity (when the row has a vector) + exact-name & label boost. */
 function toScoredTool(
-  r: McpToolRow, queryVector: number[], qTokens: Set<string>, embedding: EmbeddingService,
+  r: McpToolRow, query: string, queryVector: number[], qTokens: Set<string>, embedding: EmbeddingService,
 ): ToolSearchResult {
   let score = 0;
   if (r.vector) {
     const floatArray = new Float32Array(r.vector.buffer, r.vector.byteOffset, r.vector.byteLength / 4);
     score = embedding.cosineSimilarity(queryVector, Array.from(floatArray));
+  }
+  const normQuery = query.trim().toLowerCase();
+  const normName = r.name.toLowerCase();
+  if (normQuery && normName === normQuery) {
+    score += 1.0;
+  } else if (normQuery && qTokens.size > 0 && normQuery.includes('_') && normName.includes(normQuery)) {
+    score += 0.5;
   }
   score += labelBoost(qTokens, r.labels ?? '');
   return {
