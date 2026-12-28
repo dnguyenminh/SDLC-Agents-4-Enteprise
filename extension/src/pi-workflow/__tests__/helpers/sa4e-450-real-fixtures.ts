@@ -50,10 +50,10 @@ export const REAL_FENCED = [
 /** A REAL finding whose quote holds a URL — the `//` of the URL is NOT a comment. */
 export const REAL_URL = [
   '### ✅ [CONFIRMED] — URL that is REAL',
-  '- **Đường dẫn:** `extension/src/config/backend-url.ts:11`',
+  '- **Đường dẫn:** `extension/src/config/harness-constants.ts:12`',
   '- **Mã:**',
   '```typescript',
-  'export const DEFAULT_BACKEND_URL = "http://127.0.0.1:48721"; // L11',
+  "  backend: 'http://127.0.0.1:48721', // L12",
   '```',
 ].join('\n');
 

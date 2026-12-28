@@ -510,7 +510,10 @@ describe('RepetitiveToolCallGuard circuit breaker', () => {
   describe('MAX_TOTAL_TOOL_CALLS_PER_TURN budget limit', () => { // v2.7: brakes are opt-in (enforceTurnBudgets)
     it('does not trip below MAX_TOTAL_TOOL_CALLS_PER_TURN (24 tool calls)', () => {
       const { session, hooks } = makeSession();
-      const guard = createRepetitiveToolCallGuard(session, hooks, { enforceTurnBudgets: true });
+      const guard = createRepetitiveToolCallGuard(session, hooks, {
+        enforceTurnBudgets: true,
+        maxToolCalls: MAX_TOTAL_TOOL_CALLS_PER_TURN,
+      });
 
       for (let i = 1; i <= MAX_TOTAL_TOOL_CALLS_PER_TURN - 1; i++) {
         guard.observe({
@@ -536,7 +539,10 @@ describe('RepetitiveToolCallGuard circuit breaker', () => {
 
     it('trips when tool calls reach MAX_TOTAL_TOOL_CALLS_PER_TURN (25 tool calls)', () => {
       const { session, hooks } = makeSession();
-      const guard = createRepetitiveToolCallGuard(session, hooks, { enforceTurnBudgets: true });
+      const guard = createRepetitiveToolCallGuard(session, hooks, {
+        enforceTurnBudgets: true,
+        maxToolCalls: MAX_TOTAL_TOOL_CALLS_PER_TURN,
+      });
 
       for (let i = 1; i <= MAX_TOTAL_TOOL_CALLS_PER_TURN; i++) {
         guard.observe({
@@ -578,7 +584,10 @@ describe('RepetitiveToolCallGuard circuit breaker', () => {
 
     it('does not reset totalToolCallsInTurn when mutating tool (write/edit) succeeds', () => {
       const { session, hooks } = makeSession();
-      const guard = createRepetitiveToolCallGuard(session, hooks, { enforceTurnBudgets: true });
+      const guard = createRepetitiveToolCallGuard(session, hooks, {
+        enforceTurnBudgets: true,
+        maxToolCalls: MAX_TOTAL_TOOL_CALLS_PER_TURN,
+      });
 
       // 10 non-mutating calls
       for (let i = 1; i <= 10; i++) {

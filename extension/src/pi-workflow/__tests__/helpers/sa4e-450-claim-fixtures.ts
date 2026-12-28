@@ -13,13 +13,13 @@
 import { EXPR_EVAL, PEGA_SIM } from './sa4e-450-fixtures.js';
 
 /** The cited file of the REFERENCE notes (a real file, a real line). */
-export const BACKEND_URL = 'extension/src/config/backend-url.ts';
+export const BACKEND_URL = 'extension/src/config/harness-constants.ts';
 
 /** The quote that IS in `PegaRuleSimulator.ts` (the cited range 84-87). */
 const PEGA_QUOTE = 'const result = this.expressionEvaluator.evaluate(expression, context);';
 
-/** The quote that IS in `backend-url.ts` (the cited line 11). */
-const URL_QUOTE = 'export const DEFAULT_BACKEND_URL = "http://127.0.0.1:48721";';
+/** The quote that IS in `harness-constants.ts` (the cited line 12). */
+const URL_QUOTE = "  backend: 'http://127.0.0.1:48721',";
 
 /** A quote that exists NOWHERE (a fabrication). */
 const FABRICATED_QUOTE = 'const totallyFabricatedSymbol = this.doesNotExistAtAll(nope);';
@@ -53,7 +53,7 @@ export const REF_AFTER_CLAIM = [
   '```typescript',
   PEGA_QUOTE,
   '```',
-  `- **Ghi chú:** \`${BACKEND_URL}:11\``,
+  `- **Ghi chú:** \`${BACKEND_URL}:12\``,
 ].join('\n');
 
 /**
@@ -66,7 +66,7 @@ export const REF_AFTER_CLAIM = [
 export const REF_BEFORE_CLAIM = [
   '### ✅ [CONFIRMED] — F-09: the reference must not steal the anchor',
   `- **Đường dẫn:** \`${PEGA_SIM}:84-87\``,
-  `- **Ghi chú:** \`${BACKEND_URL}:11\``,
+  `- **Ghi chú:** \`${BACKEND_URL}:12\``,
   '```typescript',
   PEGA_QUOTE,
   '```',
@@ -84,7 +84,7 @@ export const TWO_REAL_CLAIMS = [
   '```typescript',
   PEGA_QUOTE,
   '```',
-  `- **File/line:** \`${BACKEND_URL}:11\``,
+  `- **File/line:** \`${BACKEND_URL}:12\``,
   '```typescript',
   URL_QUOTE,
   '```',
@@ -137,5 +137,5 @@ export const CLAIM_AND_NOTE = [
   '```typescript',
   PEGA_QUOTE,
   '```',
-  `- **Ghi chú:** \`${BACKEND_URL}:11\``,
+  `- **Ghi chú:** \`${BACKEND_URL}:12\``,
 ].join('\n');
