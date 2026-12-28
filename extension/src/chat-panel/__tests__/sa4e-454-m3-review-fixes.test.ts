@@ -133,7 +133,7 @@ describe("SA4E-454 m3 review P1 — tab trống / Clear Chat hiển thị 0 (kh�
     const sent: any[] = [];
     recordLiveContextUpdate(tracker, liveMsg("tab-9", 5000, 128000));
     flags.markSteeringCounted("tab-9");
-    const engine = { getActiveTabId: () => "tab-1" };
+    const engine = { getActiveTabId: () => "tab-1", cancel: vi.fn() };
     await handleTabAndIoCase({ type: "tab:close", payload: { tabId: "tab-9" } } as any, handlerCtx(engine, sent, tracker, flags));
     expect(tracker.getLiveTokens("tab-9")).toBeUndefined();
     expect(flags.isSteeringCounted("tab-9")).toBe(false);

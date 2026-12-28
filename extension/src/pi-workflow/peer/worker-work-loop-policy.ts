@@ -37,7 +37,7 @@ export function compactResumeEligible(
   state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext, host?: { compact?: unknown },
 ): boolean {
   const nCtx = sessionCtx?.nCtx;
-  if (typeof nCtx !== 'number' || !withinWindowTier(nCtx, CONTEXT_TIER_16K)) return false;
+  if (typeof nCtx !== 'number' || withinWindowTier(nCtx, CONTEXT_TIER_16K)) return false;
   if (!host || typeof host.compact !== 'function') return false;
   if ((state.compactionCycles ?? 0) >= MAX_COMPACTION_CYCLES) return false;
   if (!isHeadroomStop(state.result)) return false;
@@ -54,7 +54,7 @@ export function canContinueAfterThinkingCap(
   state: WorkerLoopState, sessionCtx?: WorkerLoopSessionContext,
 ): boolean {
   const nCtx = sessionCtx?.nCtx;
-  if (typeof nCtx !== 'number' || !withinWindowTier(nCtx, CONTEXT_TIER_16K)) return false;
+  if (typeof nCtx !== 'number' || withinWindowTier(nCtx, CONTEXT_TIER_16K)) return false;
   if ((state.thinkingCapContinues ?? 0) >= 1) return false;
   if (state.result.stopReason !== 'aborted') return false;
   const used = state.result.usedTokens ?? state.usedTokens;

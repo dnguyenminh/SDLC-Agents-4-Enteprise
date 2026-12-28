@@ -56,14 +56,14 @@ describe('SA4E-445 FIX-B — JJ2 live-context calibration (gauge + brake)', () =
     // Turn delta accumulates from tool activity (40-char args + 80-char result).
     guard.observe({ type: 'tool_execution_start', toolName: 'read_code_block', toolCallId: 'a', args: 'x'.repeat(40) });
     guard.observe({ type: 'tool_execution_end', toolName: 'read_code_block', toolCallId: 'a', result: 'y'.repeat(80) });
-    expect(guard.getTurnUsedTokens?.()).toBe(30); // 10 (args) + 20 (result)
+    expect(guard.getTurnUsedTokens?.()).toBe(32); // parametric cEff=3.75: ceil(40/3.75)+ceil(80/3.75)
     // The provider reports the REAL context (JJ2 UAT L20: 2920 + 1804 + 248).
     guard.observe({ type: 'message_end', message: { role: 'assistant', usage: { input: 2920, cacheRead: 1804, output: 248 } } });
     expect(guard.getUsedTokens?.()).toBe(4972); // calibrated — NOT the drifted 1030
     expect(guard.getUsedTokens?.()).not.toBe(1030);
     expect(guard.getContextUsageRatio?.()).toBeCloseTo(4972 / USABLE, 6);
     // M2: the turn counter stays the pure delta (never mixed with the gauge).
-    expect(guard.getTurnUsedTokens?.()).toBe(30);
+    expect(guard.getTurnUsedTokens?.()).toBe(32);
   });
 
   it('JJ2 AC1: after calibration a tool call does NOT trip TOKEN_HEADROOM (live 4972 < 70% of 13073)', () => {

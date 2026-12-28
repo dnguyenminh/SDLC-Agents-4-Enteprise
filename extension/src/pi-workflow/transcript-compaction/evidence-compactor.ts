@@ -110,7 +110,7 @@ function fitToHistoryBudget(
  * an undefined / NaN / non-finite nCtx counts as the SMALL tier (≤16384).
  */
 function tierThresholds(nCtx: number | undefined): { threshold: number; target: number } {
-  const small = !withinWindowTier(nCtx, CONTEXT_TIER_16K);
+  const small = nCtx === undefined || !Number.isFinite(nCtx) || nCtx <= 0 || withinWindowTier(nCtx, CONTEXT_TIER_16K);
   // ≤16384: 75%→70% (legacy small tier); >16384: 80%→50% recovery.
   return small ? { threshold: 0.75, target: 0.7 } : { threshold: 0.8, target: 0.5 };
 }

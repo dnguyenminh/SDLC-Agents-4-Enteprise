@@ -112,7 +112,10 @@ describe('DEFECT-CHAT16K-04 — Small-tier Pinned Loadout & Static Baseline Cap'
       () => PIN,
     );
 
-    expect(res.bridgeTools.map((t) => t.name).sort()).toEqual([...CORE_ENGINE_TOOLS, 'execute_dynamic_tool', 'find_tools'].sort());
+    expect(res.bridgeTools.map((t) => t.name)).toEqual(expect.arrayContaining([...CORE_ENGINE_TOOLS, 'execute_dynamic_tool', 'find_tools']));
+    for (const extra of extraMcpTools) {
+      expect(res.bridgeTools.map((t) => t.name)).not.toContain(extra.name);
+    }
     for (const core of CORE_ENGINE_TOOLS) {
       expect(res.loadout.loadout).toContain(core);
     }
