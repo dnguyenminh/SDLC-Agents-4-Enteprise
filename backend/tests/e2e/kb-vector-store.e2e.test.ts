@@ -9,10 +9,12 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { BASE_URL } from './setup/e2e-config.js';
 
 const BACKEND_ROOT = path.resolve(__dirname, '..', '..');
+const HAS_DB_CONFIG = fs.existsSync(path.join(BACKEND_ROOT, '.code-intel', 'database.json'));
 const API = `${BASE_URL}/api/v1/kb/vector`;
 
 /** The admin credentials of the E2E server (the global setup seeds them). */
@@ -140,7 +142,7 @@ describe('SA4E-467 E2E — the KB vector endpoints', () => {
 });
 
 describe('SA4E-467 E2E — the CLI refusals (zero writes)', () => {
-  it('E-11 — migrate:apply without KB_VECTOR_ALLOW_WRITE exits 2 with one reason line', async () => {
+  it.skipIf(!HAS_DB_CONFIG)('E-11 — migrate:apply without KB_VECTOR_ALLOW_WRITE exits 2 with one reason line', async () => {
     const result = await runCli('kb:vector:migrate:apply', {
       KB_VECTOR_ALLOW_WRITE: '0', KB_VECTOR_BACKUP_VERIFIED: '1',
     });
@@ -149,7 +151,7 @@ describe('SA4E-467 E2E — the CLI refusals (zero writes)', () => {
     expect(result.stdout).not.toContain('"applied"');
   });
 
-  it('E-12 — migrate:apply without KB_VECTOR_BACKUP_VERIFIED exits 2', async () => {
+  it.skipIf(!HAS_DB_CONFIG)('E-12 — migrate:apply without KB_VECTOR_BACKUP_VERIFIED exits 2', async () => {
     const result = await runCli('kb:vector:migrate:apply', {
       KB_VECTOR_ALLOW_WRITE: '1', KB_VECTOR_BACKUP_VERIFIED: '0',
     });
@@ -184,7 +186,7 @@ describe('SA4E-467 E2E — the CLI refusals (zero writes)', () => {
     }
   });
 
-  it('E-16 — benchmark:apply without KB_VECTOR_ALLOW_WRITE exits 2 (zero rows seeded)', async () => {
+  it.skipIf(!HAS_DB_CONFIG)('E-16 — benchmark:apply without KB_VECTOR_ALLOW_WRITE exits 2 (zero rows seeded)', async () => {
     const result = await runCli('kb:vector:benchmark:apply', {
       KB_VECTOR_ALLOW_WRITE: '0', KB_VECTOR_BACKUP_VERIFIED: '1',
     });
