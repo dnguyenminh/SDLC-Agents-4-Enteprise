@@ -161,7 +161,7 @@ describe('SA4E-445 fix #5 — the drift reaches the recall marker and the saniti
   it('keeps a CONFIRMED block whose citation is correct', () => {
     const report = [
       '### CONFIRMED — #1: unhandled report failures abort the whole indexing job',
-      '- Evidence: `extension/src/indexer-http.ts:110` — `report.report({ message: … })` is called with no try/catch.',
+      '- Evidence: `extension/src/indexer-http.ts:120` — `report.report({ message: … })` is called with no try/catch.',
     ].join('\n');
     const r = sanitizeReport(report, REPO);
     expect(r.downgraded).toBe(0);
