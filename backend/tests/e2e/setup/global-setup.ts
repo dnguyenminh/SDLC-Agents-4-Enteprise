@@ -41,8 +41,9 @@ export async function setup(): Promise<void> {
   assignedPort = await findFreePort();
   console.log(`[E2E Setup] Using free port: ${assignedPort}`);
 
-  // 3. Write port to temp file so test files can read it
+  // 3. Write port and temp workspace path so test files can read them
   fs.writeFileSync(PORT_FILE_PATH, String(assignedPort), 'utf-8');
+  fs.writeFileSync(`${PORT_FILE_PATH}.workdir`, tempDataDir, 'utf-8');
 
   // 4. Start server with isolated environment
   const serverEntry = path.resolve(__dirname, '../../../src/index.ts');
@@ -92,8 +93,9 @@ export async function teardown(): Promise<void> {
     console.log('[E2E Teardown] Server stopped');
   }
 
-  // 2. Clean up port file
+  // 2. Clean up port & workdir files
   try { fs.unlinkSync(PORT_FILE_PATH); } catch { /* ignore */ }
+  try { fs.unlinkSync(`${PORT_FILE_PATH}.workdir`); } catch { /* ignore */ }
 
   // 3. Clean up temp directory (retry on Windows EBUSY)
   if (tempDataDir && fs.existsSync(tempDataDir)) {

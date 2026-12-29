@@ -79,7 +79,6 @@ describe('MCP Integration — Tools List', () => {
     const data = (await res.json()) as any;
     const toolNames = data.tools.map((t: any) => t.name);
     expect(toolNames).toContain('agent_log');
-    expect(toolNames).toContain('stream_write_file');
   });
 });
 

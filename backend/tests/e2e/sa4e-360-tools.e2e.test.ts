@@ -8,7 +8,9 @@
  * {reindex:true} → code_symbol_locate → assert — full cycle on the real server.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { BASE_URL, API_URL, E2E_PASSWORD } from './setup/e2e-config.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { BASE_URL, API_URL, E2E_PASSWORD, PORT_FILE_PATH } from './setup/e2e-config.js';
 
 const ADMIN_PASSWORD = process.env.ADMIN_INITIAL_PASSWORD || E2E_PASSWORD;
 let authToken = '';
@@ -49,7 +51,10 @@ beforeAll(async () => {
 
 /** Writes a fixture file into the server workspace and re-indexes (real cycle). */
 async function seedFixture(relativePath: string, content: string): Promise<void> {
-  await callTool('stream_write_file', { path: relativePath, content });
+  const workdir = fs.readFileSync(`${PORT_FILE_PATH}.workdir`, 'utf-8').trim();
+  const fullPath = path.join(workdir, relativePath);
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+  fs.writeFileSync(fullPath, content, 'utf-8');
   await callTool('code_index_status', { reindex: true });
 }
 

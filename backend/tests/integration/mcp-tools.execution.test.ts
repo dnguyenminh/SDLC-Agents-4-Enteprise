@@ -90,7 +90,7 @@ describe('MCP Integration — Utility Tools', () => {
     expect(data.isError).toBe(false);
   });
 
-  it('stream_write_file accepts file content', async () => {
+  it('stream_write_file was removed in SA4E-487 and returns 404', async () => {
     const res = await app.request('/mcp/tools/call', {
       method: 'POST',
       headers: AUTH_JSON_HEADERS,
@@ -99,9 +99,7 @@ describe('MCP Integration — Utility Tools', () => {
         arguments: { path: 'test-output.txt', content: 'Test content' },
       }),
     });
-    expect(res.status).toBe(200);
-    const data = (await res.json()) as any;
-    expect(data.isError).toBe(false);
+    expect(res.status).toBe(404);
   });
 });
 
