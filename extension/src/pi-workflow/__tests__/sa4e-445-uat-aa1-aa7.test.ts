@@ -480,7 +480,7 @@ describe('SA4E-445 AA1 — the verified-findings store feeds the report', () => 
       verifiedAt: '2026-01-01T00:00:00.000Z',
     });
     expect(stored?.id).toBe('F-01');
-    expect(fs.existsSync(path.join(root, '.pi', 'sessions', 'parent-1', 'verified-findings.json'))).toBe(true);
+    expect(fs.existsSync(path.join(root, '.code-intel', 'sessions', 'parent-1', 'verified-findings.json'))).toBe(true);
   });
 });
 

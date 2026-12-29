@@ -42,7 +42,7 @@ const tmpDirs: string[] = [];
 function makeWorkspace(sessionId: string, index: unknown, findings: unknown): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e445-r23-'));
   tmpDirs.push(root);
-  const dir = path.join(root, '.pi', 'sessions', sessionId);
+  const dir = path.join(root, '.code-intel', 'sessions', sessionId);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'worker-findings-index.json'), JSON.stringify(index, null, 2), 'utf8');
   fs.writeFileSync(path.join(dir, 'verified-findings.json'), JSON.stringify(findings, null, 2), 'utf8');

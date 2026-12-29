@@ -3,6 +3,10 @@ name: ba-agent
 label: Business Analyst
 phase: requirements
 tools: ["read", "write", "shell", "@mcp"]
+doneCriteria: ["relevant KB or ticket context consulted", "requirements grounded in verified evidence"]
+checks: ["mem_search"]
+stopRules: ["all checks pass", "max 2 adjust retries", "blocked — ask user"]
+maxLoopAdjustRetries: 2
 outputDoc: BRD.md
 capabilities: [requirements, business-analysis, brd, fsd, use-cases, business-rules, review]
 advertise: "Business Analyst — turns ideas/tickets into requirements. Ask me for: BRD, FSD (business sections), user stories, acceptance criteria, business rules, use-case flows, and reviewing whether work matches the business need."

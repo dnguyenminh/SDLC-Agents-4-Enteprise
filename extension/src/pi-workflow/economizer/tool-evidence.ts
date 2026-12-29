@@ -69,7 +69,7 @@ export const BUILTIN_PROTECTED_TOOLS: readonly string[] = [
 
 /** Absolute path of the persisted evidence state. */
 export function toolEvidencePath(workspaceRoot: string): string {
-  return path.join(workspaceRoot, '.pi', 'economizer', 'tool-evidence.json');
+  return path.join(workspaceRoot, '.code-intel', 'economizer', 'tool-evidence.json');
 }
 
 /** An empty counter set for one role. */

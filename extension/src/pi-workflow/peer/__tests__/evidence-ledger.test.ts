@@ -54,7 +54,7 @@ describe('evidence-ledger', () => {
     recordToolResult(l, ev('grep', { pattern: 'bar', path: 'src' }, 'No matches found'), WS);
     saveLedger(l);
     expect(loadLedger('s2', WS).entries).toHaveLength(1);
-    const file = path.join(WS, '.pi', 'sessions', 's3', 'evidence-ledger.json');
+    const file = path.join(WS, '.code-intel', 'sessions', 's3', 'evidence-ledger.json');
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, '{corrupt');
     expect(loadLedger('s3', WS).entries).toEqual([]);

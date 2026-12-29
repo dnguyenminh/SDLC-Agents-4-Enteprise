@@ -1,4 +1,16 @@
 # Changelog
+## [1.56.1] - 2026-12-29
+### Added
+- **SA4E-488: Declarative agent specs & runtime loop** — parsed frontmatter (`tools`, `delegation`, `accessMode`, `doneCriteria`, `checks`, `stopRules`, `maxLoopAdjustRetries`) end-to-end across `ChatStateManager`, `agent-persona`, `select-agent`, `loadout`, and `create-host-context`; added `declarative-loop-extension.ts` enforcing `Goal -> Act -> Check -> Adjust -> Stop` for all 9 default `.code-intel/agents/*.md`.
+- **SA4E-489: Three-tier Agent Memory (`short · long · episodic`)** — added `episodic-memory-store.ts` (append-only `.code-intel/sessions/<tabId>/episodic-events.jsonl` + recall formatter) wired into `declarative-loop-extension.ts` and `chat:loopState`.
+- **SA4E-489: Sidebar Chat `Loop / Plan` UI** — added `chat:loopState` protocol event, `#oc-sb-loop` widget (`PLAN` checklist, `ENOUGH?` progress meter, `+TIME`, source/event counts), and per-tab sync on tab switch (`S.refreshLoopState()`).
+### Changed
+- **SA4E-489: Agentic RAG defaults ON (hot-reloadable)** — defaulted `KB_CRAG_ENABLED`, `KB_SELF_RAG_ENABLED`, and `KB_SELF_LEARNING_ENABLED` to `true` in `backend/src/config/kb-rag/kb-rag-schema.ts` (editable on Backend Configuration → `kbRag`).
+- **SA4E-489: `.code-intel/` runtime migration & tool-agnostic steering** — migrated runtime paths (`sessions`, `cache`, `jobs`, `economizer`) from `.pi/` to `.code-intel/` and removed hardcoded delegation tool names from cross-tool steering docs.
+### Fixed
+- **SA4E-489: CRAG loop amplification & evidence telemetry** — non-error retrieval calls satisfy checks even on 0 hits (avoiding wasted Adjust × CRAG rewrites), `elapsedMs` tracks from `before_agent_start`/`agent_start`, `isEmptyEvidenceResult` checks all present arrays collectively (including Vietnamese/English insufficient-data text), and `ENTRY_ID_RE` narrows to `entry_id` only.
+- **SA4E-489: Vietnamese coordination domain routing** — fixed `tool-domain-registry.ts` so coordination prompts do not misroute to `shell` on `<=32K`.
+
 ## [1.55.19] - 2026-11-13
 ### Added
 - **SA4E-393: design gate MCP tools** — `design_gate_run`, `design_gate_list_rules` (local tool registry, no external binary).

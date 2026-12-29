@@ -97,7 +97,7 @@ describe('Session Isolation & Lifecycle Purge', () => {
       description: 'Expected true',
     });
 
-    const sessionDir = path.join(tmpDir, '.pi', 'sessions', sessionId);
+    const sessionDir = path.join(tmpDir, '.code-intel', 'sessions', sessionId);
     expect(fs.existsSync(sessionDir)).toBe(true);
 
     // SA4E-445 v2.6: KB deletion is by the ids in the session's findings index
@@ -126,8 +126,8 @@ describe('Session Isolation & Lifecycle Purge', () => {
   });
 
   it('passive TTL cleanup deletes expired session dirs and keeps fresh ones', () => {
-    const expiredSessionDir = path.join(tmpDir, '.pi', 'sessions', 'expired-sess');
-    const freshSessionDir = path.join(tmpDir, '.pi', 'sessions', 'fresh-sess');
+    const expiredSessionDir = path.join(tmpDir, '.code-intel', 'sessions', 'expired-sess');
+    const freshSessionDir = path.join(tmpDir, '.code-intel', 'sessions', 'fresh-sess');
     fs.mkdirSync(expiredSessionDir, { recursive: true });
     fs.mkdirSync(freshSessionDir, { recursive: true });
 
@@ -152,7 +152,7 @@ describe('Session Isolation & Lifecycle Purge', () => {
       description: 'Tab memory leak',
     });
 
-    const sessionDir = path.join(tmpDir, '.pi', 'sessions', tab2.id);
+    const sessionDir = path.join(tmpDir, '.code-intel', 'sessions', tab2.id);
     expect(fs.existsSync(sessionDir)).toBe(true);
 
     manager.closeTab(tab2.id);
@@ -174,7 +174,7 @@ describe('Session Isolation & Lifecycle Purge', () => {
     const fakeChat = { clear: vi.fn() };
     const fakeUi = { confirm: vi.fn().mockResolvedValue(true) };
 
-    const oldSessionDir = path.join(tmpDir, '.pi', 'sessions', 'old-chat-session-id');
+    const oldSessionDir = path.join(tmpDir, '.code-intel', 'sessions', 'old-chat-session-id');
     fs.mkdirSync(oldSessionDir, { recursive: true });
     expect(fs.existsSync(oldSessionDir)).toBe(true);
 

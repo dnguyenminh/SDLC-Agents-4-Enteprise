@@ -10,6 +10,10 @@ description: >
   Tham gia Phase 2.5 (Design — wireframes + UI-SPEC) và Phase 5 (Implementation — HTML/CSS prototype).
   Sử dụng bằng cách cung cấp Jira ticket key (ví dụ: PROJ-123).
 tools: ["read", "write", "shell", "@mcp"]
+doneCriteria: ["relevant KB context consulted", "UI artifacts verified before completion"]
+checks: ["mem_search"]
+stopRules: ["all checks pass", "max 2 adjust retries", "blocked — ask user"]
+maxLoopAdjustRetries: 2
 includeMcpJson: true
 ---
 

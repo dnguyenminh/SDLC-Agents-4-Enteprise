@@ -6,6 +6,7 @@
  * cached LLM digest for the persona body (0 token on cache hit).
  */
 import * as fs from 'node:fs';
+import { parseAgentMarkdown } from '../../pi-agent/declarative-agent-spec.js';
 import * as path from 'node:path';
 import { debugLog } from '../../debug-logger.js';
 
@@ -22,6 +23,13 @@ export interface AgentPersonaInfo {
   outputDoc?: string;
   /** SA4E-445 item 1: markdown body after the YAML frontmatter (the specialty system prompt). */
   personaBody?: string;
+  declaredTools?: string[];
+  delegation?: boolean;
+  accessMode?: 'read-only' | 'write';
+  doneCriteria?: string[];
+  checks?: string[];
+  stopRules?: string[];
+  maxLoopAdjustRetries?: number;
 }
 
 /** SA4E-445 item 1: the markdown body AFTER the YAML frontmatter (persona). */
@@ -47,6 +55,7 @@ function parseCapabilities(content: string, role: string): string[] {
 }
 
 export function parsePersonaFromContent(role: string, content: string): AgentPersonaInfo {
+  const decl = parseAgentMarkdown(content);
   return {
     id: role,
     name: frontLine(content, 'name') ?? role,
@@ -57,6 +66,13 @@ export function parsePersonaFromContent(role: string, content: string): AgentPer
     label: frontLine(content, 'label'),
     outputDoc: frontLine(content, 'outputDoc'),
     personaBody: extractPersonaBody(content) || undefined,
+    declaredTools: decl.tools ? [...decl.tools] : undefined,
+    delegation: decl.delegation,
+    accessMode: decl.accessMode,
+    doneCriteria: decl.doneCriteria ? [...decl.doneCriteria] : undefined,
+    checks: decl.checks ? [...decl.checks] : undefined,
+    stopRules: decl.stopRules ? [...decl.stopRules] : undefined,
+    maxLoopAdjustRetries: decl.maxLoopAdjustRetries,
   };
 }
 

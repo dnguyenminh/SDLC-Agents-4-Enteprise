@@ -22,7 +22,7 @@ import { resultToText } from './../session-host/failure-class-tracker.js';
 let ws = '';
 beforeEach(() => {
   ws = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e445-e-ledger-'));
-  fs.mkdirSync(path.join(ws, '.pi', 'sessions', 'test-session'), { recursive: true });
+  fs.mkdirSync(path.join(ws, '.code-intel', 'sessions', 'test-session'), { recursive: true });
 });
 
 afterEach(() => {

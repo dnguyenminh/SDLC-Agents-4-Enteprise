@@ -18,7 +18,7 @@ import { sanitizeVisibleReport } from '../session-host/turn-report-sanitize.js';
 import { appendWorkerFindingsIndex } from '../session-host/worker-findings-index.js';
 
 const REPO = path.resolve(__dirname, '../../../..');
-const LIVE_DIR = path.join(REPO, '.pi', 'sessions', '2a47cfaf-9fec-4d99-9f10-a9e4fd228e88');
+const LIVE_DIR = path.join(REPO, '.code-intel', 'sessions', '2a47cfaf-9fec-4d99-9f10-a9e4fd228e88');
 const SESSION = 'round62-fixture-session';
 
 /** The real files the live report cites (copied verbatim into the fixture). */
@@ -66,7 +66,7 @@ function countOf(text: string, needle: string): number {
 
 /** Write the evidence ledger of the fixture session (ONE verified read). */
 function writeLedger(root: string, sessionId: string): void {
-  const dir = path.join(root, '.pi', 'sessions', sessionId);
+  const dir = path.join(root, '.code-intel', 'sessions', sessionId);
   fs.mkdirSync(dir, { recursive: true });
   const entry = {
     kind: 'file-read', tool: 'read', found: true, lineStart: 1, lineEnd: 5,

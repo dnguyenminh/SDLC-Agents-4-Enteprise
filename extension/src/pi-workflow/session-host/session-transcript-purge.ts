@@ -25,7 +25,7 @@ import { logger } from '../../logger.js';
 
 /** The directory holding the session transcripts + the per-tab evidence. */
 export function sessionsDir(workspaceRoot: string): string {
-  return path.join(workspaceRoot, '.pi', 'sessions');
+  return path.join(workspaceRoot, '.code-intel', 'sessions');
 }
 
 /** Delete ONE transcript (best effort — a locked file is reported, not thrown). */

@@ -34,7 +34,11 @@ export interface SessionTurnCtx {
   engineLifecycle?: EngineRunLifecycleTracker;
   streamHandler: StreamHandler;
   store: SessionTurnStore;
-  activeAgents?: Map<string, { agentId?: string; personaBody?: string }>;
+  activeAgents?: Map<string, {
+    agentId?: string; personaBody?: string;
+    declaredTools?: string[]; delegation?: boolean; accessMode?: 'read-only' | 'write';
+    doneCriteria?: string[]; checks?: string[]; stopRules?: string[]; maxLoopAdjustRetries?: number;
+  }>;
   pendingTurnImages?: TurnImage[];
   contextProbeState: ContextProbeState;
   onContextWindowDetected?: (windowSize: number) => void;

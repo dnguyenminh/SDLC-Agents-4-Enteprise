@@ -43,11 +43,12 @@ export const HARNESS_TIMEOUTS_MS = Object.freeze({
 /** Canonical workspace directory names under `<workspaceRoot>`. */
 export const WORKSPACE_DIRS = Object.freeze({
   codeIntel: '.code-intel',
-  pi: '.pi',
-  sessions: '.pi/sessions',
-  cache: '.pi/cache',
+  pi: '.code-intel',
+  sessions: '.code-intel/sessions',
+  cache: '.code-intel/cache',
+  economizer: '.code-intel/economizer',
   /** SA4E-445: durable background job records (`<jobId>.json`, atomic writes). */
-  jobs: '.pi/jobs',
+  jobs: '.code-intel/jobs',
 });
 
 /** Join a workspace root with canonical workspace sub-paths (OS separator safe). */

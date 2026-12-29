@@ -41,13 +41,13 @@ function brokenKb() {
 
 /** Write the index row + the local copy of the lost entry. */
 function seedEntry(ws: string): string {
-  const dir = path.join(ws, '.pi', 'sessions', SESSION, 'findings');
+  const dir = path.join(ws, '.code-intel', 'sessions', SESSION, 'findings');
   fs.mkdirSync(dir, { recursive: true });
   const localPath = path.join(dir, 'findings-r1-653498.md');
   fs.writeFileSync(localPath, REPORT, 'utf8');
   fs.mkdirSync(path.join(ws, 'src'), { recursive: true });
   fs.writeFileSync(path.join(ws, 'src', 'real.ts'), 'export function realGuard(): number {\n  return 1;\n}\n', 'utf8');
-  const index = path.join(ws, '.pi', 'sessions', SESSION, 'worker-findings-index.json');
+  const index = path.join(ws, '.code-intel', 'sessions', SESSION, 'worker-findings-index.json');
   fs.writeFileSync(index, JSON.stringify({
     entries: [{
       kbId: KB_ID, role: 'dev-agent', scope: 'dev-agent → backend', round: 1,

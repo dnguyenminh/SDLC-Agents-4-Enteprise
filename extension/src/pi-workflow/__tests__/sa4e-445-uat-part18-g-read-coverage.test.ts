@@ -18,7 +18,7 @@ let MOCK_SESSION_ID = 'test-session-123';
 let MOCK_WORKSPACE_ROOT: string;
 
 function ledgerPath(): string {
-  return path.join(MOCK_WORKSPACE_ROOT, '.pi', 'sessions', MOCK_SESSION_ID, 'evidence-ledger.json');
+  return path.join(MOCK_WORKSPACE_ROOT, '.code-intel', 'sessions', MOCK_SESSION_ID, 'evidence-ledger.json');
 }
 
 function createMockLedger(entries: object[]): object {

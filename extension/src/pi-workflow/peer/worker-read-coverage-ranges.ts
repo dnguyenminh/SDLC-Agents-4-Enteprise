@@ -10,7 +10,7 @@ import { mergeRanges, clampRanges, fileLineCount, coveredRangesByFile } from './
 /** Load the evidence ledger for a session. */
 export function loadLedger(sessionId: string, workspaceRoot: string): { entries: readonly LedgerEntry[]; workspaceRoot: string } {
   if (!sessionId || !workspaceRoot) return { entries: [], workspaceRoot };
-  const ledgerPath = path.join(workspaceRoot, '.pi', 'sessions', sessionId, 'evidence-ledger.json');
+  const ledgerPath = path.join(workspaceRoot, '.code-intel', 'sessions', sessionId, 'evidence-ledger.json');
   try {
     const raw = fs.readFileSync(ledgerPath, 'utf8');
     const data = JSON.parse(raw);

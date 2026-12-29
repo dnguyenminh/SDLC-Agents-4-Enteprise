@@ -37,7 +37,7 @@ function row(over: Record<string, unknown> = {}): Record<string, unknown> {
 
 /** Write the index + the local copy of the findings of one session. */
 function seed(root: string, tab: string, rows: Record<string, unknown>[], body = BODY): string {
-  const dir = path.join(root, '.pi', 'sessions', tab);
+  const dir = path.join(root, '.code-intel', 'sessions', tab);
   fs.mkdirSync(dir, { recursive: true });
   const localPath = path.join(dir, 'findings', 'analyzer-declare.md');
   fs.mkdirSync(path.dirname(localPath), { recursive: true });
@@ -96,7 +96,7 @@ describe('SA4E-445 Vòng 2 mục 4b — the host appendix of the dropped verifie
   });
 
   it('AC5: a CORRUPT index ⇒ the output is UNCHANGED (never throws)', () => {
-    const dir = path.join(root, '.pi', 'sessions', 'tab-5b');
+    const dir = path.join(root, '.code-intel', 'sessions', 'tab-5b');
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'worker-findings-index.json'), '{not json', 'utf8');
     const input = 'Báo cáo.';
@@ -116,7 +116,7 @@ describe('SA4E-445 Vòng 2 mục 4b — the host appendix of the dropped verifie
     const out = await visibleTextOf(collector('worker report') as never, root, 'tab-7', 'peer');
     expect(out).not.toContain(HOST_APPENDED_VERIFIED_HEADING);
     expect(readDeliveredReport(root, 'tab-7')).toBeNull();
-    expect(fs.existsSync(path.join(root, '.pi', 'sessions', 'tab-7', 'delivered-report.json'))).toBe(false);
+    expect(fs.existsSync(path.join(root, '.code-intel', 'sessions', 'tab-7', 'delivered-report.json'))).toBe(false);
   });
 
   it('AC8: the NORMAL coordinator path writes the artifact (source coordinator-report) with the appendix', async () => {
@@ -134,7 +134,7 @@ describe('SA4E-445 Vòng 2 mục 4b — the host appendix of the dropped verifie
     const out = await visibleTextOf(collector('a normal answer') as never, root, 'tab-9', 'user');
     expect(out).toBe('a normal answer');
     expect(readDeliveredReport(root, 'tab-9')).toBeNull();
-    expect(fs.existsSync(path.join(root, '.pi', 'sessions', 'tab-9', 'delivered-report.json'))).toBe(false);
+    expect(fs.existsSync(path.join(root, '.code-intel', 'sessions', 'tab-9', 'delivered-report.json'))).toBe(false);
   });
 
   it('AC9b: an EMPTY visible text ⇒ NO artifact (an empty report would false-pass I2)', async () => {

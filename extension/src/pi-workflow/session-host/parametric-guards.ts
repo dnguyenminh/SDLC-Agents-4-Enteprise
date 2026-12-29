@@ -103,7 +103,7 @@ export function deriveExplorationCap(
   return { warn, cap };
 }
 
-const SELF_TRANSCRIPT_SEG_RE = /(?:^|\/)\.pi\/sessions(?:\/|$)/i;
+const SELF_TRANSCRIPT_SEG_RE = /(?:^|\/)\.(?:code-intel|pi)\/sessions(?:\/|$)/i;
 
 /** Normalize a raw path (slashes, `..`, trailing slash) for containment checks. */
 function normalizePosixLike(rawPath: string): string {

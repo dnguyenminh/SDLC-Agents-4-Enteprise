@@ -64,7 +64,7 @@ function contentOf(input: OffloadTempKbInput): Pick<TempKbCompactedEntry, 'rawCo
 }
 
 function storeFilePath(workspaceRoot: string, sessionId: string): string {
-  return path.join(workspaceRoot, '.pi', 'sessions', sessionId, 'temp-kb-compaction.json');
+  return path.join(workspaceRoot, '.code-intel', 'sessions', sessionId, 'temp-kb-compaction.json');
 }
 
 export function hashCompactionKey(prefix: string, content: string): string {

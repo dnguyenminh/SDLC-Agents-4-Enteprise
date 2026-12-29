@@ -40,7 +40,7 @@ export interface ManualState {
 
 /** Absolute path of the persisted manual. */
 export function manualPath(workspaceRoot: string): string {
-  return path.join(workspaceRoot, '.pi', 'economizer', 'manual.json');
+  return path.join(workspaceRoot, '.code-intel', 'economizer', 'manual.json');
 }
 
 /** Whether a claim is admissible into the manual. */

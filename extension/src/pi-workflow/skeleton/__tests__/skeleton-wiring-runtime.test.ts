@@ -33,7 +33,7 @@ describe('IT-08: multi-root cache isolation', () => {
     // Each root's skeleton contains ONLY its own file (no cross-root bleed).
     const loaderA = loaderOf(0);
     const composedA = loaderA.agentsFilesOverride({ agentsFiles: [] });
-    const skeletonA = composedA.agentsFiles.find((f) => f.path === '.pi/workspace-skeleton.md')?.content ?? '';
+    const skeletonA = composedA.agentsFiles.find((f) => f.path === '.code-intel/workspace-skeleton.md')?.content ?? '';
     expect(skeletonA).toContain('ServiceA');
     expect(skeletonA).not.toContain('ServiceB');
     // layoutCache holds distinct entries; clearLayoutCache clears BOTH (hook).
@@ -66,7 +66,7 @@ describe('IT-10: one SummaryTreeBuilder build per 60s TTL window', () => {
     // The assembly composed the map through getWorkspaceSections (cached entry).
     const loaderArg = loaderOf(0);
     const composed = loaderArg.agentsFilesOverride({ agentsFiles: [] });
-    const mapFile = composed.agentsFiles.find((f) => f.path === '.pi/workspace-map.md');
+    const mapFile = composed.agentsFiles.find((f) => f.path === '.code-intel/workspace-map.md');
     expect(mapFile).toBeDefined(); // assembly injected the map section
     // Immediate tool call within the TTL: served from layoutCache (map present).
         const mapProvider = new FunctionalMapProvider({ keySymbolsFor: () => [] });

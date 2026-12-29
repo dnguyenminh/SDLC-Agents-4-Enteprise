@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PiWorkflowAdapter core — state, wiring (SEC-289-03 gateHandler), and simple
  * store/probe accessors. Turn orchestration lives in
  * ./adapter-session-turns.ts and ./adapter-legacy-turns.ts.
@@ -62,7 +62,11 @@ export class AdapterCore {
     this.autopilotMode = mode;
   }
 
-  protected readonly activeAgents = new Map<string, { agentId: string; role: string; personaBody?: string }>();
+  protected readonly activeAgents = new Map<string, {
+    agentId: string; role: string; personaBody?: string;
+    declaredTools?: string[]; delegation?: boolean; accessMode?: 'read-only' | 'write';
+    doneCriteria?: string[]; checks?: string[]; stopRules?: string[]; maxLoopAdjustRetries?: number;
+  }>();
 
   constructor(opts: {
     mcpManager: IServerManager;

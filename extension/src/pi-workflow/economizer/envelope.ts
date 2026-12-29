@@ -110,7 +110,7 @@ export class EnvelopeTracker {
 
 /** Absolute path of the persisted envelope for a workspace. */
 export function envelopePath(workspaceRoot: string): string {
-  return path.join(workspaceRoot, '.pi', 'economizer', 'envelope.json');
+  return path.join(workspaceRoot, '.code-intel', 'economizer', 'envelope.json');
 }
 
 /** Reads the persisted envelope, or undefined when none exists. */

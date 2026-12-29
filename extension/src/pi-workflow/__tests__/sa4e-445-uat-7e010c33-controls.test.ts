@@ -40,7 +40,7 @@ function reportOf(fixture: string): string {
 
 /** Write the findings index of the fixture session (ONE valid KB id). */
 function writeIndex(sessionId: string): void {
-  const dir = path.join(workspace, '.pi', 'sessions', sessionId);
+  const dir = path.join(workspace, '.code-intel', 'sessions', sessionId);
   fs.mkdirSync(dir, { recursive: true });
   const entries = [{ kbId: 12345, role: 'sa-agent', scope: 'backend/src', round: 1, verifier: false,
     chars: 10, createdAt: '2026-12-12T00:00:00.000Z', declaredCount: 1, verifiedCount: 0 }];
@@ -135,7 +135,7 @@ describe('SA4E-445 UAT-7e010c33 — the grounded anchor control (byte-exact)', (
 
   it('the session evidence is JSON with the dirs + the generatedAt stamp', () => {
     writeUnscannedDirs(workspace, 'anchor-json', ['backend/src/database']);
-    const file = path.join(workspace, '.pi', 'sessions', 'anchor-json', 'unscanned-dirs.json');
+    const file = path.join(workspace, '.code-intel', 'sessions', 'anchor-json', 'unscanned-dirs.json');
     const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as { dirs: string[]; generatedAt: string };
     expect(raw.dirs).toEqual(['backend/src/database']);
     expect(raw.generatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);

@@ -31,7 +31,7 @@ describe('Admin config — kbRag B1 settings (469/470/471)', () => {
       expect(body.config.kbRagMeta[key]).toMatchObject({ source: 'default', locked: false, requiresRestart: key === 'rerankerModelId' });
       expect(body.config.kbRagMeta[key].envVar).toMatch(/^KB_/);
     }
-    expect(body.config.kbRag).toMatchObject({ rerankerEnabled: false, cragEnabled: false, docGraphEnabled: false, rerankerTopIn: 50, rerankerTopOut: 10, docGraphMaxDepth: 2 });
+    expect(body.config.kbRag).toMatchObject({ rerankerEnabled: false, cragEnabled: true, docGraphEnabled: false, rerankerTopIn: 50, rerankerTopOut: 10, docGraphMaxDepth: 2 });
   });
   it.each(B1)('PATCH %s = %j applies without restart (except the model id); invalid %j is 400', async (key, good, bad) => {
     const ok = await patch(key, good);

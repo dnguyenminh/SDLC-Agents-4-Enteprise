@@ -14,7 +14,7 @@ import { recordToolResult } from '../peer/evidence-ledger.js';
 let ws = '';
 beforeEach(() => {
   ws = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e445-e-ledger2-'));
-  fs.mkdirSync(path.join(ws, '.pi', 'sessions', 'test-session'), { recursive: true });
+  fs.mkdirSync(path.join(ws, '.code-intel', 'sessions', 'test-session'), { recursive: true });
 });
 
 afterEach(() => {

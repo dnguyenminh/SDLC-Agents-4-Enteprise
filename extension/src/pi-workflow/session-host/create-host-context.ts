@@ -17,6 +17,7 @@ import { DEFAULT_AGENT_PROMPT, getSystemPromptForRole, resolveAgentRole } from '
 import { buildWorkspaceSystemPrompt } from '../pi-coding-tools.js';
 import { buildLeafWorkerSystemPrompt } from '../peer/leaf-worker-prompt.js';
 import { buildSmallTierCoordinatorPrompt, shouldUseSlimCoordinatorPrompt } from '../peer/small-tier-coordinator-prompt.js';
+import { buildDeclarativePromptDigest } from '../../pi-agent/declarative-agent-spec.js';
 import { createSkeletonRuntime } from '../skeleton/skeleton-wiring.js';
 import { resolveSessionGovernance } from './governance.js';
 import { resolvePersonaForTier } from './persona-tier.js';
@@ -111,7 +112,7 @@ export function initSessionManagers(
   try {
     (settingsManager as { setImageAutoResize?: (v: boolean) => void })?.setImageAutoResize?.(false);
   } catch { /* best-effort — test mocks lack this method */ }
-  const sessionDir = path.join(opts.workspaceRoot, '.pi', 'sessions');
+  const sessionDir = path.join(opts.workspaceRoot, '.code-intel', 'sessions');
   const sessionManager = (opts.sessionManager as never) ?? piCoding.SessionManager.create(opts.workspaceRoot, sessionDir);
   return { settingsManager, sessionManager };
 }
@@ -135,7 +136,13 @@ export async function resolvePromptParts(
   const workspacePrompt = leafWorkerPrompt
     ? buildLeafWorkerSystemPrompt(opts.workspaceRoot, opts.role)
     : slimCoordinator
-      ? buildSmallTierCoordinatorPrompt(opts.workspaceRoot, opts.role)
+      ? (opts.personaBody?.trim()
+          ? buildDeclarativePromptDigest(opts.personaBody, {
+              workspaceRoot: opts.workspaceRoot, role: opts.role,
+              declaredTools: opts.declaredTools, delegation: opts.delegation,
+              doneCriteria: opts.doneCriteria, checks: opts.checks, stopRules: opts.stopRules,
+            })
+          : buildSmallTierCoordinatorPrompt(opts.workspaceRoot, opts.role))
       : resolveWorkspacePrompt({ ...opts, personaBody: tierPersona });
   return { workspacePrompt, tierPersona };
 }

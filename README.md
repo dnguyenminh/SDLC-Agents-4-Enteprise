@@ -17,7 +17,7 @@ npx sdlc-agent-4-enterprise-server
 ```bash
 cd extension
 npm ci && npm run esbuild && npx vsce package --no-dependencies
-kiro --install-extension sdlc-agents-4-enterprise-1.56.0.vsix
+kiro --install-extension sdlc-agents-4-enterprise-1.56.1.vsix
 ```
 
 ### 3. Use
@@ -25,6 +25,15 @@ kiro --install-extension sdlc-agents-4-enterprise-1.56.0.vsix
 @sm-agent KSA-14              -> Full SDLC pipeline
 @sm-agent KSA-14 status      -> Check progress
 ```
+
+## What's New in 1.56.1 (SA4E-488, SA4E-489)
+
+- **Declarative Agent Spec & Agentic Loop (`Goal -> Act -> Check -> Adjust -> Stop`)** — frontmatter fields (`tools`, `delegation`, `accessMode`, `doneCriteria`, `checks`, `stopRules`, `maxLoopAdjustRetries`) are enforced end-to-end across all 9 default agents with zero hardcoded role logic.
+- **Agentic RAG defaults ON (hot-reloadable)** — `KB_CRAG_ENABLED`, `KB_SELF_RAG_ENABLED`, and `KB_SELF_LEARNING_ENABLED` default to `true` in `kbRag` and remain editable on the Backend Configuration page (`env > admin DB > default`).
+- **CRAG / evidence verification fixes** — eliminated Adjust amplification loops on zero-hit/out-of-scope retrieval, tracked `+TIME` from turn start (`before_agent_start`/`agent_start`), and narrowed source counting to real non-empty evidence (`file:`, `id:entry_id`, `cmd:`).
+- **Three-tier Agent Memory (`short · long · episodic`)** — added local append-only episodic event store (`.code-intel/sessions/<tabId>/episodic-events.jsonl`) and recall formatting alongside Short-Term Context Window and Long-Term Vector DB.
+- **Sidebar Chat `Loop / Plan` UI** — streams live `chat:loopState` telemetry (`PLAN` checklist, `ENOUGH?` meter, `+TIME`, source/event counts) synced per tab across tab switches.
+- **`.code-intel/` runtime migration & Vietnamese router fix** — moved runtime state (`sessions`, `cache`, `jobs`, `economizer`) from `.pi/` to `.code-intel/`, kept steering docs tool-agnostic, and fixed Vietnamese coordination domain routing.
 
 ## Agent Pipeline
 

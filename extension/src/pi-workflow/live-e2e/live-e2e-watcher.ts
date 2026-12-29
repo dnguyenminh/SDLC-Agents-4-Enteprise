@@ -41,7 +41,7 @@ export class LiveE2eWatcher {
 
   /** The session evidence dir of the coordinator. */
   private get sessionDir(): string {
-    return path.join(this.workspaceRoot, '.pi', 'sessions', this.coordTabId);
+    return path.join(this.workspaceRoot, '.code-intel', 'sessions', this.coordTabId);
   }
 
   /** Record ONE observation (deduped by its key). */
@@ -137,7 +137,7 @@ export class LiveE2eWatcher {
 
   /** Poll the SDK transcripts (the tool calls + the failures). */
   private pollTranscripts(): void {
-    const dir = path.join(this.workspaceRoot, '.pi', 'sessions');
+    const dir = path.join(this.workspaceRoot, '.code-intel', 'sessions');
     for (const file of this.listFiles(dir)) {
       if (!file.endsWith('.jsonl')) continue;
       const full = path.join(dir, file);

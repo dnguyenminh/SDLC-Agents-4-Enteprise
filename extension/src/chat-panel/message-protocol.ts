@@ -167,6 +167,7 @@ export type ChatExtToWebviewMessage =
   | { type: "chat:configUpdate"; model: string; mode: AutopilotMode; availableModels: ModelOption[] }
   | { type: "chat:models"; provider: string; models: ChatModelEntry[]; selected: string; supportsAuto: boolean; selectedProfileId?: string }
   | { type: "chat:workingStatus"; working: boolean; label?: string; tabId?: string }
+  | { type: "chat:loopState"; tabId?: string; retry: number; maxRetries: number; elapsedMs: number; sources: number; episodicEvents?: number; done: boolean; missing: string[]; checks: string[]; doneCriteria: string[] }
   | { type: "tab:updated"; payload: { tabs: Array<{ id: string; name: string; messages: unknown[]; tokenCount: number; maxTokens: number }>; activeTabId: string } }
   | { type: "tab:contextUpdate"; payload: { tabId: string; tokenCount: number; maxTokens: number; percentage: number; threshold: string; breakdown?: { conversation: number; mcpTools: number; steering: number }; breakdownTokens?: { conversation: number; mcpTools: number; steering: number }; tier?: "small" | "medium" | "large"; modelId?: string } }
   | { type: "chat:steeringLoaded"; rules: Array<{ name: string; file: string }> }

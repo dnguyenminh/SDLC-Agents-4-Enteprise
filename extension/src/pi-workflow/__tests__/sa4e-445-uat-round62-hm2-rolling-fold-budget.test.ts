@@ -95,7 +95,7 @@ describe('SA4E-445 Vòng 6.2 (HM2) — the Temp-KB collection is READ-ONLY', () 
     const blocks = collectThinkingBlocks(SESSION, root);
     expect(blocks).toEqual(['block 0', 'block 1', 'block 2']);
     expect(store.getEntries('thinking')).toHaveLength(3);
-    const file = path.join(root, '.pi', 'sessions', SESSION, 'temp-kb-compaction.json');
+    const file = path.join(root, '.code-intel', 'sessions', SESSION, 'temp-kb-compaction.json');
     expect(JSON.parse(fs.readFileSync(file, 'utf8')).entries).toHaveLength(3);
   });
 });

@@ -59,7 +59,7 @@ describe('SA4E-445 Vòng 6.2 (bổ sung) — the compaction metrics artifact', (
       compactionFoldFailed: 1,
     });
     const file = compactionMetricsPath(id, WS);
-    expect(file).toContain(path.join('.pi', 'sessions', id));
+    expect(file).toContain(path.join('.code-intel', 'sessions', id));
     expect(fs.existsSync(file)).toBe(true);
     const data = metricsFile(id);
     expect(data.sessionId).toBe(id);

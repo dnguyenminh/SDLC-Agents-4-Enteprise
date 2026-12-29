@@ -80,7 +80,7 @@ describe('SessionEvidenceStore', () => {
       toolCallId: 'tc-persist',
     });
 
-    const storeFile = path.join(tmpDir, '.pi', 'sessions', sessionId, 'evidence-store.json');
+    const storeFile = path.join(tmpDir, '.code-intel', 'sessions', sessionId, 'evidence-store.json');
     expect(fs.existsSync(storeFile)).toBe(true);
 
     const store2 = new SessionEvidenceStore(sessionId, tmpDir);

@@ -54,7 +54,7 @@ describe('AdapterCore session evidence purge integration', () => {
       description: 'Detail',
     });
 
-    const sessionDir = path.join(tmpDir, '.pi', 'sessions', tabId);
+    const sessionDir = path.join(tmpDir, '.code-intel', 'sessions', tabId);
     expect(fs.existsSync(sessionDir)).toBe(true);
 
     await adapter.clearChat(tabId);
@@ -74,7 +74,7 @@ describe('AdapterCore session evidence purge integration', () => {
       description: 'Detail',
     });
 
-    const sessionDir = path.join(tmpDir, '.pi', 'sessions', tabId);
+    const sessionDir = path.join(tmpDir, '.code-intel', 'sessions', tabId);
     expect(fs.existsSync(sessionDir)).toBe(true);
 
     adapter.dispose();

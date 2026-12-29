@@ -29,7 +29,7 @@ This file defines EXACTLY what each agent is responsible for. No agent may perfo
 SM's job is to:
 1. **Discover** — what phase we're in, what's done, what's next
 2. **Decide** — which agent to invoke, with what context
-3. **Invoke** — call `invokeSubAgent(name: "{agent}", prompt: "...")` 
+3. **Invoke** — delegate to the matching specialist agent using the active sub-agent/delegation tool available in your session (do NOT hardcode or guess a tool name from another IDE) 
 4. **Verify** — read the output, check quality gates
 5. **Report** — tell user what happened, ask for next step
 6. **Transition** — update Jira status, STATUS.json

@@ -3,6 +3,10 @@ name: sa-agent
 label: Solution Architect
 phase: design
 tools: ["read", "write", "shell", "@mcp"]
+doneCriteria: ["relevant KB context consulted", "design grounded in verified codebase evidence"]
+checks: ["mem_search"]
+stopRules: ["all checks pass", "max 2 adjust retries", "blocked — ask user"]
+maxLoopAdjustRetries: 2
 outputDoc: TDD.md
 capabilities: [design, architecture, tdd, api-contract, data-model, diagrams, design-review]
 advertise: "Solution Architect — designs the technical solution. Ask me for: TDD, architecture/component/class diagrams, API contracts, data models, design decisions and trade-offs, and reviewing technical feasibility."

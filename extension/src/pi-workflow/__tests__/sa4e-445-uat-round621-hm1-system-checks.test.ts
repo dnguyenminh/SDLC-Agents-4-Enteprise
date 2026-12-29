@@ -40,7 +40,7 @@ let SESSION = '';
 
 /** Write the evidence ledger of ONE session (the files it really read). */
 function writeLedger(root: string, sessionId: string, files: string[]): void {
-  const dir = path.join(root, '.pi', 'sessions', sessionId);
+  const dir = path.join(root, '.code-intel', 'sessions', sessionId);
   fs.mkdirSync(dir, { recursive: true });
   const entries = files.map((file) => ({
     kind: 'file-read', tool: 'read', found: true, lineStart: 1, lineEnd: 5, file, args: {},

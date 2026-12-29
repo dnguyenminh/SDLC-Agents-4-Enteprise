@@ -67,7 +67,7 @@ describe('CostLedger', () => {
   it('writes the summary next to the ledger', () => {
     const ledger = new CostLedger(root);
     ledger.flush();
-    expect(summaryPath(root)).toContain(path.join('.pi', 'economizer'));
+    expect(summaryPath(root)).toContain(path.join('.code-intel', 'economizer'));
   });
 
   // SA4E-445 PHẦN 16 (`II1`) — TWO instances write ONE summary file for the

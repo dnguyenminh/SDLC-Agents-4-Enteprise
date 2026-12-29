@@ -23,6 +23,7 @@ import { compactMcpToolDescriptions } from './loadout-compact.js';
 import { toolLoadoutProfileForWindow, type ToolLoadoutProfile } from './window-scaling-policy.js';
 import { getLeanMediumMode } from '../../config/harness-settings.js';
 import { classifyIntent, filterLoadoutForIntent, type IntentKind } from '../../pi-agent/intent-loadout-router.js';
+import { filterLoadoutByDeclaredTools, parseAgentMarkdown } from '../../pi-agent/declarative-agent-spec.js';
 
 export {
   LEAF_WORKER_TOOLS,
@@ -187,6 +188,15 @@ export async function buildSessionLoadout(
   const rawLoadout = buildFinalLoadout(opts, budget, baseTools, bridgeDynamicNames, keptPool, shape.compactProfile, shape.leafWorker, shape.isPeerWorker);
   const filtered = filterLoadoutForIntent(rawLoadout.loadout, intent, budget.nCtx);
   const filteredBase = intent !== 'general' ? filterLoadoutForIntent(baseTools, intent, budget.nCtx) : baseTools;
-  const loadout = filtered.length === rawLoadout.loadout.length ? rawLoadout : { ...rawLoadout, loadout: filtered };
-  return { baseTools: filteredBase, extNames, bridgeTools, loadout, loadoutProfile: shape.loadoutProfile, intent };
+  const parsedSpec = opts.personaBody ? parseAgentMarkdown(opts.personaBody) : undefined;
+  const declaredTools = opts.declaredTools ?? parsedSpec?.tools;
+  const delegation = opts.delegation ?? parsedSpec?.delegation;
+  const finalNames = (declaredTools?.length || delegation !== undefined)
+    ? filterLoadoutByDeclaredTools(filtered, declaredTools, delegation)
+    : filtered;
+  const finalBase = (declaredTools?.length || delegation !== undefined)
+    ? filterLoadoutByDeclaredTools(filteredBase, declaredTools, delegation)
+    : filteredBase;
+  const loadout = finalNames.length === rawLoadout.loadout.length ? rawLoadout : { ...rawLoadout, loadout: finalNames };
+  return { baseTools: finalBase, extNames, bridgeTools, loadout, loadoutProfile: shape.loadoutProfile, intent };
 }

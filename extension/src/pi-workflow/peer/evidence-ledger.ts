@@ -36,7 +36,7 @@ export function emptyLedger(sessionId: string, workspaceRoot: string): LedgerFil
 
 /** Absolute path of a session's ledger file. */
 export function ledgerPath(sessionId: string, workspaceRoot: string): string {
-  return path.join(workspaceRoot, '.pi', 'sessions', sessionId, 'evidence-ledger.json');
+  return path.join(workspaceRoot, '.code-intel', 'sessions', sessionId, 'evidence-ledger.json');
 }
 
 /** Load a ledger (versioned); missing/corrupt → empty ledger (logged). */

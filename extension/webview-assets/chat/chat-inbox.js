@@ -177,6 +177,9 @@
         if (msg.tabId && S.updateTabRunningBadge) S.updateTabRunningBadge(msg.tabId);
         S.refreshWorkingBar(); // bar reflects ONLY the viewed tab
         break;
+      case "chat:loopState":
+        if (S.updateLoopState) S.updateLoopState(msg);
+        break;
       case "chat:toolApprovalPending":
         // SA4E-381 routing: the approval bar is the VIEWED tab's chrome —
         // a background tab's gated tool must not hijack it.

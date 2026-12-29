@@ -45,9 +45,9 @@ import type { ParallelWorkerResult } from '../peer/types.js';
 
 const REPO = path.resolve(__dirname, '../../../..');
 const COORD = '669c4ab1-b666-4522-bb4f-62348e67e1bb';
-const SESS = path.join(REPO, '.pi', 'sessions', COORD);
+const SESS = path.join(REPO, '.code-intel', 'sessions', COORD);
 const FINDINGS = path.join(SESS, 'findings');
-const TRANSCRIPTS = path.join(REPO, '.pi', 'sessions');
+const TRANSCRIPTS = path.join(REPO, '.code-intel', 'sessions');
 
 /** The transcript of ONE worker tab of the r23 run (by its file name). */
 const TRANSCRIPT = {

@@ -68,7 +68,7 @@ describe('offload at the cap → full thinking lands in the Temp KB', () => {
     const res = offloadCappedThinkingToTempKb(kb());
     expect(res.tkbId).toMatch(/^tkb-\d+$/);
     expect(res.keyPoints.fileLineRefs.length).toBeGreaterThan(0);
-    const storeFile = path.join(tmpDir, '.pi', 'sessions', 'sess-cap-tkb', 'temp-kb-compaction.json');
+    const storeFile = path.join(tmpDir, '.code-intel', 'sessions', 'sess-cap-tkb', 'temp-kb-compaction.json');
     expect(fs.existsSync(storeFile)).toBe(true);
     const parsed = JSON.parse(fs.readFileSync(storeFile, 'utf8')) as { entries: Array<{ rawContent: string }> };
     // The FULL (tail-capped) thinking is stored — not just the 500-char anchor.
@@ -128,7 +128,7 @@ describe('FAIL-OPEN — the turn never crashes on a missing session or a broken 
       sessionId: 'sess-thin', workspaceRoot: tmpDir, fullThinking: 'hmm let me think... ok.',
     });
     expect(res.tkbId).toBeUndefined();
-    const storeFile = path.join(tmpDir, '.pi', 'sessions', 'sess-thin', 'temp-kb-compaction.json');
+    const storeFile = path.join(tmpDir, '.code-intel', 'sessions', 'sess-thin', 'temp-kb-compaction.json');
     expect(fs.existsSync(storeFile)).toBe(false);
     clearTempKbStore('sess-thin');
   });

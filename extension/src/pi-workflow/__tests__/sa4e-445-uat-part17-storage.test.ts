@@ -59,7 +59,7 @@ describe('SA4E-445 PHẦN 17 (P1-1) — the cost ledger survives a torn line', (
 
 describe('SA4E-445 PHẦN 17 (P1-2) — "clear ALL chat history" deletes the transcripts', () => {
   it('the SDK transcripts are deleted, the evidence directories stay', () => {
-    const dir = path.join(ws, '.pi', 'sessions');
+    const dir = path.join(ws, '.code-intel', 'sessions');
     fs.mkdirSync(path.join(dir, 'tab-1'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'tab-1', 'worker-findings-index.json'), '{}', 'utf8');
     fs.writeFileSync(path.join(dir, '2026-12-01T08-25-34-643Z_uuid.jsonl'), '{}', 'utf8');

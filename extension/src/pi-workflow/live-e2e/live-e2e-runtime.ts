@@ -106,7 +106,7 @@ function manifestInput(
 
 /** The delivered report of the coordinator (the REAL final answer). */
 export function readDeliveredReport(workspaceRoot: string, coordTabId: string): string {
-  const file = path.join(workspaceRoot, '.pi', 'sessions', coordTabId, 'delivered-report.json');
+  const file = path.join(workspaceRoot, '.code-intel', 'sessions', coordTabId, 'delivered-report.json');
   try {
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
     return typeof data?.report === 'string' ? data.report : '';

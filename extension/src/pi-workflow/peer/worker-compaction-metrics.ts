@@ -44,7 +44,7 @@ export type CompactionMetricsFile = Required<CompactionMetrics> & { sessionId: s
 
 /** The absolute path of the metrics file of ONE session. */
 export function compactionMetricsPath(sessionId: string, workspaceRoot: string): string {
-  return path.join(workspaceRoot, '.pi', 'sessions', sessionId, 'compaction-metrics.json');
+  return path.join(workspaceRoot, '.code-intel', 'sessions', sessionId, 'compaction-metrics.json');
 }
 
 /** The counters of an EMPTY artifact. */

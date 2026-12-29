@@ -16,8 +16,8 @@ import type { SkeletonGateTelemetry, SkeletonSections } from './skeleton-types.j
 import type { SessionGateResult } from '../../pi-agent/session-budget-gate.js';
 
 /** Virtual agentsFiles carrying the measured sections (TDD §2.2 step 7). */
-export const SKELETON_VIRTUAL_FILE = '.pi/workspace-skeleton.md';
-export const MAP_VIRTUAL_FILE = '.pi/workspace-map.md';
+export const SKELETON_VIRTUAL_FILE = '.code-intel/workspace-skeleton.md';
+export const MAP_VIRTUAL_FILE = '.code-intel/workspace-map.md';
 
 export class SkeletonInjector {
   /**

@@ -15,6 +15,8 @@ import { createToolEvidenceExtension } from '../economizer/tool-evidence-extensi
 import { createJudgeRunner, safeJudgeRunner } from '../economizer/judge-runner.js';
 import { createToolLockExtension } from './session-tool-lock.js';
 import { createCoordinatorGateExtension } from './coordinator-tool-gate.js';
+import { createDeclarativeLoopExtension } from './declarative-loop-extension.js';
+import { debugLog } from '../../debug-logger.js';
 import type { HostResourceLoaderParams } from './host-resources.js';
 
 function buildEconomizerExtensions(p: HostResourceLoaderParams): unknown[] {
@@ -91,6 +93,22 @@ function deepCompactionFactories(p: HostResourceLoaderParams, preamble?: string)
   })];
 }
 
+function declarativeLoopExtensions(p: HostResourceLoaderParams): unknown[] {
+  const checks = p.opts.checks;
+  if (!checks || checks.length === 0) return [];
+  return [createDeclarativeLoopExtension({
+    requiredChecks: checks,
+    maxAdjustRetries: p.opts.maxLoopAdjustRetries,
+    workspaceRoot: p.opts.workspaceRoot,
+    sessionId: p.opts.tabId || 'session',
+    onWorkingStatus: p.opts.onWorkingStatus,
+    onLoopTelemetry: (event) => {
+      debugLog(`[LoopTelemetry] role=${p.opts.role || 'unknown'} retry=${event.retry}/${event.maxRetries} elapsedMs=${event.elapsedMs} sources=${event.sources} episodic=${event.episodicEvents} done=${event.done} missing=${event.missing.join(',')}`);
+      p.opts.onLoopTelemetry?.(event);
+    },
+  })];
+}
+
 export function hostExtensionFactories(p: HostResourceLoaderParams, leafPreamble?: string): unknown[] {
   const historyBudgetTokens = resolveEffectiveHistoryBudget(
     p.budget, p.opts.isPeerWorker, estimatedStaticTokensOf(p, leafPreamble),
@@ -105,6 +123,7 @@ export function hostExtensionFactories(p: HostResourceLoaderParams, leafPreamble
     toolFeedbackExtension(p, memSafeThresholdTokens(evictionOpts)),
     ...deepCompactionFactories(p, leafPreamble),
     ...lockGateExtensions(p),
+    ...declarativeLoopExtensions(p),
     ...buildEconomizerExtensions(p), ...payloadExtensions(p),
   ];
 }

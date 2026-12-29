@@ -27,7 +27,7 @@ let ws = '';
 beforeEach(() => {
   ws = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e445-e-anchor-'));
   setWorkerFindingsKb(makeKb() as never);
-  fs.mkdirSync(path.join(ws, '.pi', 'sessions', 'test-session'), { recursive: true });
+  fs.mkdirSync(path.join(ws, '.code-intel', 'sessions', 'test-session'), { recursive: true });
 });
 
 afterEach(() => {
@@ -36,7 +36,7 @@ afterEach(() => {
 
 /** Helper to create a mock index file */
 function writeMockIndex(entries: WorkerFindingIndexEntry[]): void {
-  const indexFile = path.join(ws, '.pi', 'sessions', 'test-session', 'worker-findings-index.json');
+  const indexFile = path.join(ws, '.code-intel', 'sessions', 'test-session', 'worker-findings-index.json');
   fs.writeFileSync(indexFile, JSON.stringify({ entries }, null, 2), 'utf8');
 }
 

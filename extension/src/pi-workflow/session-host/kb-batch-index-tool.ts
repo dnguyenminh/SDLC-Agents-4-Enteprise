@@ -137,7 +137,7 @@ export function createKbBatchIndexTool(
   const statusOpts = () => getStatusOpts?.();
   const tool: ToolDefinition<typeof kbBatchIndexSchema, unknown> = {
     name: KB_BATCH_INDEX_TOOL_NAME, label: 'KB Batch Index',
-    description: 'Run a durable, resumable background batch job to index documents (e.g. "documents/") into the KB via mem_ingest_file. Checkpoints every file to .pi/jobs/<jobId>.json so pause, resume, and cancel never re-index finished files.',
+    description: 'Run a durable, resumable background batch job to index documents (e.g. "documents/") into the KB via mem_ingest_file. Checkpoints every file to .code-intel/jobs/<jobId>.json so pause, resume, and cancel never re-index finished files.',
     promptSnippet: 'Start/pause/resume/cancel a durable background KB document indexing job',
     parameters: kbBatchIndexSchema,
     execute: async (_id, params) => {

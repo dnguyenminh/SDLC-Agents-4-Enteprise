@@ -69,7 +69,7 @@ export function writeLocalCopy(
 ): string | undefined {
   if (!meta.sessionId || !workspaceRoot) return undefined;
   try {
-    const dir = path.join(workspaceRoot, '.pi', 'sessions', meta.sessionId, 'findings');
+    const dir = path.join(workspaceRoot, '.code-intel', 'sessions', meta.sessionId, 'findings');
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, `${slug(meta.scope)}-r${meta.round}-${workerDiscriminator(meta, text) || '0'}.md`);
     fs.writeFileSync(file, text, 'utf8');

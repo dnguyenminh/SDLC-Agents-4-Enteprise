@@ -61,7 +61,7 @@ async function runPeerTurn(ws: string, tabId: string, events: unknown[], origin:
 
 /** The ledger file of one tab (missing when the turn recorded nothing). */
 function ledgerFile(ws: string, tabId: string): string {
-  return path.join(ws, '.pi', 'sessions', tabId, 'evidence-ledger.json');
+  return path.join(ws, '.code-intel', 'sessions', tabId, 'evidence-ledger.json');
 }
 
 describe('SA4E-445 fix #1 — the worker turn records the files it really read', () => {

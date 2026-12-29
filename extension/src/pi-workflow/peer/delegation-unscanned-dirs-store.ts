@@ -15,7 +15,7 @@ import * as path from 'node:path';
 
 /** The absolute path of a session's unscanned-dirs file. */
 function storePath(workspaceRoot: string, sessionId: string): string {
-  return path.join(workspaceRoot, '.pi', 'sessions', sessionId, 'unscanned-dirs.json');
+  return path.join(workspaceRoot, '.code-intel', 'sessions', sessionId, 'unscanned-dirs.json');
 }
 
 /**

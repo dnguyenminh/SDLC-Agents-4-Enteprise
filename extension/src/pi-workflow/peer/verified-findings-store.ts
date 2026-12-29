@@ -14,7 +14,7 @@ import { VerifiedFindingRecordSchema, type VerifiedFindingRecord } from './model
 
 /** Absolute path of a session's verified-findings file. */
 function storePath(workspaceRoot: string, sessionId: string): string {
-  return path.join(workspaceRoot, '.pi', 'sessions', sessionId, 'verified-findings.json');
+  return path.join(workspaceRoot, '.code-intel', 'sessions', sessionId, 'verified-findings.json');
 }
 
 /** The dedup key of one finding (same file + range + role = same finding). */

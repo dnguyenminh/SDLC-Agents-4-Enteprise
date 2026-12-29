@@ -49,6 +49,26 @@ function workingStatusSink(ctx: SessionTurnCtx, tabId: string): (working: boolea
   };
 }
 
+/** SA4E-488: stream structured declarative loop telemetry to the Sidebar Chat `PLAN` / `ENOUGH?` panel. */
+function loopTelemetrySink(ctx: SessionTurnCtx, tabId: string): (event: import('../session-host/declarative-loop-extension.js').LoopTelemetryEvent) => void {
+  return (event) => {
+    const activeAgent = ctx.activeAgents?.get(tabId);
+    ctx.onEvent({
+      type: 'chat:loopState',
+      tabId,
+      retry: event.retry,
+      maxRetries: event.maxRetries,
+      elapsedMs: event.elapsedMs,
+      sources: event.sources,
+      episodicEvents: event.episodicEvents,
+      done: event.done,
+      missing: [...event.missing],
+      checks: [...(activeAgent?.checks ?? [])],
+      doneCriteria: [...(activeAgent?.doneCriteria ?? [])],
+    } as ChatExtToWebviewMessage);
+  };
+}
+
 /**
  * SA4E-454 m3 Bug #5: the REAL `message_end` usage of THIS tab surfaces as a
  * `tab:contextUpdate` after EVERY assistant step (realtime gauge — the
@@ -75,6 +95,7 @@ export function turnHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, st
   return {
     ...baseHostOptions(ctx, cfg, state, role, tabId, chatInput),
     onWorkingStatus: workingStatusSink(ctx, tabId),
+    onLoopTelemetry: loopTelemetrySink(ctx, tabId),
     // SA4E-454 m3 Bug #5: live SDK usage → tab:contextUpdate (realtime).
     onContextUsage: contextUsageSink(ctx, tabId),
   };
@@ -96,6 +117,13 @@ function baseHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: Pi
     role,
     ...(personaBody ? { personaBody } : {}),
     ...(activeAgent?.agentId ? { activeAgentId: activeAgent.agentId } : {}),
+    ...(activeAgent?.declaredTools ? { declaredTools: activeAgent.declaredTools } : {}),
+    ...(activeAgent?.delegation !== undefined ? { delegation: activeAgent.delegation } : {}),
+    ...(activeAgent?.accessMode ? { accessMode: activeAgent.accessMode } : {}),
+    ...(activeAgent?.doneCriteria ? { doneCriteria: activeAgent.doneCriteria } : {}),
+    ...(activeAgent?.checks ? { checks: activeAgent.checks } : {}),
+    ...(activeAgent?.stopRules ? { stopRules: activeAgent.stopRules } : {}),
+    ...(activeAgent?.maxLoopAdjustRetries !== undefined ? { maxLoopAdjustRetries: activeAgent.maxLoopAdjustRetries } : {}),
     phase: state.currentPhase,
     phaseScoped: state.phaseScoped === true, // SA4E-445 WP3c: only an EXPLICIT phase is phase-scoped
     nCtxDetected: ctx.getDetectedContextWindow(),

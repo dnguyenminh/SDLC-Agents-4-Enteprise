@@ -17,7 +17,7 @@ export const DEFAULT_EVIDENCE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 export type StoreDeleter = (sessionId: string) => void;
 
 function removeSessionDiskDir(workspaceRoot: string, sessionId: string): void {
-  const sessionDir = path.join(workspaceRoot, '.pi', 'sessions', sessionId);
+  const sessionDir = path.join(workspaceRoot, '.code-intel', 'sessions', sessionId);
   try {
     if (fs.existsSync(sessionDir)) {
       fs.rmSync(sessionDir, { recursive: true, force: true });
@@ -104,7 +104,7 @@ export function cleanupExpiredEvidenceStores(
   maxAgeMs = DEFAULT_EVIDENCE_MAX_AGE_MS
 ): number {
   if (!workspaceRoot) return 0;
-  const sessionsDir = path.join(workspaceRoot, '.pi', 'sessions');
+  const sessionsDir = path.join(workspaceRoot, '.code-intel', 'sessions');
   let cleaned = 0;
   try {
     if (!fs.existsSync(sessionsDir)) return 0;

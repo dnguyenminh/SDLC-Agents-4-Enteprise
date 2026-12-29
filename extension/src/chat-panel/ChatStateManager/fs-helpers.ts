@@ -6,6 +6,8 @@
 
 import { debugLog } from "../../debug-logger";
 
+import { parseAgentMarkdown } from '../../pi-agent/declarative-agent-spec';
+
 export interface AgentInfo {
   id: string;
   name: string;
@@ -19,6 +21,13 @@ export interface AgentInfo {
   /** SA4E-391 peer collaboration: free-form "what I do / ask me for …" blurb
    *  (frontmatter `advertise`) peers read to choose the right collaborator. */
   advertise?: string;
+  declaredTools?: string[];
+  delegation?: boolean;
+  accessMode?: 'read-only' | 'write';
+  doneCriteria?: string[];
+  checks?: string[];
+  stopRules?: string[];
+  maxLoopAdjustRetries?: number;
   personaBody: string;
 }
 export interface SkillInfo { id: string; label: string; description: string }
@@ -77,7 +86,18 @@ export function parseAgentFrontmatter(content: string, fallbackId: string): Agen
   const capabilities = parseCapabilitiesField(yaml);
   const advertise = truncate(extractYamlField(yaml, 'advertise') ?? '', 300) || undefined;
   const personaBody = body.trimStart();
-  return { id: fallbackId, name, description, role, phase, model, capabilities, advertise, personaBody };
+  const decl = parseAgentMarkdown(content);
+  return {
+    id: fallbackId, name, description, role, phase, model, capabilities, advertise,
+    declaredTools: decl.tools ? [...decl.tools] : undefined,
+    delegation: decl.delegation,
+    accessMode: decl.accessMode,
+    doneCriteria: decl.doneCriteria ? [...decl.doneCriteria] : undefined,
+    checks: decl.checks ? [...decl.checks] : undefined,
+    stopRules: decl.stopRules ? [...decl.stopRules] : undefined,
+    maxLoopAdjustRetries: decl.maxLoopAdjustRetries,
+    personaBody,
+  };
 }
 
 /** Read a steering file and decide whether its frontmatter inclusion is auto-injected. */

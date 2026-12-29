@@ -279,6 +279,7 @@ S.closeTabFromHost = function (tabId) {
       activeTabEl.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
     if (S.refreshWorkingBar) S.refreshWorkingBar();
+    if (S.refreshLoopState) S.refreshLoopState();
     vscode.postMessage({ type: "tab:switch", payload: { tabId: tabId } });
   };
 

@@ -37,7 +37,7 @@ function finding(id: number): VerifiedFindingRecord {
 }
 
 function writeStore(name: string, value: unknown): void {
-  const directory = path.join(workspace, '.pi', 'sessions', SESSION_ID);
+  const directory = path.join(workspace, '.code-intel', 'sessions', SESSION_ID);
   fs.mkdirSync(directory, { recursive: true });
   fs.writeFileSync(path.join(directory, name), JSON.stringify(value), 'utf8');
 }

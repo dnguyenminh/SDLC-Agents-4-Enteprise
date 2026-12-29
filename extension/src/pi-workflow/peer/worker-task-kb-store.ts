@@ -34,7 +34,7 @@ export interface WorkerTaskMeta {
 /** The absolute path of the local copy of one task brief. */
 export function workerTaskPath(workspaceRoot: string, parentTabId: string, workerTabId: string, round = 1): string {
   const tab8 = (workerTabId || 'unknown').slice(0, 8);
-  return path.join(workspaceRoot, '.pi', 'sessions', parentTabId, 'tasks', `${tab8}-r${round}.md`);
+  return path.join(workspaceRoot, '.code-intel', 'sessions', parentTabId, 'tasks', `${tab8}-r${round}.md`);
 }
 
 /** The KB `source` of one task brief (one entry per child tab + round). */

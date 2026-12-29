@@ -114,7 +114,7 @@ describe('SA4E-445 PHẦN 19 — REPLAY coord da53d44b — KK2 (the coordinator 
 
   it('replay coord da53d44b: the REAL index (13 rows, 0 verified) answers the aborted tab', async () => {
     const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e445-replay-'));
-    const dir = path.join(ws, '.pi', 'sessions', SESSION_ID);
+    const dir = path.join(ws, '.code-intel', 'sessions', SESSION_ID);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'worker-findings-index.json'), JSON.stringify({ entries: COORD_ROWS }, null, 2));
     const emitted: string[] = [];

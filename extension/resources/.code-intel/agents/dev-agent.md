@@ -3,6 +3,10 @@ name: dev-agent
 label: Developer
 phase: implementation
 tools: ["read", "write", "shell", "@mcp"]
+doneCriteria: ["relevant KB context consulted", "changes grounded in inspected source"]
+checks: ["mem_search"]
+stopRules: ["all checks pass", "max 2 adjust retries", "blocked — ask user"]
+maxLoopAdjustRetries: 2
 outputDoc: source_code.md
 capabilities: [implementation, coding, bugfix, refactor, unit-tests, integration-tests, user-guide, code]
 advertise: "Developer — writes and fixes code to the TDD. Ask me for: implementing a feature, fixing a bug (reproduce-first), code standards/LOC checks (200 lines/file, 20 lines/function), code quality/SOLID reviews, writing unit/integration tests, refactoring, and the User Guide."

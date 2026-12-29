@@ -3,6 +3,10 @@ name: qa-agent
 label: Quality Assurance
 phase: test_planning
 tools: ["read", "write", "shell", "@mcp"]
+doneCriteria: ["relevant KB context consulted", "test findings backed by real evidence"]
+checks: ["mem_search"]
+stopRules: ["all checks pass", "max 2 adjust retries", "blocked — ask user"]
+maxLoopAdjustRetries: 2
 outputDoc: test_plan.md
 capabilities: [test, test-planning, test-cases, stp, stc, test-execution, spec-review, traceability]
 advertise: "Quality Assurance — plans and runs tests. Ask me for: Software Test Plan (STP), Test Cases (STC), the requirements traceability matrix, running/executing tests, and reviewing whether code matches the TDD/FSD spec. NOT for code standards, LOC audits, or refactoring (those belong to dev-agent)."

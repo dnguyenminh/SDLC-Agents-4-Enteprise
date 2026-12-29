@@ -148,6 +148,13 @@ export class ChatHtmlBuilder {
       </div>
       <div class="oc-sb-section" id="oc-sb-harness" title="Configure thinking token cap"><div class="oc-sb-head">Harness</div><div class="oc-sb-row" id="oc-harness-cap-val">Cap: Auto</div></div>
       <div class="oc-sb-section" id="oc-sb-jobs" title="View or Pause/Resume durable background jobs"><div class="oc-sb-head">Jobs</div><div class="oc-sb-row" id="oc-jobs-val">Idle</div></div>
+      <div class="oc-sb-section" id="oc-sb-loop" title="Agentic RAG loop: PLAN checks, elapsed time, evidence sources">
+        <div class="oc-sb-head">Loop / Plan</div>
+        <div class="oc-sb-row" id="oc-loop-status">Idle</div>
+        <div class="oc-sb-row" id="oc-loop-meta"></div>
+        <div id="oc-loop-meter" style="height:4px;background:rgba(127,127,127,.25);border-radius:2px;margin:4px 0;overflow:hidden;"><div id="oc-loop-meter-fill" style="height:100%;width:0%;background:#4caf50;transition:width .2s;"></div></div>
+        <div id="oc-loop-checks"></div>
+      </div>
     </div>`;
   }
 

@@ -32,7 +32,7 @@ export interface DeliveredReport {
 
 /** Absolute path of the delivered-report artifact of one session. */
 export function deliveredReportPath(workspaceRoot: string, tabId: string): string {
-  return path.join(workspaceRoot, '.pi', 'sessions', tabId, DELIVERED_REPORT_FILE);
+  return path.join(workspaceRoot, '.code-intel', 'sessions', tabId, DELIVERED_REPORT_FILE);
 }
 
 /** Write the delivered report (UTF-8, NO BOM). Fail-open: undefined on error. */

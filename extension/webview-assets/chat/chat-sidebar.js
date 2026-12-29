@@ -219,6 +219,59 @@
     S.renderMcpServers([{ name: "code-intel", status: status }]);
   };
 
+  /** SA4E-488: render per-tab Agentic RAG `PLAN` checklist + `ENOUGH?` meter. */
+  S.tabLoopState = S.tabLoopState || {};
+  S.updateLoopState = function (msg) {
+    if (!msg) return;
+    if (msg.tabId) S.tabLoopState[msg.tabId] = msg;
+    if (msg.tabId && S.activeTabId && msg.tabId !== S.activeTabId) return;
+    var statusEl = document.getElementById("oc-loop-status");
+    var metaEl = document.getElementById("oc-loop-meta");
+    var fillEl = document.getElementById("oc-loop-meter-fill");
+    var checksEl = document.getElementById("oc-loop-checks");
+    if (!statusEl) return;
+    var checks = Array.isArray(msg.checks) ? msg.checks : [];
+    var missing = Array.isArray(msg.missing) ? msg.missing : [];
+    var secs = ((msg.elapsedMs || 0) / 1000).toFixed(1);
+    var total = checks.length || (missing.length || 1);
+    var doneCount = Math.max(0, total - missing.length);
+    var pct = msg.done ? 100 : Math.max(0, Math.min(100, Math.round((doneCount / total) * 100)));
+    statusEl.textContent = msg.done
+      ? "Verified"
+      : (msg.retry < msg.maxRetries ? "Adjust " + msg.retry + "/" + msg.maxRetries : "Stopped (" + msg.retry + "/" + msg.maxRetries + ")");
+    var evtPart = (typeof msg.episodicEvents === "number" && msg.episodicEvents > 0) ? " · " + msg.episodicEvents + " evt" : "";
+    if (metaEl) metaEl.textContent = "+" + secs + "s · " + (msg.sources || 0) + " src" + evtPart;
+    if (fillEl) {
+      fillEl.style.width = pct + "%";
+      fillEl.style.background = msg.done ? "#4caf50" : (msg.retry < msg.maxRetries ? "#f59e0b" : "#ef4444");
+    }
+    if (checksEl) {
+      var missingSet = {};
+      missing.forEach(function (m) { missingSet[String(m).toLowerCase()] = true; });
+      var rows = checks.map(function (c) {
+        var isMiss = missingSet[String(c).toLowerCase()] === true;
+        var mark = isMiss ? "\u25CB" : "\u2713";
+        var esc = S.escapeHtml ? S.escapeHtml(c) : c;
+        return '<div class="oc-sb-row" style="opacity:' + (isMiss ? "0.75" : "1") + ';">' + mark + " " + esc + "</div>";
+      });
+      checksEl.innerHTML = rows.join("");
+    }
+  };
+
+  /** Sync the `Loop / Plan` sidebar widget when switching tabs. */
+  S.refreshLoopState = function () {
+    var st = (S.activeTabId && S.tabLoopState) ? S.tabLoopState[S.activeTabId] : null;
+    if (st) { S.updateLoopState(st); return; }
+    var statusEl = document.getElementById("oc-loop-status");
+    var metaEl = document.getElementById("oc-loop-meta");
+    var fillEl = document.getElementById("oc-loop-meter-fill");
+    var checksEl = document.getElementById("oc-loop-checks");
+    if (statusEl) statusEl.textContent = "Idle";
+    if (metaEl) metaEl.textContent = "";
+    if (fillEl) { fillEl.style.width = "0%"; fillEl.style.background = "#4caf50"; }
+    if (checksEl) checksEl.innerHTML = "";
+  };
+
   S.openSidebarPopup = openPopup;
   S.closeSidebarPopup = closePopup;
 

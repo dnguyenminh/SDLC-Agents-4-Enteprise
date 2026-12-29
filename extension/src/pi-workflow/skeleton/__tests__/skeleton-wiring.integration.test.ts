@@ -40,7 +40,7 @@ describe('IT-01: gate #2 measure == inject', () => {
     const loaderArg = loaderOf(0);
     const base = { agentsFiles: [{ path: 'AGENTS.md', content: 'base' }] };
     const composed = loaderArg.agentsFilesOverride(base);
-    const injected = composed.agentsFiles.find((f) => f.path === '.pi/workspace-skeleton.md');
+    const injected = composed.agentsFiles.find((f) => f.path === '.code-intel/workspace-skeleton.md');
     expect(injected?.content).toBe(skeletonEntry?.content); // BYTE-IDENTICAL (INV-2)
     host.dispose();
   });

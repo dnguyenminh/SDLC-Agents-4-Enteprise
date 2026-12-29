@@ -48,7 +48,7 @@ function fakeKb(fail = false) {
 
 /** Write a schema-valid evidence ledger for one worker tab (models/evidence-ledger.ts). */
 function writeLedger(ws: string, workerTabId: string, files: Array<{ file: string; found: boolean }>): void {
-  const dir = path.join(ws, '.pi', 'sessions', workerTabId);
+  const dir = path.join(ws, '.code-intel', 'sessions', workerTabId);
   fs.mkdirSync(dir, { recursive: true });
   const entries = files.map((f, i) => ({
     id: `e${i}`, tool: 'read', kind: 'file-read', args: { path: f.file },

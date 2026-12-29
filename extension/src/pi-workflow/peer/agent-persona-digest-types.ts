@@ -20,7 +20,7 @@ export interface AgentPersonaDigestCache {
   [role: string]: AgentPersonaDigest;
 }
 
-const CACHE_DIR = '.pi/cache';
+const CACHE_DIR = '.code-intel/cache';
 const CACHE_FILE = 'agent-persona-digests.json';
 const PEERBUS_BLOCK_START = '<!-- SA4E-385:PEERBUS-GUIDANCE:BEGIN -->';
 const PEERBUS_BLOCK_END = '<!-- SA4E-385:PEERBUS-GUIDANCE:END -->';

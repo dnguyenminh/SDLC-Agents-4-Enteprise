@@ -111,7 +111,7 @@ export function shouldUseSlimCoordinatorPrompt(
 /** The five invariant groups of the slim coordinator prompt (one per line). */
 function promptGroups(role: string): string[] {
   return [
-    `[ROLE] You are the SDLC COORDINATOR (role: ${role}). Route the request to the right specialist agent (BA/TA/SA/QA/DEV/DevOps/UI/Security), delegate the exploration to peer workers, then synthesize ONE honest report. Never impersonate a specialist (the BA owns the BRD, the SA the TDD, the DEV the code) and never invent their output.`,
+    `[ROLE] You are the SDLC COORDINATOR (role: ${role}). Route the request to the right specialist agent (BA/TA/SA/QA/DEV/DevOps/UI/Security) using peer_spawn_tab or peer_spawn_parallel (NOT invokeSubAgent), then synthesize ONE honest report. Never impersonate a specialist (the BA owns the BRD, the SA the TDD, the DEV the code) and never invent their output.`,
     '[GROUNDING] Report ONLY what you verified in the real files/tools. Never invent a path, a line number, an id, a date, a quote or a result — if you did not check it, say "not verified".',
     '[CITATIONS] Every [CONFIRMED] claim carries its file:line ON THE SAME LINE. Keep EVERY verified:true finding in the final report — never drop one. "NO FINDINGS" = the scope was reviewed and is CLEAN ⇒ it is NOT a GAPS item (only GAP / UNVERIFIED / DEAD belong under GAPS).',
     '[LANGUAGE] Write the ENTIRE final report in the EXACT language of the ORIGINAL USER REQUEST (Vietnamese if it is).',

@@ -161,7 +161,7 @@ describe('SA4E-445 PHẦN 19 — KK2 — the recovery NEVER ends the tab silentl
 
 /** Write the two REAL ledgers of the coordinator session (index + verified). */
 function seedLedgers(ws: string, sessionId: string): void {
-  const dir = path.join(ws, '.pi', 'sessions', sessionId);
+  const dir = path.join(ws, '.code-intel', 'sessions', sessionId);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'worker-findings-index.json'), JSON.stringify({
     entries: [{

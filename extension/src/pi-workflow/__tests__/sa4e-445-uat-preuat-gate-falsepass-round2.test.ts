@@ -45,7 +45,7 @@ function indexRow(localPath: string) {
 /** A workspace with ONE session that HAS worker findings (the live shape). */
 function workspaceWithFindings(tabId: string): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sa4e445-fp2-'));
-  const dir = path.join(root, '.pi', 'sessions', tabId);
+  const dir = path.join(root, '.code-intel', 'sessions', tabId);
   fs.mkdirSync(dir, { recursive: true });
   const local = path.join(dir, 'finding.md');
   fs.writeFileSync(local, 'the verified finding body', 'utf8');

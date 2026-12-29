@@ -35,7 +35,11 @@ export async function executeSelectAgent(adapter: AdapterCore, agentId: string |
     mcpBridge: import('../../mcp/mcp-bridge').McpBridge;
     engineSessionConfig?: import('../session-host/types.js').EngineSessionClientConfig;
     engineLifecycle: EngineRunLifecycleTracker;
-    activeAgents: Map<string, { agentId: string; role: string; personaBody?: string }>;
+    activeAgents: Map<string, {
+    agentId: string; role: string; personaBody?: string;
+    declaredTools?: string[]; delegation?: boolean; accessMode?: 'read-only' | 'write';
+    doneCriteria?: string[]; checks?: string[]; stopRules?: string[]; maxLoopAdjustRetries?: number;
+  }>;
     getDetectedContextWindow(): number | undefined;
     onEvent: (msg: ChatExtToWebviewMessage) => void;
   };
@@ -70,7 +74,12 @@ export async function executeSelectAgent(adapter: AdapterCore, agentId: string |
     return Promise.resolve({ agentId: prevAgentId, agentName: prevAgentName, success: false, tabId, error: msg });
   }
 
-  let parsed: { name: string; description: string; role?: string; phase?: string; model?: string; capabilities?: string[]; advertise?: string; personaBody: string };
+  let parsed: {
+    name: string; description: string; role?: string; phase?: string; model?: string;
+    capabilities?: string[]; advertise?: string; personaBody: string;
+    declaredTools?: string[]; delegation?: boolean; accessMode?: 'read-only' | 'write';
+    doneCriteria?: string[]; checks?: string[]; stopRules?: string[]; maxLoopAdjustRetries?: number;
+  };
   try {
     parsed = parseAgentFrontmatter(content, agentId);
   } catch (err) {
@@ -98,6 +107,13 @@ export async function executeSelectAgent(adapter: AdapterCore, agentId: string |
       activeAgentId: agentId,
       capabilities: parsed.capabilities,
       advertise: parsed.advertise,
+      ...(parsed.declaredTools ? { declaredTools: parsed.declaredTools } : {}),
+      ...(parsed.delegation !== undefined ? { delegation: parsed.delegation } : {}),
+      ...(parsed.accessMode ? { accessMode: parsed.accessMode } : {}),
+      ...(parsed.doneCriteria ? { doneCriteria: parsed.doneCriteria } : {}),
+      ...(parsed.checks ? { checks: parsed.checks } : {}),
+      ...(parsed.stopRules ? { stopRules: parsed.stopRules } : {}),
+      ...(parsed.maxLoopAdjustRetries !== undefined ? { maxLoopAdjustRetries: parsed.maxLoopAdjustRetries } : {}),
       mcpBridge: ctx.mcpBridge,
       nCtxDetected: ctx.getDetectedContextWindow(),
       peerApprovalGate: peerApprovalGateOrUndefined(),
@@ -106,7 +122,12 @@ export async function executeSelectAgent(adapter: AdapterCore, agentId: string |
     };
     await ensureSessionHost(hostOpts);
 
-    ctx.activeAgents.set(tabId, { agentId, role: resolvedRole, personaBody: parsed.personaBody });
+    ctx.activeAgents.set(tabId, {
+      agentId, role: resolvedRole, personaBody: parsed.personaBody,
+      declaredTools: parsed.declaredTools, delegation: parsed.delegation, accessMode: parsed.accessMode,
+      doneCriteria: parsed.doneCriteria, checks: parsed.checks, stopRules: parsed.stopRules,
+      maxLoopAdjustRetries: parsed.maxLoopAdjustRetries,
+    });
     debugLog(`[PiWorkflowAdapter] selectAgent: tab=${tabId} agent=${agentId} role=${resolvedRole || '(default)'} phase=${parsed.phase ?? '(default)'}`);
     emitAgentSwitched(ctx, agentId, parsed.name, true, tabId, undefined, resolvedRole, parsed.phase);
     return { agentId, agentName: parsed.name, success: true, tabId, sessionRole: resolvedRole, sessionPhase: parsed.phase };

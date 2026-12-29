@@ -54,6 +54,16 @@ export interface SessionHostOptions {
   /** SA4E-391 peer collaboration: free-form "what I do / ask me for …" blurb
    *  from the agent file. Published in peer_list for peer selection. */
   advertise?: string;
+  /** SA4E-488: declarative tool allowlist from the agent file frontmatter (`tools: [...]`). */
+  declaredTools?: string[];
+  /** SA4E-488: declarative delegation flag from the agent file frontmatter (`delegation: true|false`). */
+  delegation?: boolean;
+  /** SA4E-488: declarative loop contract fields from the agent file frontmatter. */
+  doneCriteria?: string[];
+  checks?: string[];
+  stopRules?: string[];
+  /** SA4E-488: max Adjust follow-ups when declared checks have not passed yet (default 2). */
+  maxLoopAdjustRetries?: number;
   /**
    * SA4E-369: owning chat tab id (registry key workspaceRoot+tabId). Optional
    * here because the session-host registry requires it at its own boundary.
@@ -119,6 +129,8 @@ export interface SessionHostOptions {
   patchApprovalGate?: PatchApprovalGate;
   /** SA4E-454 1D-1: sink for the SDK auto-retry events → `chat:workingStatus`. */
   onWorkingStatus?: (working: boolean, label: string) => void;
+  /** SA4E-488: structured telemetry emitted by the declarative loop check extension. */
+  onLoopTelemetry?: (event: import('./declarative-loop-extension.js').LoopTelemetryEvent) => void;
   /** SA4E-454 m3 Bug #5: sink for the REAL `message_end` usage → live context gauge. */
   onContextUsage?: (usedTokens: number, maxTokens?: number) => void;
   /** SA4E-445 FIX #8: the current user chat input (for compaction anchoring). */

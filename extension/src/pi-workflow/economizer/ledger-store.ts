@@ -14,6 +14,7 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { logger } from '../../logger.js';
+import { WORKSPACE_DIRS } from '../../config/harness-constants.js';
 import type { LedgerRecord, LedgerTotals } from './models.js';
 
 /** A unique suffix for the atomic-write temp file (concurrent writers). */
@@ -22,7 +23,7 @@ function randomSuffix(): string {
 }
 
 /** Directory (under the workspace) holding the economizer state. */
-export const ECONOMIZER_STATE_DIR = path.join('.pi', 'economizer');
+export const ECONOMIZER_STATE_DIR = path.join(WORKSPACE_DIRS.codeIntel, 'economizer');
 
 /** Absolute path of the JSONL ledger for a workspace. */
 export function ledgerPath(workspaceRoot: string): string {

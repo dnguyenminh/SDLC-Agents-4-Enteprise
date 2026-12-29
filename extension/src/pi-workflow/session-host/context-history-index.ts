@@ -32,7 +32,7 @@ export const ContextHistoryIndexFileSchema = z.object({
 
 /** Absolute path of a session's index file. */
 function indexPath(workspaceRoot: string, sessionId: string): string {
-  return path.join(workspaceRoot, '.pi', 'sessions', sessionId, 'context-history-index.json');
+  return path.join(workspaceRoot, '.code-intel', 'sessions', sessionId, 'context-history-index.json');
 }
 
 /**

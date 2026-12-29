@@ -12,10 +12,10 @@ let app: Hono;
 let headers: () => Record<string, string>;
 /** B2 keys: [key, valid value, invalid value, default]. */
 const B2: Array<[string, unknown, unknown, unknown]> = [
-  ['selfRagEnabled', true, 'maybe', false], ['selfRagRetrieveThreshold', 0.7, 1.5, 0.5],
+  ['selfRagEnabled', true, 'maybe', true], ['selfRagRetrieveThreshold', 0.7, 1.5, 0.5],
   ['selfRagSegmentThreshold', 0.4, -0.1, 0.6], ['selfRagMaxRetryRounds', 3, 9, 2],
   ['selfRagRetryTokenBudget', 500, 50, 2000], ['selfRagGraderTimeoutMs', 1000, 10, 2000],
-  ['selfLearningEnabled', true, 2, false], ['selfLearningCooldownDays', 14, 0, 30],
+  ['selfLearningEnabled', true, 2, true], ['selfLearningCooldownDays', 14, 0, 30],
   ['selfLearningJunkQualityFloor', 40, 101, 20], ['selfLearningMinSummaryChars', 8, 0, 3],
 ];
 const patch = (key: string, value: unknown) => app.request(`/api/admin/config/kbRag/${key}`, {

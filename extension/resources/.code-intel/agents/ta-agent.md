@@ -3,6 +3,10 @@ name: ta-agent
 label: Technical Architect
 phase: specification
 tools: ["read", "write", "shell", "@mcp"]
+doneCriteria: ["relevant KB context consulted", "technical specs grounded in verified evidence"]
+checks: ["mem_search"]
+stopRules: ["all checks pass", "max 2 adjust retries", "blocked — ask user"]
+maxLoopAdjustRetries: 2
 outputDoc: FSD.md
 capabilities: [specification, fsd, api-contract, integration, pseudocode, technical-review]
 advertise: "Technical Architect — enriches the FSD with technical depth and reviews implementations against design. Ask me for: API contracts, integration specs, pseudocode for complex logic, and design-conformance review of code."

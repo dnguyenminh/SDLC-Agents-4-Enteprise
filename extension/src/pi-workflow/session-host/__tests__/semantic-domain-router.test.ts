@@ -127,6 +127,23 @@ describe('Semantic Domain Router (zero-regex TF-IDF cosine)', () => {
     expect(deriveAllowlistForDomain(full, 'discovery')).toEqual(full);
   });
 
+  it('keeps peer_spawn_tab, peer_spawn_parallel, read, and ls on 32K team-coordination prompts', () => {
+    const full = [
+      'read', 'ls', 'grep', 'find', 'sandbox_exec',
+      'peer_spawn_tab', 'peer_spawn_parallel', 'peer_list',
+      'find_tools', 'execute_dynamic_tool', 'mem_search', 'code_search',
+    ];
+    const intent = classifyIntent('phối hợp team thực hiện jira ticket SA4E-485 theo qui trình L3');
+    expect(intent).not.toBe('shell');
+    const kept = filterLoadoutForIntent(full, intent, 32_768);
+    expect(kept).toContain('peer_spawn_tab');
+    expect(kept).toContain('peer_spawn_parallel');
+    expect(kept).toContain('read');
+    expect(kept).toContain('ls');
+    expect(kept).toContain('find_tools');
+    expect(kept).toContain('execute_dynamic_tool');
+  });
+
   it('bounds async embedding scoring with timeout and fails open to lexical/general', async () => {
     const prototypes = buildDomainPrototypes();
     const slowEmbed = () => new Promise<number[]>((resolve) => setTimeout(() => resolve([1, 0]), 200));

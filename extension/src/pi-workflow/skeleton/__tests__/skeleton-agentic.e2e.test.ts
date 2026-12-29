@@ -121,7 +121,7 @@ describe('TC-360-01: skeleton session happy path @32k', () => {
       agentsFilesOverride: (b: { agentsFiles: Array<{ path: string; content: string }> }) => { agentsFiles: Array<{ path: string; content: string }> };
     };
     const composed = loaderOpts.agentsFilesOverride({ agentsFiles: [] });
-    const skeleton = composed.agentsFiles.find((f) => f.path === '.pi/workspace-skeleton.md');
+    const skeleton = composed.agentsFiles.find((f) => f.path === '.code-intel/workspace-skeleton.md');
     expect(skeleton?.content).toContain('class ReviewService'); // skeleton INJECTED
     // Measured within the @32k budget (≤ 70% share of 19,668 = 13,767).
     expect(estimateTokenCount(skeleton?.content ?? '')).toBeLessThanOrEqual(13_767);

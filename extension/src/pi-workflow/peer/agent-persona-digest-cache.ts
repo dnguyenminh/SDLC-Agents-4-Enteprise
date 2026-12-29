@@ -8,7 +8,7 @@ import { AgentPersonaDigest, AgentPersonaDigestCache, computeSha256, CACHE_DIR, 
 
 /** Load cache from disk. */
 export function loadCache(workspaceRoot: string): Record<string, AgentPersonaDigest> {
-  const cachePath = path.join(workspaceRoot, '.pi/cache', 'agent-persona-digests.json');
+  const cachePath = path.join(workspaceRoot, CACHE_DIR, CACHE_FILE);
   try {
     if (!fs.existsSync(cachePath)) return {};
     const raw = fs.readFileSync(cachePath, 'utf8');
@@ -20,8 +20,8 @@ export function loadCache(workspaceRoot: string): Record<string, AgentPersonaDig
 
 /** Save cache to disk atomically (unique temp → rename). */
 export function saveCache(workspaceRoot: string, cache: Record<string, AgentPersonaDigest>): void {
-  const cacheDir = path.join(workspaceRoot, '.pi/cache');
-  const cachePath = path.join(cacheDir, 'agent-persona-digests.json');
+  const cacheDir = path.join(workspaceRoot, CACHE_DIR);
+  const cachePath = path.join(cacheDir, CACHE_FILE);
   const tempPath = `${cachePath}.${process.pid}.${Date.now()}.tmp`;
   try {
     fs.mkdirSync(cacheDir, { recursive: true });

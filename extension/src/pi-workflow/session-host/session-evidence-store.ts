@@ -29,7 +29,7 @@ export class SessionEvidenceStore {
     public readonly workspaceRoot?: string
   ) {
     if (workspaceRoot && sessionId) {
-      this.storagePath = path.join(workspaceRoot, '.pi', 'sessions', sessionId, 'evidence-store.json');
+      this.storagePath = path.join(workspaceRoot, '.code-intel', 'sessions', sessionId, 'evidence-store.json');
       this.loadFromDisk();
     }
   }

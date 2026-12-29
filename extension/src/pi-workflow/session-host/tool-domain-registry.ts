@@ -82,8 +82,8 @@ export const SCORABLE_DOMAINS: readonly ScorableDomain[] = Object.freeze([
 export const TOOL_DOMAIN_SEED_DESCRIPTIONS: Readonly<Record<ScorableDomain, string>> = Object.freeze({
   kb: 'knowledge base kb ingest index batch_index search memory notes documents docs pdf markdown folder kho tri thuc tai lieu chi muc day nap',
   code: 'source code compile refactor edit file write read grep find controller auth service bug test api ma nguon sua loi doc ghi tep',
-  shell: 'shell terminal command execute bash powershell sandbox_exec script run process build cli lenh thuc thi',
-  peer: 'peer agent subagent worker spawn delegate tab message coordinator finding recall giao viec cong tac',
+  shell: 'shell terminal command execute bash powershell sandbox_exec script run process build cli lenh',
+  peer: 'peer agent subagent worker spawn delegate tab message coordinator finding recall phoi hop team dieu phoi giao viec cong tac pipeline workflow',
   discovery: 'find_tools execute_dynamic_tool discover dynamic mcp tool schema catalog tim cong cu',
 });
 
@@ -106,7 +106,9 @@ export function deriveAllowlistForDomain(tools: readonly string[], domain: ToolD
   if (domain === 'general' || domain === 'discovery') return [...tools];
   return tools.filter((tool) => {
     const owned = getToolDomain(tool);
-    return owned === domain || owned === 'discovery' || (domain === 'kb' && tool === 'ls');
+    return owned === domain || owned === 'discovery'
+      || ((domain === 'kb' || domain === 'shell' || domain === 'peer') && tool === 'ls')
+      || ((domain === 'shell' || domain === 'peer') && tool === 'read');
   });
 }
 

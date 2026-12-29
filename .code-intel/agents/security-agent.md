@@ -11,6 +11,10 @@ description: >
   Sử dụng bằng cách cung cấp path tới source code hoặc Jira ticket key cần audit.
   Tech stack focus: TypeScript/Node.js, Hono, PostgreSQL, REST APIs, MCP protocol.
 tools: ["read", "write", "shell", "@mcp"]
+doneCriteria: ["relevant KB context consulted", "security findings backed by verified code evidence"]
+checks: ["mem_search"]
+stopRules: ["all checks pass", "max 2 adjust retries", "blocked — ask user"]
+maxLoopAdjustRetries: 2
 includeMcpJson: true
 ---
 

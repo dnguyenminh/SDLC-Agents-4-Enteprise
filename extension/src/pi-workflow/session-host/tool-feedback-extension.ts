@@ -141,7 +141,7 @@ class ToolFeedback {
       if (typeof e.input.path === 'string') e.input.path = this.pathCase.normalize(sanitizeToolPath(e.input.path), e.toolCallId);
       if (typeof e.input.file_path === 'string') e.input.file_path = this.pathCase.normalize(sanitizeToolPath(e.input.file_path), e.toolCallId);
       const rawPath = String(e.input.path ?? e.input.file_path ?? '');
-      if (isSelfTranscriptPath(rawPath, this.activeSessionPath)) return { block: true, reason: formatDenial({ what: `Blocked '${e.toolName}': self-transcript path '${rawPath}'`, why: 'reading .pi/sessions/ transcripts risks recursive context blow-up', nextStep: 'use mem_search or context_recall instead of inspecting raw session logs.' }) };
+      if (isSelfTranscriptPath(rawPath, this.activeSessionPath)) return { block: true, reason: formatDenial({ what: `Blocked '${e.toolName}': self-transcript path '${rawPath}'`, why: 'reading .code-intel/sessions/ transcripts risks recursive context blow-up', nextStep: 'use mem_search or context_recall instead of inspecting raw session logs.' }) };
       if (e.toolName === 'grep' && !e.input.path && this.assignedScope) e.input.path = this.assignedScope;
     }
     const oos = this.outOfScope(e);

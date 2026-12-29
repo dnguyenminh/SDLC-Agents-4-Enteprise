@@ -24,7 +24,7 @@ import { addSystemChecks } from '../peer/report-sanitize-system-checks.js';
 
 const REPO = path.resolve(__dirname, '../../../..');
 const LIVE_SESSION = '2516e41f-8551-47cc-964d-53207d08d452';
-const LIVE_DIR = path.join(REPO, '.pi', 'sessions', LIVE_SESSION);
+const LIVE_DIR = path.join(REPO, '.code-intel', 'sessions', LIVE_SESSION);
 const FINDINGS_DIR = path.join(LIVE_DIR, 'findings');
 const INDEX_FILE = path.join(LIVE_DIR, 'worker-findings-index.json');
 

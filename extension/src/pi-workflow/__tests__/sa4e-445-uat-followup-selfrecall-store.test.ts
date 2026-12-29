@@ -39,7 +39,7 @@ describe('SA4E-445 Lane B — the delivered report is persisted (B3)', () => {
   it('writes the shared contract shape (deliveredAt ISO, source, report) — UTF-8 without BOM', () => {
     const file = writeDeliveredReport(root, 'tab-store', 'THE REPORT TEXT');
     expect(file).toBeTruthy();
-    expect(file).toBe(path.join(root, '.pi', 'sessions', 'tab-store', DELIVERED_REPORT_FILE));
+    expect(file).toBe(path.join(root, '.code-intel', 'sessions', 'tab-store', DELIVERED_REPORT_FILE));
     const raw = fs.readFileSync(file!, 'utf8');
     expect(raw.charCodeAt(0)).not.toBe(0xfeff);
     const parsed = JSON.parse(raw);
@@ -89,6 +89,6 @@ describe('SA4E-445 Lane B — the delivered report is persisted (B3)', () => {
     const out = await visibleTextOf(collector as never, root, 'tab-none', 'user');
     expect(out).toBe('a normal answer');
     expect(readDeliveredReport(root, 'tab-none')).toBeNull();
-    expect(fs.existsSync(path.join(root, '.pi', 'sessions', 'tab-none', DELIVERED_REPORT_FILE))).toBe(false);
+    expect(fs.existsSync(path.join(root, '.code-intel', 'sessions', 'tab-none', DELIVERED_REPORT_FILE))).toBe(false);
   });
 });

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.56.0-blue?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/version-1.56.1-blue?style=for-the-badge" alt="Version">
   <img src="https://img.shields.io/badge/tools-66+-teal?style=for-the-badge" alt="Tools">
   <img src="https://img.shields.io/badge/node-%3E%3D18-green?style=for-the-badge" alt="Node">
 </p>
@@ -58,6 +58,9 @@ All configuration via environment variables. Every variable is optional with sen
 | `CODE_INTEL_PORT` | `48721` | HTTP server port |
 | `CODE_INTEL_HOST` | `0.0.0.0` | Bind address (default all interfaces) |
 | `CODE_INTEL_DATA_DIR` | `.code-intel` | Data directory for DB and models |
+| `KB_CRAG_ENABLED` | `true` | Corrective RAG (evaluate, rewrite, fallback chain); hot-reloadable in Admin Configuration → `kbRag` |
+| `KB_SELF_RAG_ENABLED` | `true` | Self-RAG pre-retrieval necessity gate; hot-reloadable in Admin Configuration → `kbRag` |
+| `KB_SELF_LEARNING_ENABLED` | `true` | Auto-score cited entries and queue promotion candidates; hot-reloadable in Admin Configuration → `kbRag` |
 | `CODE_INTEL_DB` | `index.db` | SQLite database filename |
 | `CODE_INTEL_ONNX_MODEL` | `models/model.onnx` | ONNX embedding model path |
 | `CODE_INTEL_ORCHESTRATION` | `orchestration.json` | Child MCP servers config |

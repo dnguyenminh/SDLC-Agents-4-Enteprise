@@ -62,7 +62,7 @@ describe('SA4E-445 Vòng 2.5 — the mem_search result is compacted BEFORE the c
     expect(text.length).toBeLessThan(4000);
     expect(text).not.toContain('Content: xxxx');
     // The evidence survives the compaction (the local temp-KB keeps the raw).
-    const storeFile = path.join(root, '.pi', 'sessions', sessionId, 'temp-kb-compaction.json');
+    const storeFile = path.join(root, '.code-intel', 'sessions', sessionId, 'temp-kb-compaction.json');
     expect(fs.existsSync(storeFile)).toBe(true);
     expect(fs.readFileSync(storeFile, 'utf8')).toContain('The business rule 0 of the reviewed ticket');
   });
