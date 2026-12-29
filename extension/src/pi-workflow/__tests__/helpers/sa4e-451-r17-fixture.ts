@@ -1,7 +1,7 @@
 /**
  * SA4E-451 — the PINNED fixture of the live r17 report (the UNANCHORED verdict).
  *
- * WHY A PINNED FIXTURE (and NOT the live artifact): `.pi/sessions/` is a RUNTIME
+ * WHY A PINNED FIXTURE (and NOT the live artifact): `.code-intel/sessions/` is a RUNTIME
  * folder — it is not in git, so a test that reads it silently changes meaning
  * on a fresh clone. The shape below is the shape of the delivered r17 report
  * (the session `1dc63620-37ae-4a3f-b010-162815009d19`), pinned line by line.

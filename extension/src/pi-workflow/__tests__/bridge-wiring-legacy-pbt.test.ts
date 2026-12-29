@@ -48,7 +48,7 @@ vi.mock('../pi-coding-tools.js', () => ({
 
 import { getPiExtensionAgentTools } from '../pi-extension-runtime.js';
 
-const BRIDGE_TOOL_NAMES = ['jira_get_issue', 'mem_search', 'mem_ingest', 'code_search'] as const;
+const BRIDGE_TOOL_NAMES = ['mem_search', 'mem_ingest', 'code_search'] as const;
 // SA4E-367: the gated discovery pair joins the legacy pool only via the
 // SA4E-408 opt-in wiring (allowDynamicChaining: true) — absent names get bridged.
 const DISCOVERY_PAIR = ['find_tools', 'execute_dynamic_tool'] as const;

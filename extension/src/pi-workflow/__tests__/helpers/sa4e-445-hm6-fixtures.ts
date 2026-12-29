@@ -2,7 +2,7 @@
  * SA4E-445 Vòng 6.2.2 (HM6) — the FIXTURES of the deep-compact suite.
  *
  * The workspace is a REAL temp directory and the ledger is a REAL file on
- * disk (`.pi/sessions/<id>/evidence-ledger.json`) — the suite never mocks
+ * disk (`.code-intel/sessions/<id>/evidence-ledger.json`) — the suite never mocks
  * the ledger: the production code reads it with `loadLedger`.
  */
 import * as fs from 'node:fs';

@@ -2,7 +2,7 @@
  * SA4E-451 — the FAITHFUL FIXTURE of the live E2E `preuat-qwen16k-r16`.
  *
  * SOURCE (read-only, byte-for-byte):
- *   `.pi/sessions/925b6ff4-df55-43fd-8d80-f682f34d6884/`
+ *   `.code-intel/sessions/925b6ff4-df55-43fd-8d80-f682f34d6884/`
  *     worker-findings-index.json
  *     findings/dev-agent-backend-src-modules-pega-expression-files-backend--r2-f5560a1f.md
  *     findings/dev-agent-backend-src-modules-pega-semantic-files-backend-sr-r1-af1a8ca8.md
@@ -102,7 +102,7 @@ export function r16Rows(): WorkerFindingIndexEntry[] {
 
 /**
  * Write the fixture bodies + the index rows into a REAL session layout
- * (`.pi/sessions/<tab>/…`) — the guard reads the same files the host reads.
+ * (`.code-intel/sessions/<tab>/…`) — the guard reads the same files the host reads.
  *
  * @param root - The workspace root
  * @param tab - The session tab id
@@ -113,14 +113,14 @@ export function writeR16Session(
   tab: string,
   rows: readonly WorkerFindingIndexEntry[],
 ): WorkerFindingIndexEntry[] {
-  const dir = path.join(root, '.pi', 'sessions', tab, 'findings');
+  const dir = path.join(root, '.code-intel', 'sessions', tab, 'findings');
   fs.mkdirSync(dir, { recursive: true });
   const withPaths = rows.map((row) => {
     const file = path.join(dir, `r16-${row.kbId}.md`);
     fs.writeFileSync(file, R16_BODIES[row.kbId!] ?? '', 'utf8');
     return { ...row, localPath: file };
   });
-  const sessionDir = path.join(root, '.pi', 'sessions', tab);
+  const sessionDir = path.join(root, '.code-intel', 'sessions', tab);
   fs.writeFileSync(
     path.join(sessionDir, 'worker-findings-index.json'),
     JSON.stringify({ entries: withPaths }, null, 2),

@@ -88,7 +88,7 @@ describe("SCAN-01 inputSchema descriptions carry the resolution rule (AC-4)", ()
       const drawio = parsed.tools.find((t: any) => t.name === "drawio_export_png");
       expect(String(drawio.inputSchema.properties.file_path.description).toLowerCase()).toContain("workspace");
       const names = parsed.tools.map((t: any) => t.name);
-      expect(names).toContain("stream_write_file");
+      expect(names).toContain("drawio_export_png");
     } finally {
       await server.stop();
     }

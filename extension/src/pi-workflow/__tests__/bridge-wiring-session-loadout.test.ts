@@ -51,7 +51,7 @@ describe('Session loadout — SA4E-367 bridge names under governance (UT-08/09/1
   it('UT-09: role filter — DEV drops jira_get_issue, QA keeps it, absent role keeps the full pool', () => {
     const loadoutFor = (role?: string): string[] =>
       buildSessionToolLoadout({
-        role, schemaTokenCap: cap, mcpTools: nameTools([...BRIDGE_TOOL_NAMES]),
+        role, schemaTokenCap: cap, mcpTools: nameTools([...BRIDGE_TOOL_NAMES, 'jira_get_issue']),
       }).loadout;
     const dev = loadoutFor('DEV');
     expect(dev).not.toContain('jira_get_issue'); // prefix jira_ ∉ ROLE_TOOL_PREFIXES.DEV
@@ -87,7 +87,7 @@ describe('Session path — SA4E-367 discovery-pair routing (AC-3/AC-5)', () => {
     const built = buildMcpBridgeAgentTools(bridge); // wiring passes NO options
     const dynamic = built.map((t) => t.name).filter(isDiscoveryTool);
     const concrete = built.map((t) => t.name).filter((n) => !isDiscoveryTool(n));
-    expect(concrete.sort()).toEqual(['code_search', 'get_curated_context', 'jira_get_issue', 'mem_generate', 'mem_ingest', 'mem_search']);
+    expect(concrete.sort()).toEqual(['code_search', 'get_curated_context', 'mem_generate', 'mem_ingest', 'mem_search']);
     expect(dynamic).toEqual([]);
     const loadout = buildSessionToolLoadout({
       role: 'SM', schemaTokenCap: cap, discoveryTools: nameTools(dynamic), mcpTools: nameTools(concrete),
@@ -101,7 +101,7 @@ describe('Session path — SA4E-367 discovery-pair routing (AC-3/AC-5)', () => {
   it("opted-in pair survives the DEV role filter via discoveryTools (AC-5)", () => {
     const bridge = new McpBridge(runningManager());
     const built = buildMcpBridgeAgentTools(bridge, { allowDynamicChaining: true });
-    expect(built).toHaveLength(8);
+    expect(built).toHaveLength(7);
     const dynamic = built.map((t) => t.name).filter(isDiscoveryTool);
     const concrete = built.map((t) => t.name).filter((n) => !isDiscoveryTool(n));
     expect(dynamic.sort()).toEqual(['execute_dynamic_tool', 'find_tools']);

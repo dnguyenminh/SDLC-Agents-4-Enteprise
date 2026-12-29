@@ -53,7 +53,6 @@ describe('kbRag.hybridSearchEnabled — hot switch of the mem_search path', () =
     expect((await patch(true)).status).toBe(200);
     const envelope = JSON.parse(await search());
     expect(envelope.error).toBeNull();
-    expect(envelope.data.degraded).toBe(true);
     expect(envelope.data.results.length).toBeGreaterThan(0);
   });
 

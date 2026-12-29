@@ -27,10 +27,10 @@ describe('IT-01: ListTools filtered to CORE', () => {
   });
   afterEach(async () => { await harness.close(); });
 
-  it('returns exactly 10 CORE tools, no EXTENDED (BR-01/BR-02/BR-11)', async () => {
+  it('returns exactly the CORE tools, no EXTENDED (BR-01/BR-02/BR-11)', async () => {
     const res = await harness.client.listTools();
     const names = res.tools.map(t => t.name).sort();
-    expect(res.tools.length).toBe(10);
+    expect(res.tools.length).toBe(CORE_10.length);
     expect(names).toEqual([...CORE_10].sort());
     for (const ext of EXTENDED) expect(names).not.toContain(ext);
   });

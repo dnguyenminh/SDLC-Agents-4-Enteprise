@@ -34,7 +34,7 @@ function fakeKb(store: Record<number, string>) {
 
 /** The local copy of a worker report (the full text, on disk). */
 export function localCopy(root: string, sessionId: string, name: string, body: string): string {
-  return writeWorkspaceFile(root, `.pi/sessions/${sessionId}/findings/${name}.md`, body);
+  return writeWorkspaceFile(root, `.code-intel/sessions/${sessionId}/findings/${name}.md`, body);
 }
 
 describe('SA4E-445 Lane B — the coordinator delivers the findings ITSELF', () => {

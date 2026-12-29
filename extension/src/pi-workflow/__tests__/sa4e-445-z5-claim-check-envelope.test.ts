@@ -73,7 +73,7 @@ describe('SA4E-445 Z5 — the spawn stamps the claim-check pointers', () => {
     expect(body.taskKbId).not.toBeNull();
     const run = getAgentRuns().getByTab(body.tabId);
     expect(run).toMatchObject({ parentTabId: TAB_A, tabId: body.tabId, taskKbId: body.taskKbId, round: 1 });
-    expect(run?.localTaskPath).toContain('.pi');
+    expect(run?.localTaskPath).toContain('.code-intel');
   });
 });
 

@@ -5,7 +5,7 @@
  * model `qwen-text` — NOT a theory):
  *   1. the coordinator transcript `2026-12-06T02-16-03-161Z_…jsonl` ends with
  *      `stop=length`, **0 visible text** and 8.811 REASONING chars;
- *   2. `.pi/sessions/019ddc0f-…/delivered-report.json` says
+ *   2. `.code-intel/sessions/019ddc0f-…/delivered-report.json` says
  *      `source: "coordinator-report"` and carries the internal monologue
  *      ("Let me understand the situation. I'm a Scrum Master coordinator…");
  *   3. the artifact was written by an EARLIER aborted turn ⇒ it was STALE ⇒

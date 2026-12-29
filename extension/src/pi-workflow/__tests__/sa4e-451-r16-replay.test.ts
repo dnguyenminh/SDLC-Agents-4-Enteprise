@@ -34,7 +34,7 @@ const TMP_ROOT = path.join(os.tmpdir(), 'opencode');
 /** The session tab of the replayed session. */
 const TAB = 'r16-925b6ff4';
 
-/** The workspace of the replay (a REAL `.pi/sessions/<tab>` layout). */
+/** The workspace of the replay (a REAL `.code-intel/sessions/<tab>` layout). */
 let root = '';
 
 /** The report the coordinator delivered (it mentions NONE of the findings). */

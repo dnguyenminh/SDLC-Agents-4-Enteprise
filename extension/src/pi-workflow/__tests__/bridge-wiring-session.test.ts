@@ -110,7 +110,7 @@ describe('PiAgentSessionHost — SA4E-367 bridge tools in the SESSION path', () 
   it('IT-03: real McpBridge instance → 4 bridge tools; undefined/foreign value → none (fail-safe)', async () => {
     // Case A — real instance passes the instanceof narrow (OI-03).
     const hostA = await makeHost('tab-it3a', 'C:/ws/sa4e367-it3a', 128000, new McpBridge(runningManager()));
-    expect(bridgeToolsIn(sessionOpts().customTools)).toHaveLength(4);
+    expect(bridgeToolsIn(sessionOpts().customTools)).toHaveLength(3);
     hostA.dispose();
 
     // Case B — undefined bridge: session still created, zero bridge entries.

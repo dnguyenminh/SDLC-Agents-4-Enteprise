@@ -3,7 +3,7 @@
  *
  * The Round-0 meter must be able to PROVE that the user received a report.
  * The host therefore writes the exact text it delivered next to the session's
- * evidence (`.pi/sessions/<tabId>/delivered-report.json`).
+ * evidence (`.code-intel/sessions/<tabId>/delivered-report.json`).
  *
  * CONTRACT (shared with Lane A): the file name and the shape MUST NOT change.
  */
@@ -24,7 +24,7 @@ import { recoverWithFallbackReport } from '../pi-workflow-adapter/coordinator-fa
 
 /** The local copy of a worker report (the full text, on disk). */
 function localCopy(root: string, sessionId: string, name: string, body: string): string {
-  return writeWorkspaceFile(root, `.pi/sessions/${sessionId}/findings/${name}.md`, body);
+  return writeWorkspaceFile(root, `.code-intel/sessions/${sessionId}/findings/${name}.md`, body);
 }
 
 describe('SA4E-445 Lane B — the delivered report is persisted (B3)', () => {
@@ -52,7 +52,7 @@ describe('SA4E-445 Lane B — the delivered report is persisted (B3)', () => {
   });
 
   it('reads back null for a corrupt artifact (never throws)', () => {
-    writeWorkspaceFile(root, `.pi/sessions/tab-bad/${DELIVERED_REPORT_FILE}`, '{not json');
+    writeWorkspaceFile(root, `.code-intel/sessions/tab-bad/${DELIVERED_REPORT_FILE}`, '{not json');
     expect(readDeliveredReport(root, 'tab-bad')).toBeNull();
     expect(readDeliveredReport(root, 'tab-missing')).toBeNull();
   });

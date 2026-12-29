@@ -56,7 +56,7 @@ export function indexRow(kbId: number, role: string, scope: string, extra: Recor
 
 /** Write the findings index of a session. */
 export function writeIndex(root: string, sessionId: string, rows: Record<string, unknown>[]): void {
-  writeWorkspaceFile(root, `.pi/sessions/${sessionId}/worker-findings-index.json`, JSON.stringify({ entries: rows }, null, 2));
+  writeWorkspaceFile(root, `.code-intel/sessions/${sessionId}/worker-findings-index.json`, JSON.stringify({ entries: rows }, null, 2));
 }
 
 /** A mock SDK session that emits the given tool events. */

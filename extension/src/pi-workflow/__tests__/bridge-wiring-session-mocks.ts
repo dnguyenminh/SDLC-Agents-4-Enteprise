@@ -81,7 +81,7 @@ vi.mock('../pi-extension-runtime.js', () => ({
 
 export { mocks };
 
-export const BRIDGE_TOOL_NAMES = ['jira_get_issue', 'mem_search', 'mem_ingest', 'code_search'] as const;
+export const BRIDGE_TOOL_NAMES = ['mem_search', 'mem_ingest', 'code_search'] as const;
 // SA4E-367: the gated discovery pair — absent by default, routed via
 // discoveryTools (never dropped) only when explicitly opted in.
 export const DISCOVERY_PAIR = ['find_tools', 'execute_dynamic_tool'] as const;

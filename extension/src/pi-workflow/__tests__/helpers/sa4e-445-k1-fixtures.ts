@@ -22,7 +22,7 @@ export function getMockWorkspace(): string {
 }
 
 export function ledgerPath(): string {
-  return path.join(MOCK_WORKSPACE, '.pi', 'sessions', MOCK_SESSION_ID, 'evidence-ledger.json');
+  return path.join(MOCK_WORKSPACE, '.code-intel', 'sessions', MOCK_SESSION_ID, 'evidence-ledger.json');
 }
 
 export function createLedger(entries: object[]): string {

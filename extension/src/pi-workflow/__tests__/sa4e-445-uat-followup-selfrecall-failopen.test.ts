@@ -30,7 +30,7 @@ describe('SA4E-445 Lane B — a failing host recall never kills the report', () 
   it('still builds the report from the local copies and logs the failure', async () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
     const sid = 'failopen-1';
-    const local = writeWorkspaceFile(root, `.pi/sessions/${sid}/findings/dev-agent-r1.md`,
+    const local = writeWorkspaceFile(root, `.code-intel/sessions/${sid}/findings/dev-agent-r1.md`,
       'backend/src/x.ts:1 — the real finding body');
     writeIndex(root, sid, [indexRow(42, 'dev-agent', 'backend/src', { localPath: local })]);
     const report = await buildFallbackCoordinatorReport(root, sid, 'hãy review toàn bộ repo');

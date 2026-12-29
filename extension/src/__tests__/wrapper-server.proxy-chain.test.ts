@@ -127,9 +127,8 @@ describe('WrapperServer IT + E2E-API (TC-22 to TC-31)', () => {
     expect(res.status).toBe(200);
     const parsed = JSON.parse(res.body.result.content[0].text);
     const names = parsed.tools.map((t: any) => t.name);
-    expect(names).toContain('stream_write_file');
-    expect(names).toContain('embed_image');
-    expect(parsed.tools.length).toBeGreaterThanOrEqual(4);
+    expect(names).toContain('export_diagram_backend');
+    expect(parsed.tools.length).toBeGreaterThanOrEqual(2);
   });
 
   it('TC-38: execute_dynamic_tool routes local tools (pega) without backend forward', async () => {

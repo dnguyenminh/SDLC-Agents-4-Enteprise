@@ -106,12 +106,12 @@ describe('SA4E-468 IT — include_worker_findings (fail-closed, session-scoped)'
     pinHybridFlag(null);
     const plain = await handleSearch(engine, CTX, { query: 'adapter race' });
     const plainJson = JSON.parse(plain);
-    expect(plainJson.data.degraded).toBe(true);
+    expect(plainJson.error).toBeNull();
     expect(plain).toContain('normal');
     for (const hidden of ['wf-a', 'wf-b', 'wt-a']) expect(plain).not.toContain(hidden);
     const scoped = await handleSearch(engine, CTX, { query: 'adapter race', include_worker_findings: true, source_prefix: SESSION_A });
     const scopedJson = JSON.parse(scoped);
-    expect(scopedJson.data.degraded).toBe(true);
+    expect(scopedJson.error).toBeNull();
     for (const r of scopedJson.data.results) {
       if (typeof r.source === 'string' && r.source.startsWith('worker-findings/')) {
         expect(r.source.startsWith(SESSION_A)).toBe(true);

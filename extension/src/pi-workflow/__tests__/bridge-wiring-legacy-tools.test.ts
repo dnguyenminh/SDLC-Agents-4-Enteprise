@@ -48,7 +48,7 @@ vi.mock('../pi-coding-tools.js', () => ({
 
 import { getPiExtensionAgentTools } from '../pi-extension-runtime.js';
 
-const BRIDGE_TOOL_NAMES = ['jira_get_issue', 'mem_search', 'mem_ingest', 'code_search'] as const;
+const BRIDGE_TOOL_NAMES = ['mem_search', 'mem_ingest', 'code_search'] as const;
 // SA4E-367: the gated discovery pair is NEVER in the default legacy pool.
 const DISCOVERY_PAIR = ['find_tools', 'execute_dynamic_tool'] as const;
 
@@ -127,7 +127,7 @@ describe('PiWorkflowAdapter — SA4E-367 bridge tools in the LEGACY pool', () =>
     const names = tools.map((t) => t.name as string);
     // 3 bridge names (mem_search skipped) + both ext tools are in the pool.
     expect(names).toEqual(expect.arrayContaining([
-      'jira_get_issue', 'mem_ingest', 'code_search', 'aft_hoist_tool', 'mem_search',
+      'mem_ingest', 'code_search', 'aft_hoist_tool', 'mem_search',
     ]));
     // Collision: exactly ONE mem_search and it is the EXT sentinel — the bridge
     // merge did NOT overwrite (skip-if-exists, OI-06 — different from last-wins).

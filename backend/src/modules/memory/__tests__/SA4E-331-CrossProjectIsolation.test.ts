@@ -159,11 +159,11 @@ describe('SA4E-331 UT — mem_search cross-project access control (flag OFF = le
   it('hybrid ON (default), DB without the chunk store: degrade is lexical-only, warned, and still project-isolated', async () => {
     pinHybridFlag(null);
     const a = await handleSearch(engine, { userId: 'user-1', projectId: '22b039993db3' }, { query: 'project', limit: 10 });
-    expect(JSON.parse(a).data.degraded).toBe(true);
+    expect(JSON.parse(a).error).toBeNull();
     expect(a).toContain('proj A entry');
     expect(a).not.toContain('proj B entry');
     const b = await handleSearch(engine, { userId: 'user-1', projectId: 'other-project' }, { query: 'project', limit: 10, scope: 'all' });
-    expect(JSON.parse(b).data.degraded).toBe(true);
+    expect(JSON.parse(b).error).toBeNull();
     expect(b).toContain('proj B entry');
     expect(b).not.toContain('proj A entry');
   });

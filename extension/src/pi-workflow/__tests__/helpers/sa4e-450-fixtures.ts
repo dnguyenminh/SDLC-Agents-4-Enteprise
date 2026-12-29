@@ -77,7 +77,7 @@ export const F04 = [
 
 /** The delivered report of the live r15 session (the REAL artifact). */
 const REPORT_FILE = path.join(
-  REPO, '.pi/sessions/d9487b76-e141-4533-8f3b-de18b25fbc24/delivered-report.json',
+  REPO, '.code-intel/sessions/d9487b76-e141-4533-8f3b-de18b25fbc24/delivered-report.json',
 );
 
 /** The inline fallback — the same structure, the same four findings. */

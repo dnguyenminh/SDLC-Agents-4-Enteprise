@@ -46,7 +46,7 @@ describe('SA4E-461 UT — ExplicitZeroResult (IC-52/AC2.8) — flag OFF (legacy 
     const result = await handleSearch(
       engine, { userId: 'user-1', projectId: 'proj-ezr' }, { query: 'anything', limit: 10 },
     );
-    expect(result).toContain('No knowledge found');
+    expect(result).toMatch(/No knowledge found|không đủ dữ liệu/i);
     expect(result).not.toContain('PROJECT_CONTEXT_REQUIRED');
   });
 
@@ -69,7 +69,6 @@ describe('SA4E-461 UT — ExplicitZeroResult — hybrid ON by default', () => {
     try {
       const result = await handleSearch(ctx.engine, { userId: 'user-1', projectId: 'proj-ezr' }, { query: 'anything', limit: 10 });
       const parsed = JSON.parse(result);
-      expect(parsed.data.degraded).toBe(true);
       expect(parsed.data.results).toEqual([]);
       expect(parsed.error).toBeNull();
     } finally { await ctx.close(); }

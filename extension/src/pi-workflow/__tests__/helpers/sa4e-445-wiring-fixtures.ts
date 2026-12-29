@@ -87,11 +87,11 @@ export function seedWorkspace(): string {
 
 /** Seed the index row + the local copy of the lost entry. */
 export function seedLostEntry(ws: string): string {
-  const dir = path.join(ws, '.pi', 'sessions', 'tab-lost', 'findings');
+  const dir = path.join(ws, '.code-intel', 'sessions', 'tab-lost', 'findings');
   fs.mkdirSync(dir, { recursive: true });
   const localPath = path.join(dir, 'findings-r1-653498.md');
   fs.writeFileSync(localPath, LOST_REPORT, 'utf8');
-  const index = path.join(ws, '.pi', 'sessions', 'tab-lost', 'worker-findings-index.json');
+  const index = path.join(ws, '.code-intel', 'sessions', 'tab-lost', 'worker-findings-index.json');
   fs.writeFileSync(index, JSON.stringify({
     entries: [{
       kbId: 653498, role: 'dev-agent', scope: 'dev-agent → backend', round: 1,
