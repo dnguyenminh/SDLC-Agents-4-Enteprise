@@ -102,6 +102,15 @@ export const DISCOVERY_STOPWORDS = new Set([
   'item', 'items',
 ]);
 
+const QUERY_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
+  ticket: ['issue'],
+  bug: ['issue'],
+  story: ['issue'],
+  epic: ['issue'],
+};
+const READ_INTENT_WORDS = new Set(['read', 'get', 'fetch', 'show', 'view', 'details', 'info', 'lookup', 'inspect', 'status']);
+const READ_TOOL_SEGMENT_RE = /(?:^|_)(?:get|read|fetch|list|search|find|lookup)(?:_|$)/;
+
 /** Returns ranked local tools matching a `find_tools` query, capped to `limit`. */
 export function searchLocalDiscoverableTools(query: string, limit = 5): Array<{
   name: string;
@@ -109,11 +118,17 @@ export function searchLocalDiscoverableTools(query: string, limit = 5): Array<{
   inputSchema: Record<string, unknown>;
   source: 'extension-local';
 }> {
-  const tokens = query.toLowerCase().split(/[^a-z0-9_]+/).filter((t) => t.length >= 2);
+  const rawTokens = query.toLowerCase().split(/[^a-z0-9_]+/).filter((t) => t.length >= 2);
+  const hasReadIntent = rawTokens.some((t) => READ_INTENT_WORDS.has(t));
+  const tokens = new Set<string>(rawTokens);
+  for (const tok of rawTokens) {
+    const syns = QUERY_SYNONYMS[tok];
+    if (syns) for (const s of syns) tokens.add(s);
+  }
   const normQuery = query.trim().toLowerCase();
   const scored: Array<{ score: number; tool: { name: string; description: string; inputSchema: Record<string, unknown> } }> = [];
   for (const tool of collectSearchableExtensionTools()) {
-    if (tokens.length === 0) continue;
+    if (tokens.size === 0) continue;
     const nameLower = tool.name.toLowerCase();
     const nameSegments = new Set(nameLower.split('_').filter(Boolean));
     const descLower = tool.description.toLowerCase();
@@ -125,6 +140,7 @@ export function searchLocalDiscoverableTools(query: string, limit = 5): Array<{
       else if (nameLower.includes(tok)) score += 3;
       else if (descLower.includes(tok)) score += 1;
     }
+    if (score >= 3 && hasReadIntent && READ_TOOL_SEGMENT_RE.test(nameLower)) score += 2;
     if (score >= 3) scored.push({ score, tool });
   }
   scored.sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name));

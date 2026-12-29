@@ -38,6 +38,7 @@ const HARVEST_TOOLS = toolsWithCategory('harvest');
 /** Hard cap on the harvested snippet (chars) and on records per turn. */
 const MAX_HARVEST_SNIPPET = 250;
 const MAX_HARVEST_PER_TURN = 12;
+const DOC_EXT_RE = /\.(?:md|markdown|json|ya?ml|txt)$/i;
 
 /** First meaningful lines of a result, preferring error/failure/symbol lines. */
 export function summarizeToolFinding(result: unknown): string {
@@ -120,6 +121,7 @@ export class ToolActivityDigest {
   /** SA4E-445 item 5 — persist a <=250 char summary of a SUCCESSFUL finding. */
   private harvest(toolName: string, result: unknown, filePath?: string): void {
     if (!this.sessionId || !HARVEST_TOOLS.has(toolName) || this.harvested >= MAX_HARVEST_PER_TURN) return;
+    if (toolName === 'read' && filePath && DOC_EXT_RE.test(filePath)) return;
     const summary = summarizeToolFinding(result);
     if (!summary) return;
     this.harvested++;

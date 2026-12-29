@@ -27,7 +27,7 @@ export function buildInterruptedSummaryPrompt(
 ): string {
   const store = sessionId ? getOrCreateEvidenceStore(sessionId, workspaceRoot) : undefined;
   const records = store ? store.getEvidence() : [];
-  if (records.length > 0) {
+  if (selectReportableEvidence(records).length > 0) {
     return buildFinalSynthesisPrompt(records, originalTask);
   }
   const anchor = taskAnchorLine(originalTask);

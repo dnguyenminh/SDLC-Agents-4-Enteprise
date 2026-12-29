@@ -94,8 +94,9 @@ function deepCompactionFactories(p: HostResourceLoaderParams, preamble?: string)
 }
 
 function declarativeLoopExtensions(p: HostResourceLoaderParams): unknown[] {
-  const checks = p.opts.checks;
-  if (!checks || checks.length === 0) return [];
+  const checks = p.opts.checks ?? [];
+  const hasEpisodicTarget = Boolean(p.opts.workspaceRoot && p.opts.tabId);
+  if (checks.length === 0 && !hasEpisodicTarget) return [];
   return [createDeclarativeLoopExtension({
     requiredChecks: checks,
     maxAdjustRetries: p.opts.maxLoopAdjustRetries,

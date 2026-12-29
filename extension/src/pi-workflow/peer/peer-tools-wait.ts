@@ -40,6 +40,12 @@ function waitAnswer(bus: PeerBus, taskId: string, callerTabId: string, res: Send
   if (res.state === 'running' || res.state === 'queued') {
     return { taskId, state: status.state, note: 'still running — the consolidated summary also arrives automatically; end your turn or call peer_wait again' };
   }
+  if (status.state === 'failed' || status.state === 'cancelled') {
+    return {
+      ...status,
+      note: 'TERMINAL FAILURE — do NOT call peer_wait on this taskId again. Close/skip this worker, spawn with forceNew: true if appropriate, or report the blocker to the user.',
+    };
+  }
   return status.reply !== undefined && status.state === 'completed'
     ? { ...status, reply: wrapPeerReply(status.toTabId, status.reply) }
     : status;

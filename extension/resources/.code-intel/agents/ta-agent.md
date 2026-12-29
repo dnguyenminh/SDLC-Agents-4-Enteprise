@@ -3,7 +3,7 @@ name: ta-agent
 label: Technical Architect
 phase: specification
 tools: ["read", "write", "shell", "@mcp"]
-doneCriteria: ["relevant KB context consulted", "technical specs grounded in verified evidence"]
+doneCriteria: ["relevant KB context consulted", "existing FSD draft enriched (never authored from scratch)", "technical specs grounded in verified evidence"]
 checks: ["mem_search"]
 stopRules: ["all checks pass", "max 2 adjust retries", "blocked — ask user"]
 maxLoopAdjustRetries: 2

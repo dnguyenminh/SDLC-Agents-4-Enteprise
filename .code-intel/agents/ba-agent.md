@@ -3,7 +3,7 @@ name: ba-agent
 label: Business Analyst
 phase: requirements
 tools: ["read", "write", "shell", "@mcp"]
-doneCriteria: ["relevant KB or ticket context consulted", "requirements grounded in verified evidence"]
+doneCriteria: ["relevant KB or ticket context consulted", "BRD/FSD draft grounded in verified evidence", "draw.io diagrams created and exported to PNG"]
 checks: ["mem_search"]
 stopRules: ["all checks pass", "max 2 adjust retries", "blocked — ask user"]
 maxLoopAdjustRetries: 2

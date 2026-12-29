@@ -150,11 +150,10 @@ export function prepareSingleSpawn(
   if (!p.forceNew) {
     const existing = bus.deps.registry.findIdleChild(callerTabId, role);
     if (existing) {
-      // Reuse the existing tab — send task via peer_send instead of creating new tab
-      const claim = claimSingleScope(callerTabId, { scope: p.scope, attempt: p.attempt, role, title, task: p.task });
-      if (!claim.ok) return { ok: false, result: textResult({ error: { code: 'PEER_015', message: claim.reason } }) };
-      const plan = { runId: claim.runId, workspaceRoot: guards.workspaceRoot, title };
-      // Mark params to indicate reuse so executeSpawnTab can route to peer_send
+      // Reuse the existing idle tab WITHOUT claiming a new ghost `spawning`
+      // scope row (tabId='') that would linger forever and block future spawns
+      // with PEER_015 DUPLICATE_SCOPE.
+      const plan = { runId: '', workspaceRoot: guards.workspaceRoot, title };
       return {
         ok: true,
         params: { ...p, role: p.role, _reuseTabId: existing.tabId },

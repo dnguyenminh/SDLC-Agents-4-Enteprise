@@ -131,4 +131,19 @@ Verifies releases using real commands only.
       missing: [],
     });
   });
+
+  it('keeps peer_* delegation tools for the real sm-agent.md frontmatter', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const smMd = fs.readFileSync(path.resolve(__dirname, '../../../../../.code-intel/agents/sm-agent.md'), 'utf8');
+    const spec = parseAgentMarkdown(smMd);
+    expect(spec.delegation).toBe(true);
+    expect(spec.tools).toContain('peer');
+    const filtered = filterLoadoutByDeclaredTools(
+      ['read', 'write', 'sandbox_exec', 'find_tools', 'execute_dynamic_tool', 'peer_spawn_tab', 'peer_spawn_parallel', 'peer_wait', 'peer_list'],
+      spec.tools,
+      spec.delegation,
+    );
+    expect(filtered).toEqual(expect.arrayContaining(['peer_spawn_tab', 'peer_spawn_parallel', 'peer_wait', 'peer_list']));
+  });
 });

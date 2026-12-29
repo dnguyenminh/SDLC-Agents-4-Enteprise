@@ -88,37 +88,45 @@ const TRANSPORT_ERROR_RE = /fetch failed|ECONNREFUSED|ECONNRESET|ETIMEDOUT|socke
 const TOOL_NOT_FOUND_RE = /HTTP 404\b|Tool .+ not found/i;
 const WRAPPER_NOT_FOUND_RE = /Tool execute_dynamic_tool not found|unknown tool[: ]+execute_dynamic_tool/i;
 const MODULE_NOT_READY_RE = /HTTP 503\b|MODULE_NOT_READY|unavailable: module/i;
+const RBAC_DENIED_RE = /\bFORBIDDEN\b|RBAC_[A-Z0-9_]+|POLICY_HIDDEN|POLICY_ERROR|Access denied/i;
 
 /** The result of a thrown bridge/MCP error (was a SILENT denial — no isError). */
 export function bridgeErrorResult(toolName: string, errorMessage: string) {
   const isTransport = TRANSPORT_ERROR_RE.test(errorMessage);
-  const isModuleNotReady = !isTransport && MODULE_NOT_READY_RE.test(errorMessage);
-  const isMissingTool = !isTransport && !isModuleNotReady && (
+  const isRbacDenied = !isTransport && RBAC_DENIED_RE.test(errorMessage);
+  const isModuleNotReady = !isTransport && !isRbacDenied && MODULE_NOT_READY_RE.test(errorMessage);
+  const isMissingTool = !isTransport && !isRbacDenied && !isModuleNotReady && (
     toolName === 'execute_dynamic_tool'
       ? WRAPPER_NOT_FOUND_RE.test(errorMessage)
       : TOOL_NOT_FOUND_RE.test(errorMessage)
   );
   const why = isTransport
     ? 'the HTTP connection to the code-intel MCP server dropped or the server is unreachable'
-    : isModuleNotReady
-      ? `the backend module owning '${toolName}' is not ready (initializing, stopped, or errored)`
-      : isMissingTool
-        ? `the MCP server does not have a registered handler for '${toolName}' (possible startup/reload race or version mismatch)`
-        : 'the MCP bridge call failed (error from the tool or transport)';
+    : isRbacDenied
+      ? `access denied by backend RBAC/policy for '${toolName}'`
+      : isModuleNotReady
+        ? `the backend module owning '${toolName}' is not ready (initializing, stopped, or errored)`
+        : isMissingTool
+          ? `the MCP server does not have a registered handler for '${toolName}' (possible startup/reload race or version mismatch)`
+          : 'the MCP bridge call failed (error from the tool or transport)';
   const nextStep = isTransport
     ? 'do NOT retry in a loop or tweak tool parameters — report that the MCP server connection is down and check server health.'
-    : isModuleNotReady
-      ? 'do NOT tweak tool parameters or spam retries — wait for the backend module to finish initializing or check backend logs for module errors.'
-      : isMissingTool
-        ? 'do NOT tweak tool parameters or retry in a loop — check that the backend server has registered this tool and restart/reload if needed.'
-        : 'check the tool name/parameters and retry once; if the error persists, report it instead of looping.';
+    : isRbacDenied
+      ? 'do NOT retry this tool — the current user lacks MCP_ACCESS or tool permission. Ask an admin to grant access in Admin Portal → RBAC, or use an allowed local tool.'
+      : isModuleNotReady
+        ? 'do NOT tweak tool parameters or spam retries — wait for the backend module to finish initializing or check backend logs for module errors.'
+        : isMissingTool
+          ? 'do NOT tweak tool parameters or retry in a loop — check that the backend server has registered this tool and restart/reload if needed.'
+          : 'check the tool name/parameters and retry once; if the error persists, report it instead of looping.';
   const code = isTransport
     ? 'mcp_transport_error'
-    : isModuleNotReady
-      ? 'mcp_module_not_ready'
-      : isMissingTool
-        ? 'mcp_tool_not_found'
-        : 'mcp_error';
+    : isRbacDenied
+      ? 'mcp_rbac_denied'
+      : isModuleNotReady
+        ? 'mcp_module_not_ready'
+        : isMissingTool
+          ? 'mcp_tool_not_found'
+          : 'mcp_error';
   return {
     isError: true,
     content: [{ type: 'text' as const, text: formatDenial({

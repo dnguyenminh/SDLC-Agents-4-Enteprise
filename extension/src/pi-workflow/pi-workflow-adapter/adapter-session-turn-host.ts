@@ -6,6 +6,8 @@
  * fail closed (the legacy path reports PI_CREDENTIALS_MISSING); the keyless
  * local endpoints proceed (the session host seeds the keyless gateway auth).
  */
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import type { PipelineState } from '../types/pi-workflow-state.js';
 import type { ChatExtToWebviewMessage } from '../../chat-panel/message-protocol';
 import type { SessionHost, SessionHostOptions } from '../session-host/types.js';
@@ -13,7 +15,20 @@ import { providerRequiresApiKey, buildCredentialResolver, readProviderTurnConfig
 import { peerApprovalGateOrUndefined } from '../peer/runtime.js';
 import { getAgentPersonaDigestSync } from '../peer/agent-persona-digest.js';
 import { CONTEXT_TIER_128K } from '../session-host/window-scaling-policy.js';
+import { parseAgentMarkdown, type DeclarativeAgentSpec } from '../../pi-agent/declarative-agent-spec.js';
 import type { SessionTurnCtx } from './adapter-session-turn-types.js';
+
+function loadAgentSpecFallback(workspaceRoot: string | undefined, role: string): DeclarativeAgentSpec | undefined {
+  if (!workspaceRoot || !role) return undefined;
+  const safe = role.replace(/[^A-Za-z0-9_.-]/g, '');
+  if (!safe) return undefined;
+  const file = path.join(workspaceRoot, '.code-intel', 'agents', safe.endsWith('.md') ? safe : `${safe}.md`);
+  try {
+    return fs.existsSync(file) ? parseAgentMarkdown(fs.readFileSync(file, 'utf8')) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** The provider configuration of ONE turn (shared config read + credentials). */
 export interface TurnProviderConfig {
@@ -53,6 +68,9 @@ function workingStatusSink(ctx: SessionTurnCtx, tabId: string): (working: boolea
 function loopTelemetrySink(ctx: SessionTurnCtx, tabId: string): (event: import('../session-host/declarative-loop-extension.js').LoopTelemetryEvent) => void {
   return (event) => {
     const activeAgent = ctx.activeAgents?.get(tabId);
+    const specFallback = (!activeAgent?.checks || !activeAgent?.doneCriteria)
+      ? loadAgentSpecFallback(ctx.workspaceRoot, activeAgent?.agentId || 'sm-agent')
+      : undefined;
     ctx.onEvent({
       type: 'chat:loopState',
       tabId,
@@ -63,8 +81,8 @@ function loopTelemetrySink(ctx: SessionTurnCtx, tabId: string): (event: import('
       episodicEvents: event.episodicEvents,
       done: event.done,
       missing: [...event.missing],
-      checks: [...(activeAgent?.checks ?? [])],
-      doneCriteria: [...(activeAgent?.doneCriteria ?? [])],
+      checks: [...(activeAgent?.checks ?? specFallback?.checks ?? [])],
+      doneCriteria: [...(activeAgent?.doneCriteria ?? specFallback?.doneCriteria ?? [])],
     } as ChatExtToWebviewMessage);
   };
 }
@@ -105,6 +123,16 @@ export function turnHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, st
 function baseHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: PipelineState, role: string, tabId: string, chatInput?: string): SessionHostOptions & { tabId: string } {
   const activeAgent = ctx.activeAgents?.get(tabId);
   const effectiveRole = activeAgent?.agentId || role || 'sm-agent';
+  const specFallback = (!activeAgent || !activeAgent.checks || !activeAgent.declaredTools)
+    ? loadAgentSpecFallback(ctx.workspaceRoot, effectiveRole)
+    : undefined;
+  const declaredTools = activeAgent?.declaredTools ?? (specFallback?.tools ? [...specFallback.tools] : undefined);
+  const delegation = activeAgent?.delegation ?? specFallback?.delegation;
+  const accessMode = activeAgent?.accessMode ?? specFallback?.accessMode;
+  const doneCriteria = activeAgent?.doneCriteria ?? (specFallback?.doneCriteria ? [...specFallback.doneCriteria] : undefined);
+  const checks = activeAgent?.checks ?? (specFallback?.checks ? [...specFallback.checks] : undefined);
+  const stopRules = activeAgent?.stopRules ?? (specFallback?.stopRules ? [...specFallback.stopRules] : undefined);
+  const maxLoopAdjustRetries = activeAgent?.maxLoopAdjustRetries ?? specFallback?.maxLoopAdjustRetries;
   const digestPersona = ctx.workspaceRoot ? getAgentPersonaDigestSync(ctx.workspaceRoot, effectiveRole)?.digest : undefined;
   const personaBody = digestPersona ?? activeAgent?.personaBody;
   return {
@@ -117,13 +145,13 @@ function baseHostOptions(ctx: SessionTurnCtx, cfg: TurnProviderConfig, state: Pi
     role,
     ...(personaBody ? { personaBody } : {}),
     ...(activeAgent?.agentId ? { activeAgentId: activeAgent.agentId } : {}),
-    ...(activeAgent?.declaredTools ? { declaredTools: activeAgent.declaredTools } : {}),
-    ...(activeAgent?.delegation !== undefined ? { delegation: activeAgent.delegation } : {}),
-    ...(activeAgent?.accessMode ? { accessMode: activeAgent.accessMode } : {}),
-    ...(activeAgent?.doneCriteria ? { doneCriteria: activeAgent.doneCriteria } : {}),
-    ...(activeAgent?.checks ? { checks: activeAgent.checks } : {}),
-    ...(activeAgent?.stopRules ? { stopRules: activeAgent.stopRules } : {}),
-    ...(activeAgent?.maxLoopAdjustRetries !== undefined ? { maxLoopAdjustRetries: activeAgent.maxLoopAdjustRetries } : {}),
+    ...(declaredTools ? { declaredTools } : {}),
+    ...(delegation !== undefined ? { delegation } : {}),
+    ...(accessMode ? { accessMode } : {}),
+    ...(doneCriteria ? { doneCriteria } : {}),
+    ...(checks ? { checks } : {}),
+    ...(stopRules ? { stopRules } : {}),
+    ...(maxLoopAdjustRetries !== undefined ? { maxLoopAdjustRetries } : {}),
     phase: state.currentPhase,
     phaseScoped: state.phaseScoped === true, // SA4E-445 WP3c: only an EXPLICIT phase is phase-scoped
     nCtxDetected: ctx.getDetectedContextWindow(),

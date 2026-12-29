@@ -131,7 +131,8 @@ export function recordPassedCheckTokens(
 /** Register the declarative loop check handlers onto a Pi ExtensionAPI. */
 export function registerDeclarativeLoop(pi: ExtensionAPI, opts: DeclarativeLoopOptions): void {
   const required = opts.requiredChecks.map((c) => c.trim()).filter(Boolean);
-  if (required.length === 0) return;
+  const episodicEnabled = Boolean(opts.workspaceRoot && opts.sessionId);
+  if (required.length === 0 && !episodicEnabled) return;
   const maxRetries = Math.max(0, opts.maxAdjustRetries ?? DEFAULT_MAX_LOOP_ADJUST_RETRIES);
   const passed = new Set<string>();
   const sources = new Set<string>();
@@ -170,17 +171,23 @@ export function registerDeclarativeLoop(pi: ExtensionAPI, opts: DeclarativeLoopO
   pi.on('agent_end', () => {
     const elapsedMs = turnStartMs === undefined ? 0 : Math.max(0, Date.now() - turnStartMs);
     const secs = (elapsedMs / 1000).toFixed(1);
-    const verdict = evaluateLoopCompletion(required, [...passed]);
+    const verdict = required.length === 0
+      ? { done: true, missing: [] as string[] }
+      : evaluateLoopCompletion(required, [...passed]);
     if (verdict.done || retries >= maxRetries) {
       recordEpisodic({
         kind: 'loop_outcome', ok: verdict.done, sources: sources.size, elapsedMs,
-        summary: verdict.done ? `verified (${sources.size} src, ${secs}s)` : `stopped missing: ${verdict.missing.join(', ')}`,
+        summary: required.length === 0
+          ? `completed (${sources.size} src, ${secs}s)`
+          : (verdict.done ? `verified (${sources.size} src, ${secs}s)` : `stopped missing: ${verdict.missing.join(', ')}`),
       });
       const episodicEvents = currentEpisodicCount();
       opts.onLoopTelemetry?.({ retry: retries, maxRetries, elapsedMs, sources: sources.size, episodicEvents, missing: verdict.missing, done: verdict.done });
-      opts.onWorkingStatus?.(false, verdict.done
-        ? `Loop verified · ${secs}s · ${sources.size} source(s)`
-        : `Loop stopped (${retries}/${maxRetries}) · ${secs}s · missing: ${verdict.missing.join(', ')}`);
+      if (required.length > 0) {
+        opts.onWorkingStatus?.(false, verdict.done
+          ? `Loop verified · ${secs}s · ${sources.size} source(s)`
+          : `Loop stopped (${retries}/${maxRetries}) · ${secs}s · missing: ${verdict.missing.join(', ')}`);
+      }
       passed.clear();
       sources.clear();
       retries = 0;

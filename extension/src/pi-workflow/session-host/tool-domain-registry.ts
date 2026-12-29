@@ -108,7 +108,8 @@ export function deriveAllowlistForDomain(tools: readonly string[], domain: ToolD
     const owned = getToolDomain(tool);
     return owned === domain || owned === 'discovery'
       || ((domain === 'kb' || domain === 'shell' || domain === 'peer') && tool === 'ls')
-      || ((domain === 'shell' || domain === 'peer') && tool === 'read');
+      || ((domain === 'shell' || domain === 'peer') && tool === 'read')
+      || (domain === 'peer' && (tool === 'mem_search' || tool === 'grep' || tool === 'find'));
   });
 }
 

@@ -21,7 +21,14 @@ export function failTask(bus: PeerBus, taskId: string, tabId: string, err: unkno
     : peerError('PEER_003', PEER_MESSAGES.PEER_003(tabId, reason), details);
   // Fix 2 (SA4E-369 review): a one-shot failure event log has no duration —
   // Date.now() as `durationMs` was meaningless; it is a terminal timestamp.
-  logger.warn('peer task failed', { taskId, code: error.code, tabId, failureCategory: category, endedAt: new Date().toISOString() });
+  logger.warn('peer task failed', {
+    taskId,
+    code: error.code,
+    tabId,
+    failureCategory: category,
+    rawPreview: redactRawForLog(raw),
+    endedAt: new Date().toISOString(),
+  });
   bus.deps.tasks.setFailed(taskId, error);
   recordFailureMarker(bus, taskId, tabId, error.code);
   // AC4: the receiving tab's transcript shows the failed turn (curated copy
@@ -77,6 +84,12 @@ const SECRET_PATTERNS: RegExp[] = [
   /\bsecret\b/i,
   /[0-9a-fA-F]{32,}/, // hex material ≥32 chars (digests / hashed credentials)
 ];
+
+function redactRawForLog(raw: string): string {
+  const firstLine = (raw.split('\n')[0] ?? '').slice(0, 300);
+  if (SECRET_PATTERNS.some((p) => p.test(firstLine))) return '[REDACTED — matched SECRET_PATTERNS]';
+  return firstLine;
+}
 
 /** Governance-shaped rejections carry allowlisted PI_* / governance prefixes or circuit-breaker trips. */
 function isGovernanceRejection(raw: string): boolean {
