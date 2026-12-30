@@ -131,13 +131,13 @@ describe('local-discovery-tools — ranking, limits, and RBAC summary', () => {
       inputSchema: { type: 'object', properties: {} },
       execute: async () => ({}),
     });
-    const locals = searchLocalDiscoverableTools('list files in directory and read markdown ticket', 5);
+    const locals = searchLocalDiscoverableTools('list files in directory and read markdown document', 5);
     expect(locals.map((t) => t.name)).not.toContain('design_gate_list_rules');
     expect(locals.map((t) => t.name)).not.toContain('ide_list_sessions');
     expect(locals.map((t) => t.name)).not.toContain('alpha_list_items');
 
     const backendTools = [{ name: 'backend_doc_reader', score: 0.61 }, { name: 'backend_dir_lister', score: 0.55 }];
-    const merged = mergeLocalToolsIntoFindResult('list files in directory and read markdown ticket', {
+    const merged = mergeLocalToolsIntoFindResult('list files in directory and read markdown document', {
       tools: backendTools,
     }, 5) as { tools: Array<{ name: string }> };
     expect(merged.tools.map((t) => t.name)).toEqual(['backend_doc_reader', 'backend_dir_lister']);

@@ -110,6 +110,20 @@ const ALLOWLIST = new Map([
   // line is tar >= 8.0.0, which still breaks the node-gyp/tree-sitter build.
   [ 'GHSA-5qxq-cgm8-6j7r', tarAllowlist() ],
   [ 'GHSA-343g-5v7x-x325', tarAllowlist() ],
+  // Additional tar 7.5.x advisories published upstream after the SA4E-449 batch.
+  // Same un-fixable-tar-7.5.x rationale: fix line is tar >= 8.0.0, which still
+  // breaks the node-gyp/tree-sitter native build in the Docker production image.
+  [ 'GHSA-hjrx-998g-jwmr', tarAllowlist() ],
+  [ 'GHSA-9pfw-68pj-348w', tarAllowlist() ],
+  [ 'GHSA-2h56-6pjq-xv8m', tarAllowlist() ],
+  [ 'GHSA-5vw7-xqq4-x9hg', tarAllowlist() ],
+  [ 'GHSA-5mp5-f8vr-fwgg', tarAllowlist() ],
+  [ 'GHSA-qm2x-gh7j-rqqf', tarAllowlist() ],
+  [ 'GHSA-8282-h5g3-523j', tarAllowlist() ],
+  [ 'GHSA-844h-fxvq-x544', tarAllowlist() ],
+  [ 'GHSA-p4w4-63wp-74wq', tarAllowlist() ],
+  [ 'GHSA-fv35-hr65-fh5c', tarAllowlist() ],
+  [ 'GHSA-q375-c72j-q2hj', tarAllowlist() ],
   // domutils (<=4.0.2) & css-what (<=8.0.0) — transitive via htmlparser2/css-select
   // -> linkedom -> defuddle -> pi-web-access. Upstream reports "No fix available".
   [ 'GHSA-42h4-gpjh-8xhf', domutilsAllowlist() ],
