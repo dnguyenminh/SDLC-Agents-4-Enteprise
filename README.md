@@ -17,7 +17,7 @@ npx sdlc-agent-4-enterprise-server
 ```bash
 cd extension
 npm ci && npm run esbuild && npx vsce package --no-dependencies
-kiro --install-extension sdlc-agents-4-enterprise-1.56.1.vsix
+kiro --install-extension sdlc-agents-4-enterprise-1.56.2.vsix
 ```
 
 ### 3. Use
@@ -25,6 +25,15 @@ kiro --install-extension sdlc-agents-4-enterprise-1.56.1.vsix
 @sm-agent KSA-14              -> Full SDLC pipeline
 @sm-agent KSA-14 status      -> Check progress
 ```
+
+## What's New in 1.56.2 (2026-12-31)
+
+- **Admin Migrations Console guards** — `VectorDrainExecutor` (`v467-vector-drain`), `BacklogExecutor` (`b468-backlog-drain`, incl. `stateFingerprint`), and `vector-state.ts` (`v467-vector-migrate`) now probe `information_schema` before querying so bare/partial schemas report `not-applied` instead of `LEDGER_UNREADABLE`; `rollbackApply` clamps `changes` with `Math.max(0, ...)`.
+- **MCP Servers Edit / Add & secret preservation** — fixed `Args` input (`argsText` in both Add & Edit forms, persisting empty `[]`/`{}`), fixed `stdio` ↔ `httpStream`/`sse` transport type switches (`command: null`/`url: null`), added `McpSecretPreserve` so `PUT` never overwrites masked `***` credentials on both `/api/admin/mcp/servers/:id` and `/api/mcp-servers/:name`, fixed `restartMcpServer` key lookup (`row.name`), and checked `full.disabled` on `reconnectAfterUpdate`.
+- **NVIDIA NIM LLM provider (`nvidia`)** — added `nvidia` (`https://integrate.api.nvidia.com/v1`) across `LLMProvider`, `LLMService`, `config-llm.ts`, `enrichment.ts`, and Admin Portal UI (`Configuration → LLM`), with static NIM model presets and live `/models` refresh.
+- **LLM Configuration & Admin security hardening** — `config-llm.ts` now resolves the real saved API key via `resolveLlmApiKey()` for `/llm/models` and `/llm/test` (never returning it to the client), guards `JSON.parse` on upstream errors, and strips trailing `/` (also in `OpenAIAdapter`/`OllamaAdapter`); masked secrets on `/api/admin/config/*/reset` responses; clamped `/api/admin/audit` pagination; validated merged DB `baseUrl` in `llm-config.ts`; eliminated provider-switch `PATCH` race and `NaN` blur errors in Admin UI.
+- **Harness fixes (`SA4E-489`)** — improved `sm-agent` delegation & `ba`/`ta` specs, fixed peer reuse deadlock, refined `find_tools` discovery ranking (synonyms + read-intent boost), clearer RBAC denial errors, episodic fallback & doc evidence filtering (`f855ab63`).
+- **CI & Supply-Chain green (7/7 + Docker)** — aligned backend/extension/integration/E2E test fixtures with `SA4E-487/488/489`, dropped synonym token `'ticket'` from stopword test, and allowlisted 11 new upstream `tar` `7.5.x` GHSAs in `scripts/audit-gate.mjs` (`CI — Build & Test` `52833481397` 7/7 PASS, multi-arch backend Docker `52796168277` PASS).
 
 ## What's New in 1.56.1 (SA4E-488, SA4E-489)
 
@@ -74,6 +83,13 @@ MIT
 ---
 
 ## Changelog
+
+### v1.56.2 (2026-12-31)
+- **Admin Migrations Console (`0e348327`)** — guarded `VectorDrainExecutor`, `BacklogExecutor` (`verify` + `stateFingerprint`), and `vector-state.ts` against missing prerequisite columns/tables (`not-applied` instead of `LEDGER_UNREADABLE`); clamped `VectorExecutor.rollbackApply` `changes` to `>= 0`.
+- **MCP Servers CRUD & Secret Preservation (`0e348327`)** — added `McpSecretPreserve.ts` (+4 regression tests) to restore masked `***` values on `PUT` for `env`, `headers`, `args`, and `url` (only when URL target matches); fixed `Args` editing (`argsText` in Add & Edit forms), explicit `null` clearing on `stdio` ↔ `httpStream`/`sse` switch, `restartMcpServer` using `row.name`, and `reconnectAfterUpdate` checking `full.disabled`.
+- **NVIDIA NIM Provider & LLM Config (`0e348327`)** — added `nvidia` OpenAI-compatible provider (`https://integrate.api.nvidia.com/v1`), fixed `resolveLlmApiKey()` for `/llm/models` and `/llm/test`, guarded `JSON.parse` on upstream errors, stripped trailing `/` in `config-llm.ts`/`OpenAIAdapter`/`OllamaAdapter`, masked secrets on config reset routes, clamped `/api/admin/audit` pagination, validated merged DB `baseUrl` in `llm-config.ts`, unified `PROVIDER_DEFAULTS`, sequential `switchLlmProvider()`, and guarded `NaN` on numeric blur.
+- **Harness Fixes — `SA4E-489` (`f855ab63`)** — updated `sm-agent`/`ba-agent`/`ta-agent` delegation instructions, fixed peer reuse deadlock (`peer-tools-wait.ts`, `spawn-single-setup.ts`, `dispatch-failure.ts`), added discovery synonyms & read-intent ranking boost, improved RBAC denial errors, episodic fallback, and doc evidence filtering.
+- **CI & Supply-Chain (`356e7bbe`, `70813d75`, `aa91c8c5`)** — aligned backend, extension, integration, and E2E API test suites with `SA4E-487/488/489`, updated stopword test query (`ticket` → `document`), and allowlisted 11 newly published `tar` `7.5.x` advisories in `scripts/audit-gate.mjs`. Verified: `CI — Build & Test` (`52833481397`) **7/7 PASS**, Docker image (`52796168277`) **PASS**.
 
 ### v1.56.0 (2026-12-12)
 **SA4E-445 — Real-LLM E2E Pre-UAT Gate: vòng 6 (5 trụ cột 16K) + vòng 6.1 (2 nhóm defect code thật)**

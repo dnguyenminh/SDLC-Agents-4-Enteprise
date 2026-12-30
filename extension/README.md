@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.56.1-blue?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/version-1.56.2-blue?style=for-the-badge" alt="Version">
   <img src="https://img.shields.io/badge/license-MIT-green?style=for-the-badge" alt="License">
   <img src="https://img.shields.io/badge/agents-9-purple?style=for-the-badge" alt="Agents">
   <img src="https://img.shields.io/badge/KB_Panels-5-orange?style=for-the-badge" alt="KB Panels">
@@ -48,10 +48,10 @@ npm run esbuild
 npx vsce package --no-dependencies
 
 # Install into Kiro
-kiro --install-extension sdlc-agents-4-enterprise-1.56.1.vsix
+kiro --install-extension sdlc-agents-4-enterprise-1.56.2.vsix
 
 # Or VS Code
-code --install-extension sdlc-agents-4-enterprise-1.56.1.vsix
+code --install-extension sdlc-agents-4-enterprise-1.56.2.vsix
 ```
 
 3. **Verify connection**: Command Palette → "SDLC Agents: Settings" → Server Settings → Test Connection
@@ -244,6 +244,11 @@ MIT
 ---
 
 ## Changelog
+
+### v1.56.2 (2026-12-31)
+- **Harness Fixes — `SA4E-489` (`f855ab63`)** — updated `sm-agent`/`ba-agent`/`ta-agent` delegation specs (and synced `extension/resources/.sdlc-checksums.json`), fixed peer reuse deadlock (`peer-tools-wait.ts`, `spawn-single-setup.ts`, `dispatch-failure.ts`), added discovery synonyms & read-intent boost in `local-discovery-tools.ts`, improved RBAC denial errors (`bridge-denials.ts`), episodic fallback, and doc evidence filtering (`declarative-loop-extension.ts`, `turn-tool-digest.ts`, `adapter-session-turn-host.ts`).
+- **Backend / Admin Companion (`0e348327`)** — Admin Migrations Console guards, MCP Edit/Add `argsText` + type-switch + `***` secret preservation, **NVIDIA NIM (`nvidia`)** LLM provider, LLM config API key resolution & security hardening.
+- **CI Alignment (`356e7bbe`, `aa91c8c5`)** — aligned 22 extension test suites with `SA4E-487/488/489`, dropped `'ticket'` synonym token from stopword test in `local-discovery-tools.test.ts` → **CI — Build & Test 7/7 PASS (`52833481397`)**.
 
 ### v1.56.0 (2026-12-12)
 **SA4E-445 — Real-LLM E2E Pre-UAT Gate: vòng 6 (5 trụ cột 16K) + vòng 6.1 (2 nhóm defect code thật)**
