@@ -15,7 +15,8 @@ export function toOpenAiMessage(m: LLMMessage): Record<string, unknown> {
 
 export class OpenAIAdapter implements LLMAdapter {
   async complete(messages: LLMMessage[], config: LLMConfig): Promise<LLMResponse> {
-    const url = `${config.baseUrl}/chat/completions`;
+    const base = config.baseUrl.replace(/\/+$/, '');
+    const url = `${base}/chat/completions`;
     const body: Record<string, any> = {
       model: config.model,
       messages: messages.map(toOpenAiMessage),
@@ -47,7 +48,8 @@ export class OpenAIAdapter implements LLMAdapter {
     try {
       const headers: Record<string, string> = {};
       if (config.apiKey) headers['Authorization'] = `Bearer ${config.apiKey}`;
-      const res = await fetch(`${config.baseUrl}/models`, { headers, signal: AbortSignal.timeout(3000) });
+      const base = config.baseUrl.replace(/\/+$/, '');
+      const res = await fetch(`${base}/models`, { headers, signal: AbortSignal.timeout(3000) });
       return res.ok;
     } catch { return false; }
   }

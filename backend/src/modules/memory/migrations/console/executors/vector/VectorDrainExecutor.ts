@@ -4,7 +4,7 @@
  * the REINDEX after the drain is not interrupted.
  */
 import type {
-  ApplyResult, ExecContext, JobSink, MigrationExecutor, PlanEffects, VerifyResult,
+  ApplyResult, ExecContext, JobSink, MigrationExecutor, PlanEffects, PgQueryClient, VerifyResult,
 } from '../../models/ExecutorContract.js';
 import type { MigrationStatus } from '../../models/MigrationStatus.js';
 import { buildEffects, fingerprintOf, requireConnection } from '../support/effects.js';
@@ -12,10 +12,25 @@ import { resolveDrainOptions, runVectorDrain } from './drain/drain-run.js';
 import { countCandidates, countStaleVectorRows } from './drain/drain-tasks.js';
 import { sinkLogger, vectorPreflight, withVectorLock } from './vector-context.js';
 
-/** Candidate counts + stale rows (cheap, READ ONLY). */
+/** True when `pending_tasks` and `knowledge_vectors` carry the drain columns (v467-vector-migrate prereq). */
+async function drainSchemaReady(client: PgQueryClient): Promise<boolean> {
+  const res = await client.query(
+    `SELECT COUNT(*)::int AS c FROM information_schema.columns
+      WHERE table_schema = current_schema()
+        AND ((table_name = 'pending_tasks' AND column_name IN ('content_hash', 'next_attempt_at'))
+          OR (table_name = 'knowledge_vectors' AND column_name = 'needs_reindex'))`,
+  );
+  return Number(res.rows[0]?.c ?? 0) === 3;
+}
+
+/** Candidate counts + stale rows (cheap, READ ONLY; never crashes when prereq columns are absent). */
 async function drainState(ctx: ExecContext) {
-  const conn = { client: requireConnection(ctx) };
-  return { candidates: await countCandidates(conn), staleRows: await countStaleVectorRows(conn) };
+  const client = requireConnection(ctx);
+  if (!(await drainSchemaReady(client))) {
+    return { schemaReady: false, candidates: { all: 0, stale: 0 }, staleRows: 0 };
+  }
+  const conn = { client };
+  return { schemaReady: true, candidates: await countCandidates(conn), staleRows: await countStaleVectorRows(conn) };
 }
 
 /** Executor of the vector drain. */
@@ -53,10 +68,10 @@ export class VectorDrainExecutor implements MigrationExecutor {
     return { changes: done, cancelled: ctx.signal.aborted, report };
   }
 
-  /** Verify: nothing left to drain in the default scope. */
+  /** Verify: schema ready and nothing left to drain in the default scope. */
   async verify(ctx: ExecContext): Promise<VerifyResult> {
     const state = await drainState(ctx);
-    const ok = state.candidates.all === 0;
+    const ok = state.schemaReady && state.candidates.all === 0;
     return { ok, status: ok ? 'applied' : 'not-applied', report: state };
   }
 
@@ -65,8 +80,9 @@ export class VectorDrainExecutor implements MigrationExecutor {
     return fingerprintOf(await drainState(ctx));
   }
 
-  /** Live status: applied when no candidate is pending. */
+  /** Live status: not-applied if prereq schema is missing, applied when no candidate is pending. */
   async status(ctx: ExecContext): Promise<MigrationStatus> {
-    return (await drainState(ctx)).candidates.all === 0 ? 'applied' : 'not-applied';
+    const state = await drainState(ctx);
+    return state.schemaReady && state.candidates.all === 0 ? 'applied' : 'not-applied';
   }
 }

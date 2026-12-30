@@ -66,7 +66,10 @@ export function createConfigRoutes(ctx: AdminContext): Hono {
     delete ctx.configOverrides[section];
     if (section === 'kbRag') await resetKbRag(user.username);
     await recordAudit(user.userId, user.username, 'CONFIG_RESET', 'config', section, JSON.stringify({ section, overridesCleared: overridesExisted }));
-    return c.json({ success: true, section, config: (await getEffectiveConfig(ctx))[section] });
+    const refreshed = await getEffectiveConfig(ctx);
+    if (refreshed.llm) refreshed.llm.apiKey = maskSecret(refreshed.llm.apiKey);
+    if (refreshed.auth) refreshed.auth.entraClientSecret = maskSecret(refreshed.auth.entraClientSecret);
+    return c.json({ success: true, section, config: refreshed[section] });
   });
 
   app.post('/api/admin/config/reset-all', async (c) => {
@@ -79,7 +82,10 @@ export function createConfigRoutes(ctx: AdminContext): Hono {
     for (const key of Object.keys(ctx.configOverrides)) delete ctx.configOverrides[key];
     await resetKbRag(user.username);
     await recordAudit(user.userId, user.username, 'CONFIG_RESET_ALL', 'config', undefined, JSON.stringify({ sectionsCleared: sections }));
-    return c.json({ success: true, config: await getEffectiveConfig(ctx) });
+    const refreshed = await getEffectiveConfig(ctx);
+    if (refreshed.llm) refreshed.llm.apiKey = maskSecret(refreshed.llm.apiKey);
+    if (refreshed.auth) refreshed.auth.entraClientSecret = maskSecret(refreshed.auth.entraClientSecret);
+    return c.json({ success: true, config: refreshed });
   });
 
   app.get('/api/admin/audit', async (c) => {
@@ -87,8 +93,8 @@ export function createConfigRoutes(ctx: AdminContext): Hono {
     if (user instanceof Response) return user;
     const permCheck = await ctx.requirePermission(c, user.userId, 'AUDIT_VIEW');
     if (permCheck instanceof Response) return permCheck;
-    const page = parseInt(c.req.query('page') || '1');
-    const pageSize = parseInt(c.req.query('pageSize') || '50');
+    const page = Math.max(1, parseInt(c.req.query('page') || '1', 10) || 1);
+    const pageSize = Math.min(200, Math.max(1, parseInt(c.req.query('pageSize') || '50', 10) || 50));
     const action = c.req.query('action') || undefined;
     const dateFrom = c.req.query('dateFrom') || undefined;
     const dateTo = c.req.query('dateTo') || undefined;

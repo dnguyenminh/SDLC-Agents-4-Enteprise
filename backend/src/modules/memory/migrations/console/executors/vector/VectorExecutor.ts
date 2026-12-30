@@ -70,7 +70,7 @@ export class VectorExecutor implements MigrationExecutor {
     const report = await withVectorLock(ctx, () => runVectorRollback(conn, { apply: true, engine, env: ctx.env }));
     sink.log(`rollback executed ${report.executed.length} statement(s), deleted ${report.deletedRows ?? 0} row(s)`);
     sink.progress(1, 1);
-    return { changes: Number(report.deletedRows ?? 0) + report.executed.length - 1, cancelled: false, report };
+    return { changes: Math.max(0, Number(report.deletedRows ?? 0) + report.executed.length - 1), cancelled: false, report };
   }
 
   /** Fingerprint of the provenance state. */

@@ -8,6 +8,7 @@ import type { DatabaseAdapter } from '../../../database/adapters/DatabaseAdapter
 import type { ServerConfig } from '../../../modules/orchestration/McpConfigService.js';
 import { McpServerConfigRepository } from '../../../modules/orchestration/McpServerConfigRepository.js';
 import { decodeStoredMcpConfig } from '../../../modules/orchestration/McpServerConfigValidator.js';
+import { preserveRedactedMcpSecrets } from '../../../modules/orchestration/McpSecretPreserve.js';
 import { addMcpLog } from './mcp.js';
 import type { AdminContext } from './context.js';
 import {
@@ -21,8 +22,8 @@ import {
 function mergeStoredConfig(body: any, existing: any): ServerConfig {
   const current = decodeStoredMcpConfig(existing);
   return {
-    url: body.url !== undefined ? body.url : current.url,
-    command: body.command !== undefined ? body.command : current.command,
+    url: body.url !== undefined ? (body.url || undefined) : current.url,
+    command: body.command !== undefined ? (body.command || undefined) : current.command,
     args: body.args !== undefined ? body.args : current.args,
     env: body.env !== undefined ? body.env : current.env,
   };
@@ -48,21 +49,22 @@ function isConfigChanged(body: any): boolean {
   return body.type !== undefined || body.command !== undefined || body.url !== undefined || body.args !== undefined || body.env !== undefined;
 }
 
-/** Load the target row and validate the merged config (SA4E-445 RES-02). */
+/** Load the target row, restore masked secrets, and validate the merged config (SA4E-445 RES-02). */
 async function loadUpdateTarget(
   c: any,
   adapter: DatabaseAdapter,
   serverId: string,
   body: any,
-): Promise<{ existing: any } | Response> {
+): Promise<{ existing: any; body: any } | Response> {
   const existing = await adapter.getAsync<any>('SELECT * FROM mcp_servers WHERE name = ? OR server_id = ?', [serverId, serverId]);
   if (!existing) return c.json({ error: `Server "${serverId}" not found` }, 404);
+  const restoredBody = preserveRedactedMcpSecrets(body, decodeStoredMcpConfig(existing));
   // SA4E-445 RES-02: validate the MERGED config (current row + patch) BEFORE
   // the UPDATE and before the immediate reconnect. NEW-08: the ASYNC layer
   // also resolves the hostname of a URL server.
-  const violation = await mcpConfigViolationAsync(mergeStoredConfig(body, existing));
+  const violation = await mcpConfigViolationAsync(mergeStoredConfig(restoredBody, existing));
   if (violation) return c.json({ error: violation }, 400);
-  return { existing };
+  return { existing, body: restoredBody };
 }
 
 /** Write the patched columns to the mcp_servers row. */
@@ -162,5 +164,5 @@ export async function handleUpdateMcpServer(ctx: AdminContext, c: any): Promise<
   const adapter = getDbAdapter();
   const target = await loadUpdateTarget(c, adapter, serverId, body);
   if (target instanceof Response) return target;
-  return applyMcpServerUpdate(ctx, c, adapter, target.existing, body, gate.user);
+  return applyMcpServerUpdate(ctx, c, adapter, target.existing, target.body, gate.user);
 }

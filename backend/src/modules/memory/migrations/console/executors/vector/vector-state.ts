@@ -21,24 +21,44 @@ async function schemaPresent(client: PgQueryClient): Promise<boolean> {
     `SELECT COUNT(*)::int AS c FROM information_schema.columns
       WHERE table_schema = current_schema() AND table_name = 'knowledge_vectors'
         AND column_name IN ('embedding', 'provenance_source')`);
-  return res.rows[0].c === 2;
+  return Number(res.rows[0]?.c ?? 0) === 2;
 }
 
-/** Legacy entries still to migrate. */
+/** Does a table (and optional column) exist in the current schema? */
+async function existsInSchema(client: PgQueryClient, table: string, column?: string): Promise<boolean> {
+  const res = column
+    ? await client.query(
+      `SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2`,
+      [table, column],
+    )
+    : await client.query(
+      `SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1`,
+      [table],
+    );
+  return (res.rowCount ?? res.rows.length) > 0;
+}
+
+/** Legacy entries still to migrate (0 if `knowledge_entries.vector` is absent). */
 async function pendingRows(client: PgQueryClient, schema: boolean): Promise<number> {
+  if (!(await existsInSchema(client, 'knowledge_entries', 'vector'))) return 0;
   const sql = schema
     ? `SELECT COUNT(*)::int AS c FROM knowledge_entries e WHERE e.vector IS NOT NULL
          AND NOT EXISTS (SELECT 1 FROM knowledge_vectors v WHERE v.entry_id = e.id AND v.provenance_source IS NOT NULL)`
     : 'SELECT COUNT(*)::int AS c FROM knowledge_entries WHERE vector IS NOT NULL';
-  return (await client.query(sql)).rows[0].c;
+  return Number((await client.query(sql)).rows[0]?.c ?? 0);
 }
 
-/** Measure the state. */
+/** Measure the state (never crashes on missing legacy column or table). */
 export async function readVectorMigrateState(client: PgQueryClient): Promise<VectorMigrateState> {
-  const schema = await schemaPresent(client);
-  const idx = await client.query('SELECT 1 FROM pg_indexes WHERE indexname = $1 AND schemaname = current_schema()', [HNSW_INDEX_NAME]);
-  const vectors = await client.query('SELECT COUNT(*)::int AS c FROM knowledge_vectors');
-  return { schemaPresent: schema, pendingRows: await pendingRows(client, schema), indexPresent: (idx.rowCount ?? 0) > 0, vectorRows: vectors.rows[0].c };
+  const hasVectorsTable = await existsInSchema(client, 'knowledge_vectors');
+  const schema = hasVectorsTable ? await schemaPresent(client) : false;
+  const idx = hasVectorsTable
+    ? await client.query('SELECT 1 FROM pg_indexes WHERE indexname = $1 AND schemaname = current_schema()', [HNSW_INDEX_NAME])
+    : { rowCount: 0 };
+  const vectors = hasVectorsTable
+    ? Number((await client.query('SELECT COUNT(*)::int AS c FROM knowledge_vectors')).rows[0]?.c ?? 0)
+    : 0;
+  return { schemaPresent: schema, pendingRows: await pendingRows(client, schema), indexPresent: (idx.rowCount ?? 0) > 0, vectorRows: vectors };
 }
 
 /** Status from the measured state. */

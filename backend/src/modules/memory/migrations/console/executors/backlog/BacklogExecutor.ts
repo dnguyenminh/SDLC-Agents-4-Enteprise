@@ -9,7 +9,7 @@ import type {
 import type { MigrationStatus } from '../../models/MigrationStatus.js';
 import { buildEffects, fingerprintOf } from '../support/effects.js';
 import { drainOutput } from './backlog-output.js';
-import { assertBacklogColumns } from './backlog-preflight.js';
+import { assertBacklogColumns, missingBacklogColumns } from './backlog-preflight.js';
 import {
   assertOverflowFixDeployed, assertProjectScope, backlogDrainReport, resolveBacklogOptions, type BacklogOptions,
 } from './backlog-run.js';
@@ -62,16 +62,22 @@ export class BacklogExecutor implements MigrationExecutor {
     return { changes: totals.requeued + totals.deadLettered, cancelled: ctx.signal.aborted, report: { ...totals } };
   }
 
-  /** Verify: no actionable FAILED row left in the window. */
+  /** Verify: schema ready and no actionable FAILED row left in the window. */
   async verify(ctx: ExecContext): Promise<VerifyResult> {
+    const missing = await missingBacklogColumns(ctx.db);
+    if (missing.length > 0) {
+      return { ok: false, status: 'not-applied', report: { schemaReady: false, missing } };
+    }
     const o = resolveBacklogOptions(ctx.env);
     const report = await backlogDrainReport(ctx.db, o, false) as unknown as Record<string, any>;
     const ok = actionable(report, o) === 0;
     return { ok, status: ok ? 'applied' : 'not-applied', report: { candidates: report.candidates } };
   }
 
-  /** Fingerprint of the drain window. */
+  /** Fingerprint of the drain window (never crashes on bare schema). */
   async stateFingerprint(ctx: ExecContext): Promise<string> {
+    const missing = await missingBacklogColumns(ctx.db);
+    if (missing.length > 0) return fingerprintOf({ schemaReady: false, missing });
     const o = resolveBacklogOptions(ctx.env);
     const r = await backlogDrainReport(ctx.db, o, false) as unknown as Record<string, any>;
     return fingerprintOf({ candidates: r.candidates, failedByClass: r.failedByClass, pendingByType: r.pendingByType });

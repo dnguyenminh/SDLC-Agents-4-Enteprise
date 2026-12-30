@@ -86,14 +86,15 @@ async function restartMcpServer(ctx: AdminContext, c: any, serverId: string): Pr
   const clientManager = getClientManager(ctx);
   if (!clientManager) return c.json({ success: true, message: 'Restart signal sent' });
   try {
-    await clientManager.disconnectServer(serverId);
     const row = await getDbAdapter().getAsync<any>(
       'SELECT * FROM mcp_servers WHERE name = ? OR server_id = ?', [serverId, serverId],
     );
+    const serverName = row ? String(row.name) : serverId;
+    await clientManager.disconnectServer(serverName);
     if (!row || row.disabled) return c.json({ success: true, message: 'Restart signal sent' });
-    await clientManager.connectServer(serverId, buildSpawnConfig(row));
-    const toolCount = clientManager.getServerToolCount(serverId);
-    addMcpLog(ctx, serverId, 'INFO', `Reconnected. ${toolCount} tools loaded.`);
+    await clientManager.connectServer(serverName, buildSpawnConfig(row));
+    const toolCount = clientManager.getServerToolCount(serverName);
+    addMcpLog(ctx, serverName, 'INFO', `Reconnected. ${toolCount} tools loaded.`);
     return c.json({ success: true, status: 'connected', tools: toolCount });
   } catch (err: any) {
     addMcpLog(ctx, serverId, 'ERROR', `Restart failed: ${err.message}`);

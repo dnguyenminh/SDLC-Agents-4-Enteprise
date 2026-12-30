@@ -14,6 +14,7 @@ import { ConfigError } from './McpConfigService.js';
 import type { McpConfigService, ServerConfig } from './McpConfigService.js';
 import type { McpClientManager } from './McpClientManager.js';
 import { redactMcpServerConfig, redactMcpUrl } from './McpEnvRedaction.js';
+import { preserveRedactedMcpSecrets } from './McpSecretPreserve.js';
 import { filterScopedServers, rejectOutOfScope, rejectScopedCreateRequest } from './McpConfigRoutes-scope.js';
 
 /** Dependencies shared by every route handler. */
@@ -97,7 +98,9 @@ export async function updateServer(c: Context, deps: McpConfigRouteDeps): Promis
   const name = c.req.param('name') as string;
   const denial = rejectOutOfScope(c, name);
   if (denial) return denial;
-  const config = await c.req.json();
+  const rawConfig = await c.req.json();
+  const existing = configService.getServer(name);
+  const config = existing ? preserveRedactedMcpSecrets(rawConfig, existing) : rawConfig;
 
   try {
     await configService.updateServerAsync(name, config);
@@ -106,7 +109,7 @@ export async function updateServer(c: Context, deps: McpConfigRouteDeps): Promis
     throw e;
   }
 
-  const { status, tools } = await reconnectAfterUpdate(configService, clientManager, logger, name, config);
+  const { status, tools } = await reconnectAfterUpdate(configService, clientManager, logger, name);
   return c.json({ name, status, tools });
 }
 
@@ -180,12 +183,11 @@ async function reconnectAfterUpdate(
   clientManager: McpClientManager,
   logger: Logger | undefined,
   name: string,
-  config: ServerConfig,
 ): Promise<{ status: string; tools: number }> {
   try {
     await clientManager.disconnectServer(name);
-    if (config.disabled) return { status: 'disconnected', tools: 0 };
-    const full = configService.getServer(name)!;
+    const full = configService.getServer(name);
+    if (!full || full.disabled) return { status: 'disconnected', tools: 0 };
     await clientManager.connectServer(name, full);
     return { status: 'connected', tools: clientManager.getServerToolCount(name) };
   } catch (err) {

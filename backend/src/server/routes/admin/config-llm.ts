@@ -2,7 +2,21 @@
 import type { Hono } from 'hono';
 import { validateExternalUrlResolved, isLoopbackUrl } from '../../middleware/url-validator.js';
 import type { AdminContext } from './context.js';
+import { loadPersistedLLMConfig } from '../../../admin/admin-db.js';
 import { getEffectiveConfig } from './config-effective.js';
+
+function safeJsonParse(text: string): Record<string, any> {
+  try { return JSON.parse(text) as Record<string, any>; } catch { return {}; }
+}
+
+async function resolveLlmApiKey(ctx: AdminContext, llm: Record<string, any>): Promise<string> {
+  const override = ctx.configOverrides?.llm?.apiKey;
+  if (typeof override === 'string' && override && override !== '***') return override;
+  const persisted = await loadPersistedLLMConfig().catch(() => undefined);
+  if (typeof persisted?.apiKey === 'string' && persisted.apiKey && persisted.apiKey !== '***') return persisted.apiKey;
+  if (typeof llm.apiKey === 'string' && llm.apiKey && llm.apiKey !== '***') return llm.apiKey;
+  return process.env.LLM_API_KEY || '';
+}
 
 const TEST_MODELS: Record<string, string> = {
   ollama: 'llama3.1',
@@ -14,6 +28,7 @@ const TEST_MODELS: Record<string, string> = {
   copilot: 'copilot',
   opencode: 'deepseek-v4-flash',
   'opencode-zen': 'deepseek-v4-flash-free',
+  nvidia: 'meta/llama-3.3-70b-instruct',
 };
 
 const ZEN_FREE_MODELS = ['deepseek-v4-flash-free', 'big-pickle', 'mimo-v2.5-free', 'north-mini-code-free'];
@@ -38,7 +53,7 @@ export function registerConfigLlmRoutes(app: Hono, ctx: AdminContext): void {
     const config = await getEffectiveConfig(ctx);
     const llm = config.llm || {};
     const prov = c.req.query('provider') || llm.provider || 'ollama';
-    const base = c.req.query('baseUrl') || llm.baseUrl || 'http://localhost:11434';
+    const base = (c.req.query('baseUrl') || llm.baseUrl || 'http://localhost:11434').replace(/\/+$/, '');
     // SEC-16: same SSRF guard as POST /llm/test (loopback exempt, others DNS-resolved check)
     if (!isLoopbackUrl(base)) {
       const urlCheck = await validateExternalUrlResolved(base);
@@ -47,8 +62,8 @@ export function registerConfigLlmRoutes(app: Hono, ctx: AdminContext): void {
     try {
       const url = prov === 'ollama' ? base + '/api/tags' : base + '/models';
       const headers: Record<string, string> = {};
-      const apiKey = llm.apiKey;
-      if (apiKey && apiKey !== '***') { headers['Authorization'] = 'Bearer ' + apiKey; headers['x-api-key'] = apiKey; }
+      const apiKey = await resolveLlmApiKey(ctx, llm);
+      if (apiKey) { headers['Authorization'] = 'Bearer ' + apiKey; headers['x-api-key'] = apiKey; }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 8000);
       const r = await fetch(url, { headers, signal: controller.signal, redirect: 'manual' });
@@ -85,9 +100,10 @@ async function handleLlmTest(c: any, ctx: AdminContext): Promise<Response> {
   const chatUrl = base.match(/\/v1$/i) ? base + '/chat/completions' : base + '/v1/chat/completions';
   const anthropicUrl = base.match(/\/v1$/i) ? base.replace(/\/v1$/i, '') + '/v1/messages' : base + '/v1/messages';
   const testModel = llm.model || TEST_MODELS[prov] || 'gpt-4o-mini';
-  const hasKey = !!(llm.apiKey && llm.apiKey !== '***');
+  const apiKey = await resolveLlmApiKey(ctx, llm);
+  const hasKey = !!apiKey;
   const authHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (hasKey) authHeaders['Authorization'] = 'Bearer ' + llm.apiKey;
+  if (hasKey) authHeaders['Authorization'] = 'Bearer ' + apiKey;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
@@ -95,7 +111,7 @@ async function handleLlmTest(c: any, ctx: AdminContext): Promise<Response> {
 
   try {
     if (prov === 'ollama') return await testOllama(c, base, testModel, authHeaders, controller, timeout);
-    if (prov === 'anthropic') return await testAnthropic(c, anthropicUrl, testModel, llm.apiKey || '', authHeaders, controller, timeout);
+    if (prov === 'anthropic') return await testAnthropic(c, anthropicUrl, testModel, apiKey, authHeaders, controller, timeout);
 
     // Step 1: connectivity probe
     const isZen = prov === 'opencode-zen' || prov === 'opencode';
@@ -140,8 +156,9 @@ async function handleLlmTest(c: any, ctx: AdminContext): Promise<Response> {
 async function testOllama(c: any, base: string, testModel: string, authHeaders: Record<string, string>, controller: AbortController, timeout: ReturnType<typeof setTimeout>): Promise<Response> {
   const r = await doFetch(base + '/api/generate', { model: testModel, prompt: 'Say hello in 5 words', stream: false, options: { num_predict: 20 } }, authHeaders, controller.signal);
   clearTimeout(timeout);
-  if (r.ok) { const info = JSON.parse(r.text).response || ''; return c.json({ success: true, errorType: null, message: `Connected (${r.ms}ms) [model: ${testModel}] — ${info.substring(0, 80)}` }); }
-  const body = JSON.parse(r.text); const msg = body.error?.message || body.response || r.text;
+  const body = safeJsonParse(r.text);
+  if (r.ok) { const info = body.response || ''; return c.json({ success: true, errorType: null, message: `Connected (${r.ms}ms) [model: ${testModel}] — ${info.substring(0, 80)}` }); }
+  const msg = body.error?.message || body.response || r.text;
   return c.json({ success: false, errorType: r.status === 401 ? 'auth' : 'http', message: `HTTP ${r.status} — ${msg.substring(0, 200)}` });
 }
 
@@ -149,8 +166,9 @@ async function testAnthropic(c: any, anthropicUrl: string, testModel: string, ap
   authHeaders['x-api-key'] = apiKey;
   const r = await doFetch(anthropicUrl, { model: testModel, max_tokens: 20, messages: [{ role: 'user', content: 'Say hello' }] }, authHeaders, controller.signal);
   clearTimeout(timeout);
-  if (r.ok) { const info = JSON.parse(r.text)?.content?.[0]?.text || ''; return c.json({ success: true, errorType: null, message: `Connected + Authenticated (${r.ms}ms) [model: ${testModel}] — ${info.substring(0, 80)}` }); }
+  const body = safeJsonParse(r.text);
+  if (r.ok) { const info = body?.content?.[0]?.text || ''; return c.json({ success: true, errorType: null, message: `Connected + Authenticated (${r.ms}ms) [model: ${testModel}] — ${info.substring(0, 80)}` }); }
   if (r.status === 401) return c.json({ success: false, errorType: 'auth', message: `HTTP ${r.status} — API key rejected (Unauthorized)` });
-  const body = JSON.parse(r.text); const msg = body.error?.message || r.text;
+  const msg = body.error?.message || r.text;
   return c.json({ success: false, errorType: 'http', message: `HTTP ${r.status} — ${msg.substring(0, 300)}` });
 }

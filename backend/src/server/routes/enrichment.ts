@@ -15,14 +15,14 @@ import { ContextWindowDiscovery } from '../../modules/memory/llm/context-window.
 const enrichSchema = z.object({
   symbol: z.string().min(1),
   file_path: z.string().min(1),
-  model: z.enum(['ollama', 'openai', 'anthropic', 'gemini', 'lmstudio', 'copilot', 'opencode', 'opencode-zen']).optional(),
+  model: z.enum(['ollama', 'openai', 'anthropic', 'gemini', 'lmstudio', 'copilot', 'opencode', 'opencode-zen', 'nvidia']).optional(),
   budget: z.number().int().positive().optional(),
   ticket_id: z.string().optional(),
 });
 
 const modelSwapSchema = z.object({
   model: z.string().min(1),
-  provider: z.enum(['ollama', 'openai', 'anthropic', 'gemini', 'lmstudio', 'copilot', 'opencode', 'opencode-zen']).optional(),
+  provider: z.enum(['ollama', 'openai', 'anthropic', 'gemini', 'lmstudio', 'copilot', 'opencode', 'opencode-zen', 'nvidia']).optional(),
   base_url: z.string().url().optional(),
   api_key: z.string().optional(),
   ticket_id: z.string().optional(),

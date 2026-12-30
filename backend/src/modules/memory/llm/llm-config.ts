@@ -33,12 +33,14 @@ function validateBaseUrl(url: string, context: string): void {
 }
 
 /** Auto-detect model from LLM server's /v1/models endpoint. Throws if unavailable. */
-async function autoDetectModel(baseUrl: string): Promise<string> {
-  const modelsUrl = baseUrl.replace(/\/v1\/?$/, '') + '/v1/models';
+async function autoDetectModel(baseUrl: string, apiKey?: string): Promise<string> {
+  const modelsUrl = baseUrl.replace(/\/v1\/?$/, '').replace(/\/+$/, '') + '/v1/models';
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), LLM_PROBE_TIMEOUT_MS);
   try {
-    const resp = await fetch(modelsUrl, { signal: controller.signal });
+    const headers: Record<string, string> = {};
+    if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+    const resp = await fetch(modelsUrl, { headers, signal: controller.signal });
     clearTimeout(timeout);
     if (!resp.ok) throw new Error(`LLM server returned ${resp.status}`);
     const json = await resp.json() as { data?: Array<{ id: string }> };
@@ -96,15 +98,16 @@ export async function buildLLMConfig(): Promise<{
       ...(dbOverrides.temperature !== undefined && { temperature: dbOverrides.temperature }),
       ...(dbOverrides.maxTokens !== undefined && { maxTokens: dbOverrides.maxTokens }),
     };
+    validateBaseUrl(merged.baseUrl, 'merged');
     if (merged.model) return merged;
-    // Auto-detect: query LMStudio /v1/models and use first available
-    merged.model = await autoDetectModel(merged.baseUrl);
+    // Auto-detect: query server /v1/models and use first available
+    merged.model = await autoDetectModel(merged.baseUrl, merged.apiKey);
     return merged;
   } catch (err: any) {
-    if (err.message?.includes('LLM_MODEL')) throw err;
+    if (err.message?.includes('LLM_MODEL') || err.message?.includes('LLM baseUrl must use HTTPS')) throw err;
     // DB not ready — try env, then auto-detect
     if (envConfig.model) return envConfig;
-    envConfig.model = await autoDetectModel(envConfig.baseUrl);
+    envConfig.model = await autoDetectModel(envConfig.baseUrl, envConfig.apiKey);
     return envConfig;
   }
 }

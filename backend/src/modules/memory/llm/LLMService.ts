@@ -17,6 +17,7 @@ const ADAPTERS: Record<LLMProvider, () => LLMAdapter> = {
   copilot: () => new OpenAIAdapter(),   // Copilot via compatible API
   opencode: () => new OpenAIAdapter(),   // OpenCode via OpenAI-compatible API
   'opencode-zen': () => new OpenAIAdapter(), // OpenCode Zen via OpenAI-compatible API
+  nvidia: () => new OpenAIAdapter(),         // NVIDIA NIM via OpenAI-compatible API
 };
 
 const DEFAULT_CONFIGS: Record<LLMProvider, Partial<LLMConfig>> = {
@@ -28,6 +29,7 @@ const DEFAULT_CONFIGS: Record<LLMProvider, Partial<LLMConfig>> = {
   copilot: { baseUrl: 'http://localhost:11435', model: 'copilot', temperature: 0.3, maxTokens: 2048 },
   opencode: { baseUrl: 'https://opencode.ai/zen/go/v1', model: 'deepseek-v4-flash', temperature: 0.3, maxTokens: 2048 },
   'opencode-zen': { baseUrl: 'https://opencode.ai/zen/v1', model: 'deepseek-v4-flash-free', temperature: 0.3, maxTokens: 2048 },
+  nvidia: { baseUrl: 'https://integrate.api.nvidia.com/v1', model: 'meta/llama-3.3-70b-instruct', temperature: 0.3, maxTokens: 2048 },
 };
 
 export class LLMService {
